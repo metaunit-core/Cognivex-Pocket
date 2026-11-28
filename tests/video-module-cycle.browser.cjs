@@ -27,15 +27,14 @@ const server=http.createServer((request,response)=>{
       await context.addInitScript(({key,initial})=>{if(!localStorage.getItem(key)){localStorage.setItem(key,JSON.stringify(initial));localStorage.setItem('pocket-development-v1:pocket-last-view-v1',JSON.stringify({page:'home'}));}},{key,initial});
       const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));await page.goto(origin,{waitUntil:'networkidle'});
       const read=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key),original=await read();
-      const homeVideo=async()=>{await page.locator('#pocket-home-button').click();if(!await page.locator('#video-learning-entry').isVisible())await page.locator('#home-video-shortcut').click();assert.equal(await page.locator('#video-learning-entry .video-module-completion').count(),0);};
-      const mode=title=>page.locator('#video-learning-entry').getByRole('button',{name:title,exact:true});
+      const homeVideo=async()=>{await page.locator('#pocket-home-button').click();assert.equal(await page.locator('#video-learning-entry .video-module-completion').count(),0);};
+      const mode=title=>({click:()=>page.evaluate(view=>{PocketNavigation.checkpoint();PocketVideoLearningUI.open({view,learningMode:'topDown'});},title==='逐题突破'?'question':'continuous')});
       const view=page.locator('#video-learning-system');
-      for(const [title,count] of [['分段看＋独立重做',3],['逐题突破',6]]){
+      for(const [title,count] of [['分段看＋独立重做',3],['逐题突破',5]]){
         await homeVideo();await mode(title).click();
         for(let index=0;index<count-1;index++){
           assert.equal(await view.locator('.video-module-completion').count(),0);
-          if(title==='逐题突破' && index===4)await view.locator('.question-success-next').click();
-          else await view.locator('.video-learning-step-actions > button').last().click();
+          if(await view.locator('.question-success-next').isVisible())await view.locator('.question-success-next').click();else await view.locator('.video-learning-step-actions > button').last().click();
         }
         const reminder=view.locator('.video-module-completion');assert.ok(await reminder.isVisible());
         if(title==='分段看＋独立重做'){

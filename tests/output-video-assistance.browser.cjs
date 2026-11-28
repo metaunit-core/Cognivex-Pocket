@@ -26,7 +26,7 @@ const server=http.createServer((request,response)=>{
       const accuracy=page.locator('#group-latest-accuracy'),duration=page.locator('#group-latest-duration');
       await accuracy.fill('8/10');await accuracy.dispatchEvent('change');await duration.fill('12');await duration.dispatchEvent('change');
       const before=await read(),otherEntries=await entries.evaluateAll(nodes=>nodes.slice(1).map(node=>node.outerHTML));
-      const screenshots=path.join(root,'artifacts/output-video-assistance');fs.mkdirSync(screenshots,{recursive:true});
+      const screenshots=process.env.POCKET_VIDEO_SCREENSHOTS || path.join(root,'artifacts/output-video-assistance');fs.mkdirSync(screenshots,{recursive:true});
       async function inspect(name){assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));if([390,1440].includes(width))await page.screenshot({path:path.join(screenshots,`${name}-${width}.png`),fullPage:true});}
       await inspect('output');await entries.first().click();
       const view=page.locator('#output-video-assistance');assert.ok(await view.isVisible());assert.equal(await view.locator('.assistance-entry').count(),2);await inspect('selection');
@@ -36,14 +36,14 @@ const server=http.createServer((request,response)=>{
       assert.equal(await view.locator('video,iframe,input').count(),0);assert.equal(await view.locator('button').count(),1);await inspect('rewatch');
       await page.reload({waitUntil:'networkidle'});assert.ok(await view.locator('.assistance-rewatch').isVisible());
       await view.locator('.practice-back').click();await view.getByRole('button',{name:/逐题突破/}).click();
-      assert.ok(await page.locator('#video-learning-system').isVisible());assert.equal(await page.locator('#video-learning-route li').count(),6);
+      assert.ok(await page.locator('#video-learning-system').isVisible());assert.equal(await page.locator('#video-learning-route li').count(),5);
       await page.locator('#video-learning-system .practice-back').click();assert.ok(await view.locator('.assistance-entry').first().isVisible());
       await view.locator('.practice-back').click();assert.ok(await entries.first().isVisible());
       assert.equal(await accuracy.inputValue(),'8/10');assert.equal(await duration.inputValue(),'12');assert.deepEqual(await read(),before);
       assert.deepEqual(await entries.evaluateAll(nodes=>nodes.slice(1).map(node=>node.outerHTML)),otherEntries);
       await entries.nth(1).click();assert.equal(await page.getByRole('button',{name:/完整重看已学视频/}).count(),0);
       assert.ok(await page.getByText('请选择本次输出内容',{exact:true}).isVisible());assert.deepEqual(errors,[]);
-      await context.close();console.log(`PASS ${width}px: navigation/reload, six shared steps, unchanged task/metrics/other entries, static rewatch, no overflow.`);
+      await context.close();console.log(`PASS ${width}px: navigation/reload, five shared steps, unchanged task/metrics/other entries, static rewatch, no overflow.`);
     }
   }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(error=>{console.error(error);process.exitCode=1;});
