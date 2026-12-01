@@ -284,8 +284,12 @@ globalThis.PocketDeviceCloud = Object.freeze({
       const controller = bootstrapController;
       if (action === 'upload') {
         if (payload.role !== 'ipad') throw Error('上传只能由已确认的 iPad 来源执行。');
+        if (controller.status()?.phase === 'verified') {
+          if (payload.evidence?.completedResetHandoffConfirmed !== true) throw Error('请明确确认已核验后的历史保护交接。');
+          const result = await controller.completeHandoff(); check(); render(engine.view()); return result;
+        }
         await controller.prepareUpload(payload.backups, payload.evidence); check();
-        return await controller.upload();
+        const result = await controller.upload(); check(); render(engine.view()); return result;
       }
       if (action === 'recheck') return await controller.verifyUpload();
       if (action === 'receive') {

@@ -1,6 +1,6 @@
 (function (global) {
   'use strict';
-  const markerKeys = ['pocket-local-reset-v1', 'pocket-offline-restore-pause-v1', 'pocket-fresh-start-v1', 'pocket-cloud-new-start-v1', 'pocket-device-sync-journal-v1', 'pocket-cloud-restore-journal-v1', 'pocket-sync-bootstrap-v1', 'pocket-device-sync-v1'];
+  const markerKeys = ['pocket-local-reset-v1', 'pocket-offline-restore-pause-v1', 'pocket-fresh-start-v1', 'pocket-cloud-new-start-v1', 'pocket-device-sync-journal-v1', 'pocket-cloud-restore-journal-v1', 'pocket-sync-bootstrap-v1', 'pocket-reset-handoff-v1', 'pocket-device-sync-v1'];
   const timeFields = ['createdAt', 'startedAt', 'updatedAt', 'completedAt', 'checkedAt', 'lastSuccessAt', 'restoreVerifiedAt', 'committedAt', 'at'];
   function marker(key, content, entries) {
     if (content === null) return { key, present: false };
@@ -12,6 +12,7 @@
     if (key === 'pocket-local-reset-v1' && value.status === 'complete') classification = '本机清空流程标记已结束，仍待重新绑定；不属于可自动放行的历史恢复';
     if (key === 'pocket-sync-bootstrap-v1') classification = value.phase === 'uploaded' ? '已有上传并读回的本机记录，禁止重复初始化；仍需核对实际云端' : '已有初始化事务记录，必须核查原事务，不重复初始化';
     if (key === 'pocket-device-sync-v1') classification = '已有同步基线记录，不能再次首次初始化';
+    if (key === 'pocket-reset-handoff-v1') classification = global.PocketCloudBackup.resetHandoffComplete() ? '历史保护已完成受控交接，原标记仍原文保留；禁止重复初始化' : '保护交接尚未完整确认，保持保护，不自动继续';
     const times = {};
     for (const field of timeFields) {
       const at = value[field];

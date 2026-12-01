@@ -49,20 +49,25 @@
     reviewed = preview;
     result.textContent = `离线条件检查通过：资料 ${preview.summary.materials} · Group ${preview.summary.groups} · Run ${preview.summary.runs}。尚未核对实时云端或登录 UID；未上传、未接收、未启用同步。`;
   }));
-  async function transfer(mode, token) {
+  async function transfer(mode, token, manualConfirmed = false) {
     if (!permitted(mode)) throw Error('此操作保持关闭；本地模式不能连接正式数据。');
     if (!reviewed) throw Error('请先完成离线条件检查。');
     const current = await review();
+    current.evidence.completedResetHandoffConfirmed = mode === 'upload' && manualConfirmed;
     if (token !== epoch) return;
     const response = await global.PocketDeviceCloud.bootstrap(mode, { ...current, role: role(), expectedUid: account() });
     if (token !== epoch) return;
     if (response?.backup) receipt = response.backup;
+    if (response?.handoffPending) {
+      result.textContent = 'revision 4 已完整读回核验；历史保护仍保留。若继续交接，请再次点击 iPad 上传确认版本并明确确认（只完成本机交接，不重复上传）。';
+      return;
+    }
     result.textContent = mode === 'recheck' ? '只读核查确认上传结果，未再次上传。手机接收与自动同步保持关闭。' : role() === 'ipad' ? 'revision 4 上传已完整读回验证。请停止操作，等待下一阶段授权；手机接收与自动同步保持关闭。' : '手机接收及一致性校验通过。请导出手机接收后的 JSON，供 iPad 最后核对；尚未开启同步。';
   }
   get('sync-wizard-transfer').addEventListener('click', () => action(async token => {
     if (!permitted()) throw Error('正式初始化保持关闭。');
-    if (!global.confirm(role() === 'ipad' ? '确认以已审核的 iPad 最新候选上传？旧云端版本保留；此操作不会开启自动同步。' : '确认接收已审核的 iPad 云端版本？手机原始副本先保全；此操作不会开启自动同步。')) return;
-    await transfer(role() === 'ipad' ? 'upload' : 'receive', token);
+    if (!global.confirm(role() === 'ipad' ? '确认以已验收的 iPad 数据受控上传？若存在已完成的历史清空保护，将先完整保全原标记、旧控制记录及本机数据，仅在 revision 4 完整读回成功后完成交接及绑定；原标记保留，不清空、不恢复学习数据，不开启自动同步。若 revision 4 已核验，本次只完成交接，不重复上传。' : '确认接收已审核的 iPad 云端版本？手机原始副本先保全；此操作不会开启自动同步。')) return;
+    await transfer(role() === 'ipad' ? 'upload' : 'receive', token, true);
   }));
   get('sync-wizard-recheck').addEventListener('click', () => action(token => transfer('recheck', token)));
   get('sync-wizard-enable').addEventListener('click', () => action(async token => {
