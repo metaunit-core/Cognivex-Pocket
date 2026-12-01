@@ -2,6 +2,7 @@
   'use strict';
   const PRODUCTION_ENABLED = false;
   const UPLOAD_ENABLED = true;
+  const RECEIVE_ENABLED = true;
   const JOURNAL = 'pocket-sync-bootstrap-v1';
   const KEYS = ['cognivex-pocket-state', 'pocket-training-sop-model-v1'];
   const LEARNING_KEYS = ['cognivex-pocket-state', 'pocket-listening-start-v1', 'pocket-training-sop-model-v1'];
@@ -11,7 +12,7 @@
   const store = global.PocketEnvironment.requireStorage();
   const scope = backup => global.PocketSyncPreflight.scope(backup);
   const equalHead = (left, right) => !!left && !!right && ['uid', 'generation', 'revision', 'snapshotId', 'dataHash'].every(key => left[key] === right[key]);
-  const raw = () => KEYS.map(key => ({ key, content: store.getItem(key) }));
+  const raw = () => LEARNING_KEYS.map(key => ({ key, content: store.getItem(key) }));
   function put(entries) { entries.forEach(({ key, content }) => content === null ? store.removeItem(key) : store.setItem(key, content)); }
   function readJournal() {
     const value = JSON.parse(store.getItem(JOURNAL) || 'null');
@@ -145,13 +146,15 @@
       });
     }
     async function receive(backups, evidence, expectedHead) {
-      if (options.uploadOnly === true) throw Error('本阶段仅开放 iPad 手动上传，手机接收保持关闭。');
+      if (options.uploadOnly === true && options.receiveAllowed !== true) throw Error('本阶段仅开放 iPad 手动上传，手机接收保持关闭。');
       return locked(async () => {
         if (readJournal()) throw Error('本机已有初始化记录，停止重复接收。');
         if (!options.applyMemory) throw Error('缺少内存刷新接口，禁止接收。');
         const { plan, authority } = await review(backups, evidence);
         const local = await global.PocketLearningBackup.create(), cloud = await remote();
+        if (options.receiveAllowed === true && !plan.ipadOnly) throw Error('手机受控接收必须使用已验收的 iPad 唯一权威方案。');
         if (plan.ipadOnly && (cloud.head.generation !== initialHead.generation || cloud.head.revision !== initialHead.revision + 1)) throw Error('手机只能接收已核验初始化的 revision 4。');
+        if (plan.ipadOnly && (cloud.generation.protocolVersion !== 3 || cloud.generation.rulesVerified !== true || learning(cloud.snapshot.backup) !== learning(authority.backup))) throw Error('云端协议或三个核心学习数据键与权威备份不一致，停止接收。');
         if (!equalHead(cloud.head, expectedHead) || scope(cloud.snapshot.backup) !== scope(authority.backup)) throw Error('云端并非确认的 iPad 版本，停止接收。');
         if (!plan.ipadOnly && scope(local) !== scope(plan.sources.phone.backup)) throw Error('手机新增修改尚未保全，请重新备份。');
         const original = raw(), safety = await vault.save({ version: 1, local, remote: cloud.snapshot.backup, backups, evidence, original });
@@ -161,12 +164,13 @@
         const operation = { version: 1, phase: 'applying', uid: options.uid, safety, authorityHash: authority.hash, uploadedHead: cloud.head };
         persist(operation);
         try {
-          put(authority.backup.entries.filter(entry => KEYS.includes(entry.key)));
+          put(authority.backup.entries.filter(entry => LEARNING_KEYS.includes(entry.key)));
           if (global.CustomEvent) global.dispatchEvent?.(new global.CustomEvent('pocket-sync-applied'));
           options.applyMemory(JSON.parse(authority.backup.rawState));
           const received = await global.PocketLearningBackup.create();
           const approval = await global.PocketSyncPreflight.approve(plan, { ...evidence, phoneReceptionConfirmed: true, phoneReceivedBackup: received });
-          if (hasInput() || JSON.stringify(raw()) !== JSON.stringify(KEYS.map(key => ({ key, content: authority.backup.entries.find(entry => entry.key === key).content })))) throw Error('接收校验期间出现新输入或数据变化，停止初始化。');
+          const confirmed = await transport.inspectSync();
+          if (!equalHead(confirmed.head, cloud.head) || learning(received) !== learning(authority.backup) || hasInput() || JSON.stringify(raw()) !== JSON.stringify(LEARNING_KEYS.map(key => ({ key, content: authority.backup.entries.find(entry => entry.key === key).content })))) throw Error('接收校验期间出现新输入或数据变化，停止初始化。');
           operation.phase = 'received'; operation.phoneChecksum = received.checksum.value; persist(operation);
           return { backup: received, approval, head: cloud.head };
         } catch (error) {
@@ -216,7 +220,8 @@
   function permits(action, role) {
     if (global.PocketEnvironment.mode !== 'cloud-sync') return false;
     if (UPLOAD_ENABLED && role === 'ipad' && ['upload', 'recheck'].includes(action)) return true;
+    if (RECEIVE_ENABLED && role === 'phone' && action === 'receive') return true;
     return PRODUCTION_ENABLED && global.PocketDeviceSync?.PRODUCTION_ENABLED === true && ['ipad', 'phone'].includes(role) && ['upload', 'receive', 'enable', 'recheck'].includes(action);
   }
-  global.PocketSyncBootstrap = Object.freeze({ PRODUCTION_ENABLED, UPLOAD_ENABLED, permits, reference: Object.freeze({ head: INITIAL_HEAD, authorityFileHash: AUTHORITY_FILE_HASH }), JOURNAL, inspectIPad, recoveryReady, create });
+  global.PocketSyncBootstrap = Object.freeze({ PRODUCTION_ENABLED, UPLOAD_ENABLED, RECEIVE_ENABLED, permits, reference: Object.freeze({ head: INITIAL_HEAD, authorityFileHash: AUTHORITY_FILE_HASH }), JOURNAL, inspectIPad, recoveryReady, create });
 })(globalThis);

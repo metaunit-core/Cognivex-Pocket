@@ -265,7 +265,7 @@ globalThis.PocketDeviceCloud = Object.freeze({
     return engine.inspectSync();
   },
   async bootstrap(action, payload) {
-    if (!globalThis.PocketSyncBootstrap.permits(action, payload?.role)) throw Error('本阶段仅开放 iPad 手动受控上传及只读核验；接收与自动同步保持关闭。');
+    if (!globalThis.PocketSyncBootstrap.permits(action, payload?.role)) throw Error('本阶段仅开放 iPad 手动受控上传、只读核验及手机受控接收；自动同步保持关闭。');
     if (bootstrapBusy || !['upload', 'receive', 'enable', 'recheck'].includes(action) || !['ipad', 'phone'].includes(payload?.role)) throw Error('初始化操作无效或正在执行。');
     bootstrapBusy = true;
     try {
@@ -278,6 +278,7 @@ globalThis.PocketDeviceCloud = Object.freeze({
         bootstrapUid = uid;
         bootstrapController = globalThis.PocketSyncBootstrap.create({ uid, transport: engine, activationAllowed: globalThis.PocketSyncBootstrap.UPLOAD_ENABLED || globalThis.PocketSyncBootstrap.PRODUCTION_ENABLED,
           uploadOnly: !globalThis.PocketSyncBootstrap.PRODUCTION_ENABLED,
+          receiveAllowed: globalThis.PocketSyncBootstrap.RECEIVE_ENABLED === true,
           hasInput: () => globalThis.PocketDeviceSyncUI?.hasInput() !== false,
           applyMemory: value => { check(); globalThis.PocketSyncMemory.apply(value); } });
       }

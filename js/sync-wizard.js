@@ -62,7 +62,7 @@
       result.textContent = 'revision 4 已完整读回核验；历史保护仍保留。若继续交接，请再次点击 iPad 上传确认版本并明确确认（只完成本机交接，不重复上传）。';
       return;
     }
-    result.textContent = mode === 'recheck' ? '只读核查确认上传结果，未再次上传。手机接收与自动同步保持关闭。' : role() === 'ipad' ? 'revision 4 上传已完整读回验证。请停止操作，等待下一阶段授权；手机接收与自动同步保持关闭。' : '手机接收及一致性校验通过。请导出手机接收后的 JSON，供 iPad 最后核对；尚未开启同步。';
+    result.textContent = mode === 'recheck' ? '只读核查确认上传结果，未再次上传。自动同步保持关闭。' : role() === 'ipad' ? 'revision 4 上传已完整读回验证。请停止操作，等待下一阶段授权；自动同步保持关闭。' : '手机接收及一致性校验通过：资料 ' + current.summary.materials + ' · Group ' + current.summary.groups + ' · Run ' + current.summary.runs + '；三个核心学习数据键与已验收 iPad 备份一致。原手机数据已自动保全；自动同步保持关闭，请停止操作并反馈结果。';
   }
   get('sync-wizard-transfer').addEventListener('click', () => action(async token => {
     if (!permitted()) throw Error('正式初始化保持关闭。');
