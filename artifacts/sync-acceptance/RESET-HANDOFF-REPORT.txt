@@ -1,0 +1,60 @@
+Historical completed reset protection: local adaptation only
+
+No deployment, Git commit/push, production Firebase connection or real iPad
+storage operation was performed. Production reception and automatic sync flags
+remain false. Tests use synthetic fixtures and the fixed demo emulator only.
+
+Eligibility is deliberately narrow: exact accepted iPad file, explicit current
+manual confirmation, local reset version 1/status complete, same or unassigned
+UID, old control version 1/bound false/dirty true/nonempty string pause. Other
+restore/reset/sync journals, malformed/changed records and existing handoff
+records are blocked. No original marker is deleted or edited.
+
+The explicit operation constructs a controller-local proof of the exact raw
+marker, old control and three actual learning strings. It does not relax the
+global guard or enable background operations. Under the original exclusive
+session lock, it revalidates the accepted authority, all three learning keys,
+UID and the full immutable revision-3 baseline/protocol 3. Navigation strings
+are separately preserved, not treated as learning divergence.
+
+An immutable, hashed, read-back-verified safety vault record stores the full
+native local backup, old cloud backup, exact original marker/control strings,
+selected sources and explicit consent before any cloud upload is permitted.
+The native CAS/chunk/readback/loss-protection transport is unchanged. The iPad
+authority contributes main state, listening and training-model keys; remote
+navigation keys remain separate. Actual five-key iPad storage is not written.
+
+Only after native revision-4 download validation, exact three-key comparison,
+another current local validation and final head/generation checks can binding
+metadata be written. A separate pocket-reset-handoff-v1 receipt preserves the
+old raw marker and points to the safety copy and verified head. The original
+pocket-local-reset-v1 remains byte-for-byte intact. Its historical gate is
+considered handed off only when receipt, uploaded journal and binding metadata
+agree. All other guards remain active. No device-sync baseline is initialized.
+
+Failures keep protection. An uncertain commit is never reuploaded automatically.
+The existing read-only recheck can record verified revision 4 but cannot bind or
+hand off protection. A later explicitly confirmed use of the existing upload
+button can complete only local handoff, without another cloud upload. Partially
+written/inconsistent local handoff metadata fails closed and requires diagnosis;
+it is not silently repaired or removed. Original vault copies remain available.
+
+Passing isolated scenarios include normal handoff, untouched original marker
+and all local learning values, complete historical reset consent, unfinished
+reset, wrong UID/control, other transaction markers, stale version, changed
+control/listening, safety quota failure, offline/partial upload, CAS conflict,
+lost acknowledgement, read-only verified state, local binding write failure,
+final journal write failure (effective protection remains), reopened controller
+and duplicate execution. Existing native backup/generation/reset/video tests
+also pass. Physical iPad behavior and production handoff are not tested.
+
+Final validation: 16 selected Node test scripts passed; the 3 original real
+Firestore Emulator suites passed against the fixed demo project; intercepted
+local-app browser checks passed at 320/390/430/1440px with no Firebase requests,
+page errors or horizontal overflow. Changed JavaScript syntax checks and
+git diff --check passed. The full repository suite was not rerun in this turn.
+
+Future user flow (only after separate deployment authorization): keep the two
+already accepted files selected in the original wizard, check conditions, click
+iPad upload, and confirm the expanded safety statement. No separate clearing,
+restoration, fake phone file or manual marker deletion is required.
