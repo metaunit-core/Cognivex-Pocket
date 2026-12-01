@@ -1,0 +1,81 @@
+(function (global) {
+  'use strict';
+  const get = id => document.getElementById(id);
+  const result = get('sync-wizard-result');
+  let busy = false, reviewed = null, receipt = null, epoch = 0;
+  const role = () => get('sync-wizard-role').value;
+  const account = () => global.PocketDeviceCloud?.identity?.()?.uid || null;
+  const permitted = () => global.PocketSyncBootstrap.PRODUCTION_ENABLED === true && global.PocketDeviceSync.PRODUCTION_ENABLED === true && global.PocketEnvironment.mode === 'cloud-sync';
+  function refresh() {
+    const allowed = permitted();
+    get('sync-wizard-account').textContent = '当前 Firebase UID：' + (account() || '未登录') + '；正式操作前须核对两台设备为同一 UID。';
+    get('sync-wizard-transfer').textContent = (role() === 'ipad' ? 'iPad 上传确认版本' : '手机接收并校验') + (allowed ? '' : '（尚未开放）');
+    get('sync-wizard-enable').textContent = '核对完成，开启本机双向同步' + (allowed ? '' : '（尚未开放）');
+    for (const id of ['sync-wizard-transfer', 'sync-wizard-enable', 'sync-wizard-recheck']) get(id).disabled = busy || !allowed || !reviewed || !account();
+    get('sync-wizard-review').disabled = busy;
+  }
+  function invalidate() {
+    epoch++; reviewed = null; receipt = null;
+    result.textContent = '文件或确认选项已改变，请重新检查。未上传、未接收、未开启同步。';
+    refresh();
+  }
+  for (const id of ['sync-wizard-role', 'sync-wizard-copies', 'sync-wizard-reviewed', 'sync-wizard-receipt', 'sync-backup-ipad', 'sync-backup-phone', 'sync-backup-cloud']) get(id).addEventListener('change', invalidate);
+  async function review() {
+    if (!get('sync-wizard-copies').checked || !get('sync-wizard-reviewed').checked) throw Error('请确认 iPad 与旧云端备份已保留，并明确确认不迁移手机原数据。');
+    const backups = {};
+    backups.policy = 'ipad-authority-v1';
+    for (const source of ['ipad', 'cloud']) {
+      const file = get('sync-backup-' + source).files?.[0];
+      if (!file) throw Error('请选择已核验的 iPad 完整备份和云端副本，不需要手机备份。');
+      backups[source] = await file.text();
+    }
+    const plan = await global.PocketSyncPreflight.prepare(backups);
+    const evidence = { confirmed: true, authority: 'ipad', differencesReviewed: true, restoreTestConfirmed: true, offDeviceCopiesConfirmed: true,
+      discardPhoneConfirmed: true, reviewedSourceChecksums: { cloud: plan.sources.cloud.checksum } };
+    const authority = await global.PocketSyncPreflight.review(plan, evidence);
+    return { backups, evidence, summary: authority.summary };
+  }
+  async function action(work) {
+    if (busy) return;
+    const token = epoch;
+    busy = true; refresh();
+    try { await work(token); }
+    catch (error) { if (token === epoch) result.textContent = '已停止：' + error.message + ' 原副本和保护状态保留，请勿重复上传或清除保护标记。'; }
+    finally { busy = false; refresh(); }
+  }
+  get('sync-wizard-review').addEventListener('click', () => action(async token => {
+    const preview = await review();
+    if (token !== epoch) return;
+    reviewed = preview;
+    result.textContent = `离线条件检查通过：资料 ${preview.summary.materials} · Group ${preview.summary.groups} · Run ${preview.summary.runs}。尚未核对实时云端或登录 UID；未上传、未接收、未启用同步。`;
+  }));
+  async function transfer(mode, token) {
+    if (!permitted()) throw Error('正式初始化和自动同步尚未开放，本地模式也不能连接正式数据。');
+    if (!reviewed) throw Error('请先完成离线条件检查。');
+    const current = await review();
+    if (token !== epoch) return;
+    const response = await global.PocketDeviceCloud.bootstrap(mode, { ...current, role: role(), expectedUid: account() });
+    if (token !== epoch) return;
+    if (response?.backup) receipt = response.backup;
+    result.textContent = mode === 'recheck' ? '只读核查确认上传结果，未再次上传。' : role() === 'ipad' ? '上传已读回验证。请在手机接收并核对；本机尚未开启同步。' : '手机接收及一致性校验通过。请导出手机接收后的 JSON，供 iPad 最后核对；尚未开启同步。';
+  }
+  get('sync-wizard-transfer').addEventListener('click', () => action(async token => {
+    if (!permitted()) throw Error('正式初始化保持关闭。');
+    if (!global.confirm(role() === 'ipad' ? '确认以已审核的 iPad 最新候选上传？旧云端版本保留；此操作不会开启自动同步。' : '确认接收已审核的 iPad 云端版本？手机原始副本先保全；此操作不会开启自动同步。')) return;
+    await transfer(role() === 'ipad' ? 'upload' : 'receive', token);
+  }));
+  get('sync-wizard-recheck').addEventListener('click', () => action(token => transfer('recheck', token)));
+  get('sync-wizard-enable').addEventListener('click', () => action(async token => {
+    if (!permitted() || !reviewed) throw Error('正式同步仍关闭或未完成检查。');
+    const current = await review();
+    const file = get('sync-wizard-receipt').files?.[0];
+    const phoneReceivedBackup = role() === 'phone' && receipt ? receipt : file ? JSON.parse(await file.text()) : null;
+    if (!phoneReceivedBackup) throw Error('缺少手机完整接收凭据；手机重新打开页面后请重新选择接收后的 JSON。');
+    if (token !== epoch) return;
+    if (!global.confirm('确认手机完整接收校验已完成，并开启本机双向同步？电脑不得参与。')) return;
+    await global.PocketDeviceCloud.bootstrap('enable', { ...current, role: role(), expectedUid: account(), phoneReceivedBackup });
+    if (token === epoch) result.textContent = '本机同步基线已通过检查，后续状态请查看首页实际同步提示。';
+  }));
+  global.PocketSyncWizard = Object.freeze({ refresh });
+  refresh();
+})(globalThis);

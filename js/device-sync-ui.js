@@ -1,0 +1,146 @@
+(function (global) {
+  'use strict';
+  const get = id => document.getElementById(id);
+  const env = global.PocketEnvironment;
+  const pending = new Set();
+  const editable = node => node && (['INPUT', 'TEXTAREA', 'SELECT'].includes(node.tagName) || node.isContentEditable);
+  const snapshot = () => global.PocketDeviceSync.KEYS.map(key => env.requireStorage().getItem(key)).join('\u0000');
+  const homeStatus = document.createElement('p');
+  homeStatus.id = 'device-sync-status'; homeStatus.className = 'device-sync-status';
+  homeStatus.setAttribute('role', 'status'); homeStatus.setAttribute('aria-live', 'polite');
+  document.querySelector('.home-brand-header')?.after(homeStatus);
+  function render(view) {
+    homeStatus.textContent = env.mode === 'local-only' ? '本地数据模式，不参与同步。' : view.status;
+    homeStatus.title = view.reason || '';
+    get('device-running-mode').value = env.mode;
+    get('device-running-mode').disabled = env.isTest;
+    get('device-mode-save').disabled = env.isTest;
+    get('device-sync-inspect').disabled = env.mode !== 'cloud-sync';
+    get('device-sync-cloud-export').disabled = env.mode !== 'cloud-sync';
+    global.PocketSyncWizard?.refresh();
+  }
+  function trackInput(event) {
+    if (!editable(event.target) || event.target.closest?.('#device-sync-settings, #firebase-account')) return;
+    const before = snapshot();
+    global.queueMicrotask(() => {
+      if (before === snapshot()) pending.add(event.target); else pending.delete(event.target);
+    });
+  }
+  document.addEventListener('input', trackInput, true);
+  document.addEventListener('change', trackInput, true);
+  document.addEventListener('submit', event => {
+    const before = snapshot();
+    global.queueMicrotask(() => {
+      if (before !== snapshot()) for (const node of pending) if (event.target.contains(node)) pending.delete(node);
+    });
+  }, true);
+  get('device-mode-save').addEventListener('click', async () => {
+    const mode = get('device-running-mode').value;
+    if (mode === 'cloud-sync' && !global.confirm('允许本机连接现有 Firebase 账号与备份功能？生产自动同步仍保持锁定；切换不会迁移或覆盖学习数据。')) { render({ status: homeStatus.textContent }); return; }
+    get('device-mode-save').disabled = true;
+    try { await global.PocketDeviceCloud.setMode(mode); render({ status: mode === 'cloud-sync' ? '云端同步尚未初始化' : '本地数据模式，不参与同步。' }); }
+    catch (error) { get('device-sync-report').textContent = error.message; render({ status: '同步失败，等待重试。' }); }
+  });
+  get('device-sync-inspect').addEventListener('click', async () => {
+    get('device-sync-inspect').disabled = true;
+    try {
+      const report = await global.PocketDeviceCloud.inspect();
+      const counts = value => `资料 ${value.materials} · Group ${value.groups} · Run ${value.runs}`;
+      get('device-sync-report').textContent = `本机：${counts(report.counts.local)}\n云端：${counts(report.counts.remote)}\n学习数据：${report.localText === report.remoteText ? '一致' : '不同，禁止自动覆盖'}\n差异字段（包含历史及学习断点）：${report.differences.changedFields.join('、') || '无'}\n本机独有资料 ID：${report.differences.onlyLocal.join('、') || '无'}\n云端独有资料 ID：${report.differences.onlyCloud.join('、') || '无'}\n云端版本：${report.remote.head.revision}\n生产自动同步仍锁定。请分别导出手机、平板和云端备份，核对历史、学习断点及权威版本；本次检查没有初始化同步。`;
+    } catch (error) { get('device-sync-report').textContent = '检查未完成：' + error.message; }
+    finally { get('device-sync-inspect').disabled = env.mode !== 'cloud-sync'; }
+  });
+  get('device-sync-cloud-export').addEventListener('click', async () => {
+    get('device-sync-cloud-export').disabled = true;
+    try {
+      const report = await global.PocketDeviceCloud.inspect();
+      const blob = new Blob([JSON.stringify(report.remote.snapshot.backup, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob), anchor = document.createElement('a');
+      anchor.href = url; anchor.download = `Pocket-cloud-revision-${report.remote.head.revision}.json`;
+      document.body.append(anchor); anchor.click(); anchor.remove();
+      global.setTimeout(() => URL.revokeObjectURL(url), 60000);
+      get('device-sync-report').textContent = `已生成云端版本 ${report.remote.head.revision} 的校验副本，请确认文件实际下载并离机保存。本机学习数据未被恢复或覆盖；自动同步仍锁定。`;
+    } catch (error) { get('device-sync-report').textContent = '云端导出未完成：' + error.message; }
+    finally { get('device-sync-cloud-export').disabled = env.mode !== 'cloud-sync'; }
+  });
+  get('sync-safety-export').addEventListener('click', async () => {
+    const button = get('sync-safety-export'); button.disabled = true;
+    try {
+      const reference = global.PocketDeviceSync.safetyReference();
+      let copy;
+      if (typeof reference === 'string') copy = JSON.parse(env.requireStorage().getItem(reference) || 'null');
+      else copy = reference ? await global.PocketSyncVault.read(reference) : await global.PocketSyncVault.latest();
+      const source = get('sync-safety-source').value, backup = copy?.[source];
+      const report = await global.PocketLearningBackup.verify(JSON.stringify(backup));
+      if (!report.valid) throw Error('安全副本中的完整 JSON 校验失败。');
+      const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], {type:'application/json'}));
+      const anchor = document.createElement('a'); anchor.href = url; anchor.download = `Pocket-sync-safety-${source}.json`;
+      document.body.append(anchor); anchor.click(); anchor.remove();
+      global.setTimeout(() => URL.revokeObjectURL(url), 60000);
+      get('device-sync-report').textContent = '已生成校验通过的同步安全副本，请确认文件实际下载并离机保存。没有恢复、上传或修改学习数据。';
+    } catch (error) { get('device-sync-report').textContent = '安全副本导出停止：' + error.message; }
+    finally { button.disabled = false; }
+  });
+  let candidateEpoch = 0;
+  get('sync-ipad-candidate-file').addEventListener('change', () => {
+    candidateEpoch++;
+    get('sync-ipad-candidate-result').textContent = '候选文件已改变，请重新只读检查。';
+  });
+  get('sync-ipad-candidate-check').addEventListener('click', async () => {
+    const token = ++candidateEpoch, button = get('sync-ipad-candidate-check');
+    button.disabled = true;
+    try {
+      const file = get('sync-ipad-candidate-file').files?.[0];
+      if (!file) throw Error('请先选择 iPad 最新完整 JSON。');
+      const report = await global.PocketSyncBootstrap.inspectIPad(await file.text());
+      if (token !== candidateEpoch) return;
+      get('sync-ipad-candidate-result').textContent = `iPad 候选校验通过：资料 ${report.summary.materials} · Group ${report.summary.groups} · Run ${report.summary.runs}\n候选校验值：${report.checksum}\n未导入、未上传、未初始化。请保留离机备份；正式执行前再核对手机及云端独有记录。`;
+    } catch (error) { if (token === candidateEpoch) get('sync-ipad-candidate-result').textContent = '检查停止：' + error.message; }
+    finally { button.disabled = false; }
+  });
+  let preflightEpoch = 0;
+  for (const role of ['ipad', 'phone', 'cloud']) get('sync-backup-' + role).addEventListener('change', () => {
+    preflightEpoch++;
+    get('sync-preflight-result').textContent = '备份选择已改变，请重新只读校验。未导入或覆盖任何数据。';
+  });
+  get('sync-preflight-check').addEventListener('click', async () => {
+    const token = ++preflightEpoch;
+    get('sync-preflight-check').disabled = true;
+    try {
+      const backups = {};
+      for (const role of ['ipad', 'phone', 'cloud']) {
+        const file = get('sync-backup-' + role).files?.[0];
+        if (!file) throw Error('请分别选择 iPad、手机和云端三个来源备份。');
+        backups[role] = await file.text();
+      }
+      const plan = await global.PocketSyncPreflight.prepare(backups);
+      if (token !== preflightEpoch) return;
+      const names = { ipad: 'iPad（优先候选，不自动选定）', phone: '手机', cloud: 'Firebase' };
+      const lines = [];
+      for (const role of ['ipad', 'phone', 'cloud']) {
+        const source = plan.sources[role], counts = source.summary;
+        lines.push(`${names[role]}：校验及隔离重建通过`, `资料 ${counts.materials} · 分组 ${counts.groups} · Run ${counts.runs}`,
+          `复习轮次 ${counts.reviewRounds} · 资料复习历史 ${counts.materialReviewHistory} · 每日复习历史 ${counts.dailyReviewHistory} · 已归档复习 ${counts.archivedReviewSessions}`,
+          `重点题目 ${counts.focusQuestions} · 重点分组 ${counts.focusGroups} · 视频记录 ${counts.videoRecords}`,
+          `当前学习及复习断点：${JSON.stringify(counts.checkpoint, null, 2)}`, '');
+      }
+      for (const role of ['phone', 'cloud']) {
+        const diff = plan.comparisons[role];
+        lines.push(`${names[role]} 与 iPad：${diff.sameLearningData ? '同步范围完全一致' : '存在差异，必须保留双方'}`,
+          `iPad 独有资料 ID：${diff.onlyInIPad.join('、') || '无'}`,
+          `对方独有资料 ID：${diff.onlyInOther.join('、') || '无'}`,
+          `内容不同的同 ID 资料：${diff.changedMaterials.join('、') || '无'}`,
+          `差异字段：${diff.changedRootFields.join('、') || '无'}；训练模型：${diff.trainingModelChanged ? '不同' : '相同'}`, '');
+      }
+      lines.push('此检查未执行导入、迁移、恢复、上传或初始化。文件重建校验不替代隔离设备实测恢复；完成实测并由你确认权威版本、手机完整接收校验后，才能开放双向同步。');
+      get('sync-preflight-result').textContent = lines.join('\n');
+    } catch (error) {
+      if (token === preflightEpoch) get('sync-preflight-result').textContent = '检查停止：' + error.message + ' 原始文件及本机数据均未修改，正式同步保持关闭。';
+    } finally { get('sync-preflight-check').disabled = false; }
+  });
+  global.PocketDeviceSyncUI = Object.freeze({ render, hasInput() {
+    for (const node of pending) if (!node.isConnected) pending.delete(node);
+    return pending.size > 0 || editable(document.activeElement);
+  } });
+  render({ status: env.mode === 'cloud-sync' ? '云端同步尚未初始化' : '本地数据模式，不参与同步。' });
+})(globalThis);

@@ -4,6 +4,9 @@ import { connectFirebase } from './firebase-adapter.js';
 const get = id => document.getElementById(id);
 const status = get('firebase-backup-status');
 let service = null, engine = null, connecting = null;
+let deviceSync = null, stopAuth = null;
+let bootstrapController = null, bootstrapUid = null, bootstrapBusy = false;
+let authEpoch = 0;
 let displayedUid = null;
 let newStartReport = null;
 function newStartControls(view) {
@@ -61,21 +64,30 @@ function render(view) {
   for (const button of activeActions) button.disabled = true;
 }
 async function connect() {
-  if (globalThis.PocketEnvironment?.firebaseAllowed !== true) throw Error('测试环境不连接 Firebase；数据仅保存在本机测试存储。');
+  if (globalThis.PocketEnvironment?.firebaseAllowed !== true) throw Error('本地模式或测试环境不连接 Firebase；数据保存在本机。');
   globalThis.PocketEnvironment.assertFirebaseAllowed();
   if (service) return service;
   if (connecting) return connecting;
   connecting = (async () => {
     service = await connectFirebase();
-    engine = globalThis.PocketCloudBackup.createEngine({ adapter: service.adapter, onChange: render });
-    service.observe(user => { engine.setUser(user ? { uid: user.uid, email: user.email } : null); });
-    window.addEventListener('online', () => { engine.changed(); engine.retry(); });
-    window.addEventListener('offline', () => engine.changed());
-    window.addEventListener('storage', event => {
-      if (event.key === null || globalThis.PocketCloudBackup.DATA_KEYS.includes(event.key)) engine.changed();
-      if (event.key === globalThis.PocketCloudBackup.CONTROL) render(engine.view());
+    engine = globalThis.PocketCloudBackup.createEngine({ adapter: service.adapter, onChange: render, passive: true });
+    deviceSync = globalThis.PocketDeviceSync.create({ transport: engine, adapter: service.adapter,
+      activationAllowed: globalThis.PocketDeviceSync.PRODUCTION_ENABLED,
+      hasInput: () => globalThis.PocketDeviceSyncUI?.hasInput() !== false,
+      applyMemory: value => globalThis.PocketSyncMemory.apply(value),
+      onChange: view => globalThis.PocketDeviceSyncUI?.render(view) });
+    stopAuth = service.observe(async user => {
+      bootstrapController = null; bootstrapUid = null;
+      const token = ++authEpoch, currentSync = deviceSync, currentEngine = engine;
+      try {
+        const next = user ? { uid: user.uid, email: user.email } : null;
+        await currentSync.setUser(null);
+        if (token !== authEpoch) return;
+        await currentEngine.setUser(next);
+        if (token !== authEpoch) return;
+        await currentSync.setUser(next);
+      } catch (error) { status.textContent = '账号同步检查失败：' + error.message; }
     });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) engine.retry(); });
     render(engine.view());
     return service;
   })();
@@ -221,9 +233,89 @@ handle('firebase-emergency-export', async () => {
 });
 globalThis.PocketVerifyManualCloudDeletion = async () => { await connect(); return engine.verifyManualCloudDeletion(); };
 globalThis.PocketPrepareRestartAutoBackup = async () => { await connect(); return engine.prepareRestartAutoBackup(); };
-if (globalThis.PocketEnvironment?.isTest) {
-  status.textContent = '测试环境｜不会连接 Firebase\n不登录、不读取、不恢复正式云端数据。';
-  for (const node of document.querySelectorAll('[id^="firebase-"]')) {
+const disabledBeforeLocal = new Map();
+function modeControls() {
+  const local = globalThis.PocketEnvironment?.firebaseAllowed !== true;
+  for (const node of document.querySelectorAll?.('[id^="firebase-"]') || []) {
+    if (node.tagName !== 'BUTTON' && node.tagName !== 'INPUT') continue;
+    if (!disabledBeforeLocal.has(node)) disabledBeforeLocal.set(node, node.disabled);
+    node.disabled = local || disabledBeforeLocal.get(node);
+  }
+  if (local) status.textContent = '本地数据模式，不参与同步。不初始化 Firebase，不读取或上传正式云端数据。';
+}
+async function stopCloud() {
+  if (connecting) { try { await connecting; } catch (_) {} }
+  stopAuth?.(); stopAuth = null;
+  authEpoch++;
+  bootstrapController = null; bootstrapUid = null;
+  await deviceSync?.dispose(); deviceSync = null;
+  if (engine) { await engine.setUser(null); engine.dispose(); engine = null; }
+  const previous = service; service = null;
+  if (previous) {
+    try { await previous.logout(); }
+    finally { await previous.dispose?.(); }
+  }
+}
+globalThis.PocketDeviceCloud = Object.freeze({
+  identity: () => { const user = engine?.view().user; return user ? { uid: user.uid } : null; },
+  inspect: async () => { await connect(); return deviceSync.inspect(); },
+  async bootstrap(action, payload) {
+    if (!globalThis.PocketSyncBootstrap.PRODUCTION_ENABLED || !globalThis.PocketDeviceSync.PRODUCTION_ENABLED || globalThis.PocketEnvironment.mode !== 'cloud-sync') throw Error('正式初始化与自动同步尚未开放，未连接或修改云端。');
+    if (bootstrapBusy || !['upload', 'receive', 'enable', 'recheck'].includes(action) || !['ipad', 'phone'].includes(payload?.role)) throw Error('初始化操作无效或正在执行。');
+    bootstrapBusy = true;
+    try {
+      await connect();
+      const uid = engine.view().user?.uid, token = authEpoch;
+      if (!uid) throw Error('请先确认登录的 Firebase UID。');
+      if (payload.expectedUid !== uid) throw Error('登录 UID 与操作前确认的账号不一致，停止初始化。');
+      const check = () => { if (token !== authEpoch || engine?.view().user?.uid !== uid || globalThis.PocketEnvironment.mode !== 'cloud-sync') throw Error('账号或模式已改变，请停止并重新核查。'); };
+      if (!bootstrapController || bootstrapUid !== uid) {
+        bootstrapUid = uid;
+        bootstrapController = globalThis.PocketSyncBootstrap.create({ uid, transport: engine, activationAllowed: globalThis.PocketSyncBootstrap.PRODUCTION_ENABLED,
+          hasInput: () => globalThis.PocketDeviceSyncUI?.hasInput() !== false,
+          applyMemory: value => { check(); globalThis.PocketSyncMemory.apply(value); } });
+      }
+      const controller = bootstrapController;
+      if (action === 'upload') {
+        if (payload.role !== 'ipad') throw Error('上传只能由已确认的 iPad 来源执行。');
+        await controller.prepareUpload(payload.backups, payload.evidence); check();
+        return await controller.upload();
+      }
+      if (action === 'recheck') return await controller.verifyUpload();
+      if (action === 'receive') {
+        if (payload.role !== 'phone') throw Error('接收只能由手机执行。');
+        const remote = await engine.inspectSync(); check();
+        return await controller.receive(payload.backups, payload.evidence, remote.head);
+      }
+      const phase = controller.status()?.phase;
+      if (payload.role === 'ipad' ? phase !== 'uploaded' : phase !== 'received') throw Error('本机尚未完成对应上传或接收，禁止建立同步基线。');
+      const preview = await deviceSync.inspect(); check();
+      await deviceSync.initialize(preview, { ...payload.evidence, backups: payload.backups, phoneReceptionConfirmed: true, phoneReceivedBackup: payload.phoneReceivedBackup });
+      return { initialized: true };
+    } finally { bootstrapBusy = false; }
+  },
+  async setMode(mode) {
+    if (mode === 'local-only') globalThis.PocketEnvironment.setMode(mode);
+    await stopCloud();
+    globalThis.PocketEnvironment.setMode(mode);
+    modeControls();
+    if (mode === 'cloud-sync') await connect();
+  }
+});
+window.addEventListener('online', () => deviceSync?.request(0));
+window.addEventListener('offline', () => deviceSync?.request(0));
+window.addEventListener('pageshow', () => deviceSync?.request(0));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) deviceSync?.request(0); });
+window.addEventListener('storage', event => {
+  if (event.key === null || event.key === 'pocket-device-mode-v1') {
+    if (!globalThis.PocketEnvironment.firebaseAllowed) stopCloud().then(modeControls).catch(error => { status.textContent = error.message; });
+  }
+  deviceSync?.request(0);
+});
+modeControls();
+if (globalThis.PocketEnvironment?.firebaseAllowed !== true) {
+  globalThis.PocketDeviceSyncUI?.render({ status: '本地数据模式，不参与同步。' });
+  for (const node of document.querySelectorAll?.('[id^="firebase-"]') || []) {
     if (node.tagName === 'BUTTON' || node.tagName === 'INPUT') node.disabled = true;
   }
 } else connect().catch(error => {

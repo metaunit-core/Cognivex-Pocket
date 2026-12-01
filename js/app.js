@@ -1323,6 +1323,13 @@
   });
   // Daily review gates creation only; page restore/focus must preserve the current task.
   window.addEventListener?.('focus', refreshDailyReviewAttention);
+  window.PocketSyncMemory = Object.freeze({ apply(incoming) {
+    const scroll = window.scrollY;
+    state = JSON.parse(JSON.stringify(incoming));
+    newMaterialForm = null; draftPage = null; outputViewKey = ''; dailyOutputRestore = '';
+    if (window.PocketNavigation?.refresh) window.PocketNavigation.refresh(render); else render();
+    window.scrollTo?.(0, scroll);
+  } });
   window.addEventListener?.('pageshow', refreshDailyReviewAttention);
   document.addEventListener?.('visibilitychange', refreshDailyReviewAttention);
   window.addEventListener?.('pocket-daily-test-date-change', () => {

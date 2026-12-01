@@ -1,0 +1,160 @@
+(function (global) {
+  'use strict';
+  const PRODUCTION_ENABLED = false;
+  const JOURNAL = 'pocket-sync-bootstrap-v1';
+  const KEYS = ['cognivex-pocket-state', 'pocket-training-sop-model-v1'];
+  const INITIAL_HEAD = Object.freeze({ generation: 'c23393e2-e582-4183-ac3f-baf9eecbd183', revision: 3, snapshotId: '9f0eaae6-ed08-4e0b-a6ec-2b7e19908eda', dataHash: 'd7669defc47f0a76faeafc87f5b8f2612edf7715b377e687ee3745949e7b0b48' });
+  const AUTHORITY_FILE_HASH = 'd96f5731e0d7073e4273e7453c0e03280ddb8dc1c81b566981bf54166cd076a9';
+  const store = global.PocketEnvironment.requireStorage();
+  const scope = backup => global.PocketSyncPreflight.scope(backup);
+  const equalHead = (left, right) => !!left && !!right && ['uid', 'generation', 'revision', 'snapshotId', 'dataHash'].every(key => left[key] === right[key]);
+  const raw = () => KEYS.map(key => ({ key, content: store.getItem(key) }));
+  function put(entries) { entries.forEach(({ key, content }) => content === null ? store.removeItem(key) : store.setItem(key, content)); }
+  function readJournal() {
+    const value = JSON.parse(store.getItem(JOURNAL) || 'null');
+    if (value && (value.version !== 1 || !['prepared', 'uploading', 'uploaded', 'applying', 'received', 'uncertain'].includes(value.phase) || typeof value.uid !== 'string' || value.safety?.kind !== 'indexeddb')) throw Error('初始化日志异常，请保留原始数据及安全副本，禁止自动继续。');
+    return value;
+  }
+  function persist(value) {
+    const text = JSON.stringify(value);
+    store.setItem(JOURNAL, text);
+    if (store.getItem(JOURNAL) !== text) throw Error('初始化日志保存失败，停止操作。');
+  }
+  function recoveryReady() {
+    const journal = readJournal();
+    if (journal?.phase === 'applying') throw Error('手机首次接收中断，已保留原始副本，请先导出并人工处理，禁止自动覆盖。');
+  }
+  async function inspectIPad(text) {
+    const source = await global.PocketSyncPreflight.examine(text);
+    if (!source.summary.materials) throw Error('iPad 候选为空，不能作为首次初始化来源。');
+    return { checksum: source.checksum, authorityHash: source.hash, summary: source.summary };
+  }
+  function create(options) {
+    const allowed = options.activationAllowed === true;
+    const initialHead = options.initialHead || INITIAL_HEAD;
+    const vault = options.vault || global.PocketSyncVault;
+    const transport = options.transport;
+    const exclusive = options.exclusive || global.PocketDataDeletion?.exclusive;
+    const hasInput = options.hasInput || (() => true);
+    let busy = false;
+    function guard() {
+      if (!allowed) throw Error('正式初始化保持关闭，本轮仅允许离线准备及隔离测试。');
+      global.PocketEnvironment.assertFirebaseAllowed();
+      global.PocketCloudSignal?.ensureReady();
+      recoveryReady();
+      if (!options.uid || hasInput()) throw Error('账号未确认或仍有未提交输入，停止初始化。');
+      if (store.getItem('pocket-device-sync-v1')) throw Error('本机已有同步基线，请使用原有冲突处理，不允许重复首次初始化。');
+      for (const key of ['pocket-local-reset-v1', 'pocket-offline-restore-pause-v1', 'pocket-fresh-start-v1', 'pocket-cloud-new-start-v1', 'pocket-device-sync-journal-v1']) if (store.getItem(key)) throw Error('本机已有恢复或重置保护状态，保持暂停。');
+    }
+    async function locked(work) {
+      guard();
+      if (busy || !exclusive || !vault || !transport) throw Error('初始化正在执行或安全组件未就绪。');
+      busy = true;
+      try { return await exclusive(work); } finally { busy = false; }
+    }
+    async function remote() {
+      const value = await transport.inspectSync(); guard();
+      if (value.uid !== options.uid || value.head.uid !== options.uid) throw Error('Firebase UID 不一致，停止初始化。');
+      return value;
+    }
+    async function review(backups, evidence) {
+      if (evidence?.authority !== 'ipad' || evidence.offDeviceCopiesConfirmed !== true) throw Error('必须明确确认 iPad 候选并保全离机副本。');
+      const plan = await global.PocketSyncPreflight.prepare(backups);
+      if (plan.ipadOnly && await global.PocketCloudBackup.sha(typeof backups.ipad === 'string' ? backups.ipad : JSON.stringify(backups.ipad)) !== (options.authorityFileHash || AUTHORITY_FILE_HASH)) throw Error('iPad 文件不是此前已验收的权威备份，停止初始化，不改写本机。');
+      const authority = await global.PocketSyncPreflight.review(plan, evidence);
+      for (const role of (plan.ipadOnly ? ['cloud'] : ['phone', 'cloud'])) if (!plan.comparisons[role].sameLearningData && evidence.reviewedSourceChecksums?.[role] !== plan.sources[role].checksum) throw Error('尚未逐来源确认最新差异及保全副本：' + role);
+      return { plan, authority };
+    }
+    async function prepareUpload(backups, evidence) {
+      return locked(async () => {
+        if (readJournal()) throw Error('已有初始化记录，请检查原操作，不创建第二次初始化。');
+        const { plan, authority } = await review(backups, evidence);
+        const local = await global.PocketLearningBackup.create(), cloud = await remote();
+        if (plan.ipadOnly && !Object.keys(initialHead).every(key => cloud.head[key] === initialHead[key])) throw Error('云端不是已核验的 revision 3，停止初始化。');
+        if (scope(local) !== scope(authority.backup)) throw Error('iPad 当前数据已变化，请重新导出最新候选。');
+        if (scope(cloud.snapshot.backup) !== scope(plan.sources.cloud.backup)) throw Error('云端备份已变化，请重新保全并审核差异。');
+        const safety = await vault.save({ version: 1, local, remote: cloud.snapshot.backup, backups, evidence });
+        await vault.read(safety); guard();
+        const latest = await remote();
+        if (!equalHead(latest.head, cloud.head) || scope(await global.PocketLearningBackup.create()) !== scope(local)) throw Error('保存安全副本期间数据变化，未上传。');
+        const operation = { version: 1, phase: 'prepared', uid: options.uid, expected: cloud.head, authorityHash: authority.hash, safety };
+        persist(operation);
+        return operation;
+      });
+    }
+    async function upload() {
+      return locked(async () => {
+        const operation = readJournal();
+        if (operation?.phase !== 'prepared' || operation.uid !== options.uid) throw Error('请先重新检查并准备上传；中断记录不会自动重试写入。');
+        const preserved = await vault.read(operation.safety);
+        const { authority } = await review(preserved.backups, preserved.evidence);
+        const cloud = await remote();
+        if (!equalHead(cloud.head, operation.expected) || scope(await global.PocketLearningBackup.create()) !== scope(authority.backup)) throw Error('本机或云端版本变化，停止上传。');
+        const backup = await global.PocketLearningBackup.createFromEntries(cloud.snapshot.backup.entries.map(({ key, content }) => ({ key, content: KEYS.includes(key) ? authority.backup.entries.find(entry => entry.key === key).content : content })));
+        guard();
+        if (scope(await global.PocketLearningBackup.create()) !== scope(authority.backup)) throw Error('准备上传期间 iPad 已有新修改，停止上传。');
+        operation.phase = 'uploading'; persist(operation);
+        try {
+          await transport.commitSync(backup, operation.expected, false); guard();
+          const confirmed = await remote();
+          if (scope(confirmed.snapshot.backup) !== scope(authority.backup) || confirmed.head.revision !== operation.expected.revision + 1 || confirmed.head.generation !== operation.expected.generation) throw Error('上传结果未能确认，禁止自动再次写入。');
+          operation.phase = 'uploaded'; operation.uploadedHead = confirmed.head; persist(operation);
+          return { head: confirmed.head, authorityHash: operation.authorityHash };
+        } catch (error) {
+          operation.phase = 'uncertain'; persist(operation);
+          throw Error('上传已停止；结果可能已提交，请只读核查，不自动回写旧云端：' + error.message);
+        }
+      });
+    }
+    async function receive(backups, evidence, expectedHead) {
+      return locked(async () => {
+        if (readJournal()) throw Error('本机已有初始化记录，停止重复接收。');
+        if (!options.applyMemory) throw Error('缺少内存刷新接口，禁止接收。');
+        const { plan, authority } = await review(backups, evidence);
+        const local = await global.PocketLearningBackup.create(), cloud = await remote();
+        if (plan.ipadOnly && (cloud.head.generation !== initialHead.generation || cloud.head.revision !== initialHead.revision + 1)) throw Error('手机只能接收已核验初始化的 revision 4。');
+        if (!equalHead(cloud.head, expectedHead) || scope(cloud.snapshot.backup) !== scope(authority.backup)) throw Error('云端并非确认的 iPad 版本，停止接收。');
+        if (!plan.ipadOnly && scope(local) !== scope(plan.sources.phone.backup)) throw Error('手机新增修改尚未保全，请重新备份。');
+        const original = raw(), safety = await vault.save({ version: 1, local, remote: cloud.snapshot.backup, backups, evidence, original });
+        await vault.read(safety); guard();
+        const latest = await remote();
+        if (!equalHead(latest.head, cloud.head) || JSON.stringify(raw()) !== JSON.stringify(original)) throw Error('保全期间手机或云端变化，停止接收。');
+        const operation = { version: 1, phase: 'applying', uid: options.uid, safety, authorityHash: authority.hash, uploadedHead: cloud.head };
+        persist(operation);
+        try {
+          put(authority.backup.entries.filter(entry => KEYS.includes(entry.key)));
+          if (global.CustomEvent) global.dispatchEvent?.(new global.CustomEvent('pocket-sync-applied'));
+          options.applyMemory(JSON.parse(authority.backup.rawState));
+          const received = await global.PocketLearningBackup.create();
+          const approval = await global.PocketSyncPreflight.approve(plan, { ...evidence, phoneReceptionConfirmed: true, phoneReceivedBackup: received });
+          if (hasInput() || JSON.stringify(raw()) !== JSON.stringify(KEYS.map(key => ({ key, content: authority.backup.entries.find(entry => entry.key === key).content })))) throw Error('接收校验期间出现新输入或数据变化，停止初始化。');
+          operation.phase = 'received'; operation.phoneChecksum = received.checksum.value; persist(operation);
+          return { backup: received, approval, head: cloud.head };
+        } catch (error) {
+          try {
+            put(original);
+            if (global.CustomEvent) global.dispatchEvent?.(new global.CustomEvent('pocket-sync-applied'));
+            options.applyMemory(JSON.parse(original[0].content));
+            if (JSON.stringify(raw()) !== JSON.stringify(original)) throw Error('原始数据读回不一致');
+            operation.phase = 'uncertain'; persist(operation);
+          } catch (_) { throw Error('接收中断，禁止继续写入。请保留初始化日志和安全副本，人工恢复。'); }
+          throw Error('接收未完成，已回退本机原始学习数据；未开启同步：' + error.message);
+        }
+      });
+    }
+    async function verifyUpload() {
+      return locked(async () => {
+        const operation = readJournal();
+        if (!operation?.expected || !['uploading', 'uncertain', 'uploaded'].includes(operation.phase) || operation.uid !== options.uid) throw Error('没有可只读核查的上传记录。');
+        const preserved = await vault.read(operation.safety);
+        const { authority } = await review(preserved.backups, preserved.evidence);
+        const cloud = await remote();
+        if (scope(cloud.snapshot.backup) !== scope(authority.backup) || cloud.head.revision !== operation.expected.revision + 1 || cloud.head.generation !== operation.expected.generation) throw Error('云端结果不能确认，继续暂停，不回写旧版本。');
+        operation.phase = 'uploaded'; operation.uploadedHead = cloud.head; persist(operation);
+        return { head: cloud.head, authorityHash: operation.authorityHash };
+      });
+    }
+    return Object.freeze({ prepareUpload, upload, verifyUpload, receive, status: readJournal });
+  }
+  global.PocketSyncBootstrap = Object.freeze({ PRODUCTION_ENABLED, JOURNAL, inspectIPad, recoveryReady, create });
+})(globalThis);

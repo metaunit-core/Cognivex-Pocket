@@ -65,6 +65,11 @@
       booting = false; restoring = false; goingBack = false;
     },
     remember, restore, hideTools, checkpoint, back: goBack,
+    refresh(beforeRender) {
+      const current = last;
+      restoring = true;
+      try { beforeRender?.(); handlers[current.page]?.(current); } finally { restoring = false; }
+    },
     current:()=>last,
     taskView:()=>[last,...history.slice().reverse(),initial].find(view=>
       view && (view.page==='learning' && (!view.context?.step || view.context.step==='output') ||

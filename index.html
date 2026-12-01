@@ -12,6 +12,9 @@
   <script src="js/data-deletion.js" defer></script>
   <script src="js/cloud-backup.js" defer></script>
   <script src="js/storage.js" defer></script>
+  <script src="js/sync-vault.js" defer></script>
+  <script src="js/device-sync.js" defer></script>
+  <script src="js/sync-bootstrap.js" defer></script>
   <script src="js/grouping.js" defer></script>
   <script src="js/scheduler.js" defer></script>
   <script src="js/history.js" defer></script>
@@ -47,12 +50,15 @@
   <script src="js/practice-readiness.js" defer></script>
   <script src="js/backup-safety.js" defer></script>
   <script src="js/learning-backup.js" defer></script>
+  <script src="js/sync-preflight.js" defer></script>
   <script src="js/learning-recovery-ui.js" defer></script>
   <script src="js/learning-archive.js" defer></script>
   <script src="js/ai-learning-diagnosis.js" defer></script>
   <script src="js/local-capacity.js" defer></script>
   <script src="js/device-local-clear-ui.js" defer></script>
   <script type="module" src="js/firebase-ui.js"></script>
+  <script src="js/device-sync-ui.js" defer></script>
+  <script src="js/sync-wizard.js" defer></script>
 </head>
 <body>
   <p id="environment-banner" role="alert" style="color:#ffd65a;text-align:center">安全阻断：环境尚未初始化，已停止学习存储与 Firebase。请重新加载页面。</p>
@@ -296,6 +302,53 @@
         </p>
         </details>
         </div>
+        </details><details id="device-sync-settings" class="data-management-section">
+          <summary>本机运行模式与自动同步</summary>
+          <label for="device-running-mode">本机运行模式</label>
+          <select id="device-running-mode"><option value="local-only">独立本地模式</option><option value="cloud-sync">云端同步模式</option></select>
+          <button id="device-mode-save" class="secondary" type="button">确认切换本机模式</button>
+          <p class="data-management-help">仅影响本机，不迁移或覆盖学习数据。开发测试固定使用独立本地模式；本机配置不等于服务器级设备认证。</p>
+          <button id="device-sync-inspect" class="secondary" type="button">首次同步前只读检查</button>
+          <button id="device-sync-cloud-export" class="secondary" type="button">导出已核验云端副本</button>
+          <label for="sync-safety-source">同步安全副本（仅本机）</label>
+          <select id="sync-safety-source"><option value="local">同步前本机数据</option><option value="remote">对应云端数据</option></select>
+          <button id="sync-safety-export" class="secondary" type="button">导出所选同步安全副本</button>
+          <p class="data-management-help">安全副本独立保留在本机，不上传、不自动清理；请另行下载并离机保存。</p>
+          <pre id="device-sync-report" class="data-management-help" role="status">生产自动同步尚未启用。请先分别保留手机、平板和云端备份。</pre>
+          <details id="sync-ipad-candidate">
+            <summary>首次初始化准备｜iPad 权威候选</summary>
+            <p class="data-management-help">现在仅校验 iPad 最新备份，不要求手机或云端文件，不导入、不上传。正式执行前仍须保全并核对其他来源的有效记录。</p>
+            <label for="sync-ipad-candidate-file">iPad 最新完整 JSON</label><input id="sync-ipad-candidate-file" type="file" accept=".json,application/json">
+            <button id="sync-ipad-candidate-check" class="secondary" type="button">只读检查 iPad 候选</button>
+            <pre id="sync-ipad-candidate-result" class="data-management-help" role="status">正式初始化与自动同步均保持关闭。</pre>
+          </details>
+          <details id="sync-initialization-wizard">
+            <summary>首次同步初始化向导</summary>
+            <p class="data-management-help">一次性准备，不改变日常学习操作。正式初始化和自动同步当前均未开放。</p>
+            <p id="sync-wizard-account" class="data-management-help">当前 Firebase UID：未登录；正式操作前须核对两台设备为同一 UID。</p>
+            <label for="sync-wizard-role">本次操作设备</label>
+            <select id="sync-wizard-role"><option value="ipad">iPad：上传确认的权威版本</option><option value="phone">手机：接收并核对完整数据</option></select>
+            <p class="data-management-help">① 在下方选择已核验的 iPad 完整 JSON 和云端副本。无需手机人工备份或合并；手机接收前自动保全原数据。</p>
+            <label class="sync-wizard-check"><input id="sync-wizard-copies" type="checkbox">我已保留 iPad 与旧云端的独立备份</label>
+            <label class="sync-wizard-check"><input id="sync-wizard-reviewed" type="checkbox">确认 iPad 为唯一权威，已通过恢复验证；不迁移手机原数据，保留自动安全副本</label>
+            <button id="sync-wizard-review" class="secondary" type="button">检查初始化条件（仅离线）</button>
+            <p class="data-management-help">② iPad 上传确认版本，或手机接收并校验；不会自动开启双向同步。</p>
+            <button id="sync-wizard-transfer" class="secondary" type="button" disabled>iPad 上传确认版本（尚未开放）</button>
+            <button id="sync-wizard-recheck" class="secondary" type="button" disabled>上传结果不确定时只读核查</button>
+            <p class="data-management-help">③ 手机接收完成后导出 JSON；iPad 选择该接收副本，核对通过后两台设备分别确认开启同步。</p>
+            <label for="sync-wizard-receipt">手机接收后的完整 JSON（iPad 最后确认时使用）</label><input id="sync-wizard-receipt" type="file" accept=".json,application/json">
+            <button id="sync-wizard-enable" class="secondary" type="button" disabled>核对完成，开启本机双向同步（尚未开放）</button>
+            <pre id="sync-wizard-result" class="data-management-help" role="status">正式初始化和自动同步保持关闭。电脑保持独立本地模式。</pre>
+          </details>
+          <details id="sync-preflight-files">
+            <summary>iPad 数据保护｜三来源离线比对</summary>
+            <p class="data-management-help">仅在内存中校验文件，不导入、不恢复、不上传。iPad 为权威数据优先候选，最终版本由你确认。生产自动同步保持关闭。</p>
+            <label for="sync-backup-ipad">iPad 完整 JSON 备份</label><input id="sync-backup-ipad" type="file" accept=".json,application/json">
+            <label for="sync-backup-phone">手机完整 JSON 备份</label><input id="sync-backup-phone" type="file" accept=".json,application/json">
+            <label for="sync-backup-cloud">Firebase 已核验 JSON 副本</label><input id="sync-backup-cloud" type="file" accept=".json,application/json">
+            <button id="sync-preflight-check" class="secondary" type="button">只读校验并比较三个来源</button>
+            <pre id="sync-preflight-result" class="data-management-help" role="status">尚未选择备份。不会自动决定覆盖来源。</pre>
+          </details>
         </details><details id="firebase-account" class="data-management-section">
         <summary>Firebase 账号</summary>
         <div class="data-management-content">

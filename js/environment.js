@@ -29,10 +29,22 @@
       removeItem(key) { ready(); native.removeItem(prefix + String(key)); },
       clear() { ready(); keys().forEach(key => native.removeItem(key)); }
     }) : native;
-    environment = Object.freeze({ version: 1, isTest, firebaseAllowed: official, prefix,
+    const modeKey = prefix + 'pocket-device-mode-v1';
+    const mode = () => {
+      if (!official) return 'local-only';
+      try { const value = JSON.parse(native.getItem(modeKey)); return value?.version === 1 && value.authorized === true && value.mode === 'cloud-sync' ? 'cloud-sync' : 'local-only'; }
+      catch (_) { return 'local-only'; }
+    };
+    environment = Object.freeze({ version: 1, isTest, get firebaseAllowed() { ready(); return official && mode() === 'cloud-sync'; }, prefix,
+      get mode() { ready(); return mode(); },
+      setMode(value) {
+        ready();
+        if (!['local-only', 'cloud-sync'].includes(value) || (isTest && value !== 'local-only')) throw Error('本地开发与测试固定使用独立本地模式。');
+        native.setItem(modeKey, JSON.stringify({ version: 1, mode: value, authorized: value === 'cloud-sync' }));
+      },
       get storage() { ready(); return storage; },
       requireStorage() { ready(); return storage; },
-      assertFirebaseAllowed() { ready(); if (!official) throw Error('测试环境禁止连接 Firebase。'); }
+      assertFirebaseAllowed() { ready(); if (!official || mode() !== 'cloud-sync') throw Error(isTest ? '测试环境禁止连接 Firebase。' : '独立本地模式禁止连接 Firebase。'); }
     });
     Object.defineProperty(global, 'PocketEnvironment', { value: environment, writable: false, configurable: false });
     global.document?.addEventListener?.('DOMContentLoaded', () => show(isTest ? '测试环境｜不会连接 Firebase' : ''));

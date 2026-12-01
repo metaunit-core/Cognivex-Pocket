@@ -387,6 +387,11 @@
     fields.forEach(f => { if (draft && typeof draft[f] === 'string') get('training-'+f).value = draft[f]; });
   } catch (_) { get('training-save-status').textContent = '无法读取本机草稿，请自行填写。'; }
   fields.forEach(f => get('training-'+f).addEventListener('input',save));
+  globalThis.addEventListener?.('pocket-sync-applied', () => {
+    const draft = JSON.parse(pocketLocalStore.getItem(key) || '{}');
+    fields.forEach(f => { get('training-'+f).value = typeof draft[f] === 'string' ? draft[f] : ''; });
+    get('training-save-status').textContent = '云端数据已同步';
+  });
   globalThis.addEventListener?.('pocket-local-test-cleared', () => {
     globalThis.PocketLocalTestTools.assertAllowed();
     fields.forEach(f => { get('training-'+f).value = ''; });

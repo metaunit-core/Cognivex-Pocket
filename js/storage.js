@@ -38,6 +38,7 @@
     let state;
     let shouldSave = true;
     try {
+      global.PocketDeviceSync?.recoveryReady();
       global.PocketCloudSignal?.ensureReady();
       const raw = pocketLocalStore.getItem(KEY);
       if (raw !== null) {
@@ -61,6 +62,7 @@
 
   function saveState(state) {
     try {
+    global.PocketDeviceSync?.recoveryReady();
     global.PocketCloudSignal?.ensureReady();
     if (readBlocked) throw new Error('原数据读取失败，禁止覆盖。');
     validate(state);
@@ -83,6 +85,7 @@
     const next = JSON.parse(JSON.stringify(state));
     change(next);
     saveState(next);
+    global.PocketDeviceSync?.savedDeletion(next, stored);
     return next;
   }
 

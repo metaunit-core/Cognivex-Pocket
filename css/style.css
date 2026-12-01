@@ -1598,3 +1598,12 @@ button.video-path-card { cursor:pointer; }
 #video-learning-system .question-grouping-goal > p { margin:0; color:#F5F7FC; font-weight:500; }
 #video-learning-system .question-grouping-arrow { display:flex; justify-content:center; padding:10px 0; color:#EDC36C; }
 #video-learning-system .question-grouping-arrow svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+ .device-sync-status { color: #a5b7cd; font-size: 12px; line-height: 1.6; margin: 8px 0 12px; overflow-wrap: anywhere; }
+ #device-sync-settings select { width: 100%; min-height: 44px; color: #f5f8ff; background: #142133; border: 1px solid #38536f; border-radius: 8px; padding: 8px; }
+ #device-sync-report { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 13px; }
+ #sync-preflight-result { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; max-width: 100%; }
+ #sync-preflight-files input { box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; }
+#sync-initialization-wizard { min-width: 0; overflow-wrap: anywhere; }
+#sync-initialization-wizard .sync-wizard-check { display: flex; align-items: flex-start; gap: 8px; font-weight: 400; }
+#sync-initialization-wizard input[type="checkbox"] { flex: 0 0 18px; width: 18px; min-width: 18px; max-width: 18px; height: 18px; min-height: 18px; margin: 3px 0 0; padding: 0; }
+#sync-initialization-wizard button { max-width: 100%; white-space: normal; }

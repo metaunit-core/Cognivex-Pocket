@@ -74,6 +74,7 @@
       }
       state.focusReview.session = resumedActive;
     }
+    global.PocketDeviceSync?.authorizeDeletion(state);
     return ids.size;
   }
   global.PocketMaterialDeletion = Object.freeze({ remove });

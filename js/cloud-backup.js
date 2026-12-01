@@ -67,7 +67,7 @@
       notify();
     },
     failed(error) { localStatus = '保存失败：' + error.message; notify(); },
-    ensureReady() { if (newStartMarker()) throw Error('重新开始云端备份尚未完成，本机数据保留，请在高级管理中重试。'); if (freshStartMarker()) throw Error('清空同步尚未完成，请重试清空或安全取消；原数据已保留保护。'); global.PocketDataDeletion?.ensureReady(); if (recoveryError) throw Error(recoveryError); if (offlinePause()?.status === 'restoring') throw Error('JSON 恢复未完成，学习写入已暂停，请刷新处理恢复日志。'); },
+    ensureReady() { global.PocketDeviceSync?.recoveryReady(); if (newStartMarker()) throw Error('重新开始云端备份尚未完成，本机数据保留，请在高级管理中重试。'); if (freshStartMarker()) throw Error('清空同步尚未完成，请重试清空或安全取消；原数据已保留保护。'); global.PocketDataDeletion?.ensureReady(); if (recoveryError) throw Error(recoveryError); if (offlinePause()?.status === 'restoring') throw Error('JSON 恢复未完成，学习写入已暂停，请刷新处理恢复日志。'); },
     localStatus: () => recoveryError || localStatus,
     subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },
     recoverPending
@@ -155,6 +155,7 @@
         controlError, emergencyKey: meta.emergencyKey || null };
     }
     function check(token, uid, deleting = false) {
+      global.PocketEnvironment.assertFirebaseAllowed();
       if (!deleting && newStartMarker()) throw Error('正在重新开始云端备份，旧任务已隔离。');
       if (epoch !== token || user?.uid !== uid) throw Error('账号已变化，操作已取消。');
       if (offlinePause()?.status === 'restoring') throw Error('JSON 恢复正在进行，旧云端任务已隔离。');
@@ -220,6 +221,7 @@
       epoch++; clearTimer(timer); timer = null; comparison = null; user = next; latestProof = null;
       publish({ status: next ? '正在检查账号' : '未登录', reason: '', connected: false });
       if (!next) return;
+      if (options.passive) return;
       const token = epoch;
       try {
         const meta = control();
@@ -234,6 +236,7 @@
     }
     function schedule(delay = debounce) {
       clearTimer(timer);
+      if (options.passive) return;
       if (!user) return;
       if (resetMarker() || freshStartMarker() || newStartMarker()) return;
       if (offlinePause()) return;
@@ -440,6 +443,7 @@
           restoreVerifiedAt: now(), emergencyKey: prepared.rescueKey };
         saveControl(meta); pocketLocalStore.removeItem(JOURNAL);
         pocketLocalStore.removeItem(LOCAL_RESET);
+        global.PocketDeviceSync?.invalidate();
         publish({ status: '恢复完成，请重新加载 Pocket', connected: true });
       } catch (error) {
         if (resetMarker()) { writeEntries(prepared.original); saveControl(originalControl); pocketLocalStore.removeItem(JOURNAL); }
@@ -738,6 +742,29 @@
         finally { busy = false; }
       });
     }
+    async function inspectSync() {
+      if (!user || busy) throw Error('账号未就绪或备份正在执行。');
+      const uid = user.uid, token = epoch;
+      const head = await adapter.head(uid); check(token, uid);
+      const snapshot = head ? await readSnapshot(uid, head.snapshotId) : null; check(token, uid);
+      const generation = await cycle(uid); check(token, uid);
+      if (!head || !generation || head.uid !== uid || head.dataHash !== snapshot.manifest.dataHash || head.revision !== snapshot.manifest.revision || head.generation !== generation.generation || snapshot.manifest.generation !== generation.generation || generation.lastRevision !== head.revision) throw Error('需要先通过原有备份功能建立并验证云端基线。');
+      return { uid, head, snapshot, generation };
+    }
+    async function commitSync(backup, expected, authorizedLoss = false) {
+      if (busy || !user) throw Error('备份正在执行或账号未就绪。');
+      const uid = user.uid, token = epoch;
+      const report = await backupAPI.verify(JSON.stringify(backup)); check(token, uid);
+      if (!report.valid || backup.backupVersion !== 2) throw Error('自动同步内容校验失败。');
+      const remote = await inspectSync(); check(token, uid);
+      if (JSON.stringify(remote.head) !== JSON.stringify(expected)) throw Object.assign(Error('云端版本已变化。'), { conflict: true });
+      const captured = { backup, summary: summary(backup), hash: await sha(JSON.stringify(backup.entries.map(entry => [entry.key, entry.content]))) };
+      const issues = losses(remote.snapshot.summary, captured.summary);
+      if (issues.length && !authorizedLoss) throw Object.assign(Error(issues.join('；')), { conflict: true });
+      busy = true;
+      try { return await upload(captured, expected.revision, token, uid, false, remote.generation.generation); }
+      finally { busy = false; }
+    }
     let active = 0;
     const idle = new Set();
     const track = fn => async (...args) => {
@@ -747,6 +774,7 @@
     };
     sync = track(sync); compare = track(compare); bindLocal = track(bindLocal);
     prepareRestore = track(prepareRestore); restore = track(restore); setUser = track(setUser);
+    inspectSync = track(inspectSync); commitSync = track(commitSync);
     const barrier = () => {
       epoch++; clearTimer(timer); timer = null; comparison = null; publish({});
       return active ? new Promise(resolve => idle.add(resolve)) : Promise.resolve();
@@ -756,7 +784,7 @@
     barrier.deviceClearBusy = () => active > 0 || busy || freshStartBusy || newStartBusy;
     engines.add(barrier);
     const unsubscribe = signal.subscribe(() => { publish({}); schedule(); });
-    return Object.freeze({ view, setUser, compare, bindLocal, sync, history, prepareRestore, restore, readSnapshot, diagnose,
+    return Object.freeze({ view, setUser, compare, bindLocal, sync, history, prepareRestore, restore, readSnapshot, diagnose, inspectSync, commitSync,
       clearAndRestart, cancelFreshStart, verifyManualCloudDeletion: prepareRestartAutoBackup, prepareRestartAutoBackup, restartAutoBackup, prepareNewBackup, startNewBackup,
       retry: () => sync(true), changed: () => { publish({}); schedule(); },
       dispose() { epoch++; unsubscribe(); clearTimer(timer); engines.delete(barrier); }, summary, losses });

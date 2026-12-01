@@ -17,7 +17,7 @@
     const env = global.PocketEnvironment;
     const descriptor = Object.getOwnPropertyDescriptor(global, 'PocketEnvironment');
     if (!env || !Object.isFrozen(env) || descriptor?.writable !== false || descriptor?.configurable !== false || env.version !== 1 ||
-        (env.isTest !== true && env.isTest !== false) || env.firebaseAllowed !== !env.isTest || env.prefix !== (env.isTest ? 'pocket-development-v1:' : '')) throw Error('无法识别当前环境，未清除数据。');
+        (env.isTest !== true && env.isTest !== false) || !['cloud-sync', 'local-only'].includes(env.mode) || env.firebaseAllowed !== (!env.isTest && env.mode === 'cloud-sync') || env.prefix !== (env.isTest ? 'pocket-development-v1:' : '')) throw Error('无法识别当前环境，未清除数据。');
     return env.requireStorage();
   }
   const readMarker = store => JSON.parse(store.getItem(RESET) || 'null');

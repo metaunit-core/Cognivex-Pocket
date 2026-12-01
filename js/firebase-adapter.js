@@ -8,6 +8,7 @@ export async function connectFirebase() {
   const [appSDK, authSDK, dbSDK] = await Promise.all([
     import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')
   ]);
+  globalThis.PocketEnvironment.assertFirebaseAllowed();
   const app = appSDK.initializeApp(firebaseConfig, 'pocket-backup');
   const auth = authSDK.getAuth(app);
   await authSDK.setPersistence(auth, authSDK.browserLocalPersistence);
@@ -19,8 +20,15 @@ export async function connectFirebase() {
   const chunkRef = (uid, id, index) => dbSDK.doc(db, root(uid) + `/snapshots/${id}/chunks/${index}`);
   const stageRef = (uid, id) => dbSDK.doc(db, root(uid) + '/uploads/' + id);
   const data = async ref => { const snap = await dbSDK.getDocFromServer(ref); return snap.exists() ? snap.data() : null; };
-  function assertUser(uid) { if (auth.currentUser?.uid !== uid) throw Error('账号不匹配，已停止云端操作。'); }
+  function assertUser(uid) { globalThis.PocketEnvironment.assertFirebaseAllowed(); if (auth.currentUser?.uid !== uid) throw Error('账号不匹配，已停止云端操作。'); }
   const adapter = {
+    watchHead(uid, handler, failed) {
+      assertUser(uid);
+      return dbSDK.onSnapshot(headRef(uid), { includeMetadataChanges: true }, snapshot => {
+        if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return;
+        try { assertUser(uid); handler(snapshot.exists() ? snapshot.data() : null); } catch (error) { failed(error); }
+      }, failed);
+    },
     async initializeGeneration(uid, generation, guard = () => {}, expectedGeneration) {
       assertUser(uid); guard();
       const claimRef = dbSDK.doc(db, root(uid) + '/backupCycles/' + generation);
@@ -132,6 +140,7 @@ export async function connectFirebase() {
     observe: handler => authSDK.onAuthStateChanged(auth, handler),
     login: (email, password) => authSDK.signInWithEmailAndPassword(auth, email, password),
     logout: () => authSDK.signOut(auth),
+    dispose: async () => { await dbSDK.terminate(db); await appSDK.deleteApp(app); },
     forgot: email => authSDK.sendPasswordResetEmail(auth, email)
   };
 }

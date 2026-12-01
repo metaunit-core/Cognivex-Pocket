@@ -12,6 +12,7 @@
   }
   function cloudView(view = cloud) {
     if (global.PocketEnvironment?.isTest) return { label: '测试环境｜不会连接 Firebase', help: '仅使用独立本机测试存储；不连接、读取或恢复正式 Firebase。' };
+    if (global.PocketEnvironment?.mode === 'local-only') return { label: '本地数据模式，不参与同步', help: '学习数据保存在本机；未初始化 Firebase，不读取或上传正式学习数据。' };
     if (!view || view.initError) {
       try {
         const protectedPause = pocketLocalStore.getItem('pocket-local-reset-v1') || pocketLocalStore.getItem('pocket-offline-restore-pause-v1') || JSON.parse(pocketLocalStore.getItem('pocket-cloud-control-v1') || '{}').pause;
