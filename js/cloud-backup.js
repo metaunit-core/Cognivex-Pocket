@@ -10,20 +10,41 @@
   const freshStartMarker = () => JSON.parse(pocketLocalStore.getItem(FRESH_START) || 'null');
   const OFFLINE_PAUSE = 'pocket-offline-restore-pause-v1';
   const RESET_HANDOFF = 'pocket-reset-handoff-v1';
+  const PHONE_PROTECTION_KEYS = [LOCAL_RESET, OFFLINE_PAUSE, FRESH_START, NEW_START, 'pocket-device-sync-journal-v1', JOURNAL, 'pocket-device-clear-journal-v1', RESET_HANDOFF];
+  function historicalProtection(key, content, uid) {
+    let value;
+    try { value = JSON.parse(content); } catch (_) {}
+    const reasons = [];
+    if (![LOCAL_RESET, OFFLINE_PAUSE].includes(key)) reasons.push('标记类型不可交接');
+    if (!value || typeof value !== 'object' || Array.isArray(value)) reasons.push('标记不是有效对象');
+    if (value?.version !== 1) reasons.push('version 必须为数字 1');
+    if (value?.status !== 'complete') reasons.push('status 不是 complete');
+    if (value?.phase !== undefined && value.phase !== 'complete') reasons.push('phase 表示其他事务状态');
+    if (value?.failed !== undefined && value.failed !== false) reasons.push('failed 表示失败或异常事务');
+    if (!(value?.uid === undefined || value.uid === null || (typeof value.uid === 'string' && value.uid === uid))) reasons.push('uid 与当前账号不一致或类型异常');
+    const status = typeof value?.status === 'string' ? value.status : typeof value?.phase === 'string' ? value.phase : '无法确认';
+    return { key, status: status.slice(0, 80), historical: reasons.length === 0, reasons, uidState: value?.uid === null ? '未绑定（null）' : value?.uid === undefined ? '未记录' : value.uid === uid ? '当前账号' : '不一致或异常' };
+  }
+  function preservedPhoneMarkers(markers, uid, completed = false) {
+    if (!markers || Array.isArray(markers) || Object.keys(markers).length !== PHONE_PROTECTION_KEYS.length || !PHONE_PROTECTION_KEYS.every(key => Object.hasOwn(markers, key) && (markers[key] === null || typeof markers[key] === 'string'))) return false;
+    return markers[RESET_HANDOFF] === null && PHONE_PROTECTION_KEYS.every(key => key === RESET_HANDOFF && completed || markers[key] === pocketLocalStore.getItem(key) && (markers[key] === null || historicalProtection(key, markers[key], uid).historical)) && [LOCAL_RESET, OFFLINE_PAUSE].some(key => markers[key] !== null);
+  }
   function resetHandoffComplete() {
     try {
       const handoff = JSON.parse(pocketLocalStore.getItem(RESET_HANDOFF) || 'null');
       const journal = JSON.parse(pocketLocalStore.getItem('pocket-sync-bootstrap-v1') || 'null');
       const meta = JSON.parse(pocketLocalStore.getItem(CONTROL) || 'null');
       const original = JSON.parse(pocketLocalStore.getItem(LOCAL_RESET) || 'null');
-      return original?.version === 1 && original.status === 'complete' && handoff?.version === 1 && handoff.status === 'complete' && handoff.head?.revision === 4 && handoff.originalMarker === pocketLocalStore.getItem(LOCAL_RESET) &&
+      const phone = handoff?.kind === 'phone-receive-v1';
+      const historical = phone ? preservedPhoneMarkers(handoff.originalMarkers, handoff.uid, true) : original?.version === 1 && original.status === 'complete' && handoff?.originalMarker === pocketLocalStore.getItem(LOCAL_RESET);
+      return historical && handoff?.version === 1 && handoff.status === 'complete' && handoff.head?.revision === 4 && handoff.originalMarker === pocketLocalStore.getItem(LOCAL_RESET) &&
         handoff.head.uid === handoff.uid && handoff.safety?.kind === 'indexeddb' && /^[a-f0-9]{64}$/.test(handoff.safety.checksum || '') &&
-        journal?.phase === 'uploaded' && journal.uid === handoff.uid && journal.safety?.id === handoff.safety?.id && journal.safety?.checksum === handoff.safety?.checksum &&
+        journal?.phase === (phone ? 'received' : 'uploaded') && (!phone || journal.phoneProtectionHandoff?.length > 0) && journal.uid === handoff.uid && journal.safety?.id === handoff.safety?.id && journal.safety?.checksum === handoff.safety?.checksum &&
         ['generation', 'revision', 'snapshotId', 'dataHash'].every(key => journal.uploadedHead?.[key] === handoff.head?.[key]) &&
         meta?.owner === handoff.uid && meta.bound === true && meta.generation === handoff.head.generation && meta.revision >= handoff.head.revision;
     } catch (_) { return false; }
   }
-  const offlinePause = () => JSON.parse(pocketLocalStore.getItem(OFFLINE_PAUSE) || 'null');
+  const offlinePause = () => resetHandoffComplete() && JSON.parse(pocketLocalStore.getItem(RESET_HANDOFF)).kind === 'phone-receive-v1' ? null : JSON.parse(pocketLocalStore.getItem(OFFLINE_PAUSE) || 'null');
   const RESET_STATUS = '本机学习数据已清空，Firebase 云端备份保留，自动备份已暂停。';
   const engines = new Set();
   let backgroundMaintenance = 0;
@@ -785,7 +806,9 @@
       const uid = user.uid, token = epoch;
       const originalMarker = pocketLocalStore.getItem(LOCAL_RESET), originalControl = pocketLocalStore.getItem(CONTROL);
       const marker = JSON.parse(originalMarker || 'null'), meta = JSON.parse(originalControl || 'null');
-      if (!proof || safety?.kind !== 'indexeddb' || !/^[a-f0-9]{64}$/.test(safety.checksum || '') || proof.originalMarker !== originalMarker || proof.originalControl !== originalControl || marker?.version !== 1 || marker.status !== 'complete' || (marker.uid && marker.uid !== uid) || meta?.version !== 1 || meta.bound !== false || meta.dirty !== true || (meta.owner && meta.owner !== uid) || typeof meta.pause !== 'string' || !meta.pause || pocketLocalStore.getItem(RESET_HANDOFF)) throw Error('历史清空保护或旧绑定记录已变化，保持暂停。');
+      const phone = proof?.kind === 'phone-receive-v1';
+      const historical = phone ? preservedPhoneMarkers(proof.originalMarkers, uid) : marker?.version === 1 && marker.status === 'complete' && (!marker.uid || marker.uid === uid);
+      if (!proof || safety?.kind !== 'indexeddb' || !/^[a-f0-9]{64}$/.test(safety.checksum || '') || proof.originalMarker !== originalMarker || proof.originalControl !== originalControl || !historical || meta?.version !== 1 || meta.bound !== false || meta.dirty !== true || (meta.owner && meta.owner !== uid) || typeof meta.pause !== 'string' || !meta.pause || pocketLocalStore.getItem(RESET_HANDOFF)) throw Error('历史清空保护或旧绑定记录已变化，保持暂停。');
       const remote = await inspectSync(); check(token, uid); guard();
       if (!['uid', 'generation', 'revision', 'snapshotId', 'dataHash'].every(key => remote.head[key] === expectedHead[key]) || remote.head.revision !== 4 || remote.generation.protocolVersion !== 3 || remote.generation.rulesVerified !== true) throw Error('交接必须以已核验 revision 4 为依据。');
       const current = await capture(); check(token, uid); guard();
@@ -794,9 +817,9 @@
       const finalHead = await adapter.head(uid), finalCycle = await cycle(uid); check(token, uid); guard();
       if (!['uid', 'generation', 'revision', 'snapshotId', 'dataHash'].every(key => finalHead?.[key] === remote.head[key]) || finalCycle.generation !== remote.head.generation || finalCycle.lastRevision !== 4 || finalCycle.protocolVersion !== 3) throw Error('交接确认期间云端版本变化，继续保持保护。');
       const journal = JSON.parse(pocketLocalStore.getItem('pocket-sync-bootstrap-v1') || 'null');
-      if (journal?.phase !== 'verified' || journal.uid !== uid || journal.safety?.id !== safety?.id || journal.safety?.checksum !== safety?.checksum) throw Error('缺少已读回及安全副本凭据，保持暂停。');
+      if (journal?.phase !== (phone ? 'applying' : 'verified') || (phone && !journal.phoneProtectionHandoff?.length) || journal.uid !== uid || journal.safety?.id !== safety?.id || journal.safety?.checksum !== safety?.checksum) throw Error('缺少已读回及安全副本凭据，保持暂停。');
       const next = { ...meta, owner: uid, bound: true, dirty: current.hash !== remote.head.dataHash, pause: '', reason: '', revision: remote.head.revision, generation: remote.head.generation, snapshotId: remote.head.snapshotId, hash: remote.head.dataHash, lastSuccessAt: now() };
-      const handoff = { version: 1, status: 'complete', uid, originalMarker, head: remote.head, safety, verifiedAt: now() };
+      const handoff = { version: 1, status: 'complete', uid, originalMarker, head: remote.head, safety, verifiedAt: now(), ...(phone ? { kind: 'phone-receive-v1', originalMarkers: proof.originalMarkers } : {}) };
       try {
         guard(); saveControl(next);
         if (pocketLocalStore.getItem(CONTROL) !== JSON.stringify(next)) throw Error('绑定记录读回失败');
@@ -906,5 +929,5 @@
       } finally { global.clearTimeout(timeout); }
     });
   }
-  global.PocketCloudBackup = Object.freeze({ createEngine, sha, summary, losses, CONTROL, JOURNAL, DATA_KEYS, LOCAL_RESET, OFFLINE_PAUSE, RESET_STATUS, FRESH_START, freshStartMarker, resetHandoffComplete, pauseForLocalReset, prepareFileRestore, restoreFile });
+  global.PocketCloudBackup = Object.freeze({ createEngine, sha, summary, losses, CONTROL, JOURNAL, DATA_KEYS, LOCAL_RESET, OFFLINE_PAUSE, RESET_STATUS, FRESH_START, freshStartMarker, historicalProtection, resetHandoffComplete, pauseForLocalReset, prepareFileRestore, restoreFile });
 })(globalThis);

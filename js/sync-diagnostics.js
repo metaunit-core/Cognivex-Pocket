@@ -1,6 +1,6 @@
 (function (global) {
   'use strict';
-  const markerKeys = ['pocket-local-reset-v1', 'pocket-offline-restore-pause-v1', 'pocket-fresh-start-v1', 'pocket-cloud-new-start-v1', 'pocket-device-sync-journal-v1', 'pocket-cloud-restore-journal-v1', 'pocket-sync-bootstrap-v1', 'pocket-reset-handoff-v1', 'pocket-device-sync-v1'];
+  const markerKeys = ['pocket-local-reset-v1', 'pocket-offline-restore-pause-v1', 'pocket-fresh-start-v1', 'pocket-cloud-new-start-v1', 'pocket-device-sync-journal-v1', 'pocket-cloud-restore-journal-v1', 'pocket-device-clear-journal-v1', 'pocket-sync-bootstrap-v1', 'pocket-reset-handoff-v1', 'pocket-device-sync-v1'];
   const timeFields = ['createdAt', 'startedAt', 'updatedAt', 'completedAt', 'checkedAt', 'lastSuccessAt', 'restoreVerifiedAt', 'committedAt', 'at'];
   function marker(key, content, entries) {
     if (content === null) return { key, present: false };
@@ -35,7 +35,7 @@
       const control = JSON.parse(before.control || 'null');
       if (control !== null && (typeof control !== 'object' || Array.isArray(control) || control.version !== 1)) throw Error('invalid control');
       report.backupRecord = control ? Object.fromEntries(['revision', 'generation', 'snapshotId', 'hash', 'lastSuccessAt', 'restoreVerifiedAt', 'bound', 'dirty', 'pause'].filter(key => ['string', 'number', 'boolean'].includes(typeof control[key])).map(key => [key, control[key]])) : null;
-      if (control?.pause) report.reasons.push('原备份控制记录仍有暂停原因，保持保护');
+      if (control?.pause && role !== 'phone') report.reasons.push('原备份控制记录仍有暂停原因，保持保护');
     } catch (_) { report.reasons.push('原备份控制记录无法解析，保持暂停'); }
     const sha = global.PocketCloudBackup.sha;
     const fullHash = entries => sha(JSON.stringify(entries.map(entry => [entry.key, entry.content])));
@@ -64,7 +64,13 @@
         report.cloud.baselineExact = report.cloud.verified && Object.keys(expected).every(key => remote.head[key] === expected[key]) && remote.generation.generation === expected.generation && remote.generation.lastRevision === expected.revision;
         if (role === 'phone') {
           report.phoneReception = global.PocketSyncBootstrap.inspectPhoneProtection(remote.uid);
+          for (const record of report.phoneReception.records) {
+            const item = report.markers.find(entry => entry.key === record.key);
+            if (item) item.classification = record.historical ? '同一原生判定：已完成历史保护，可在明确确认、完整保全及 revision 4 校验后交接' : '同一原生判定拒绝：' + record.reasons.join('；');
+          }
           report.phoneReception.remoteAuthorityExact = report.cloud.verified && remote.head.uid === remote.uid && remote.head.generation === expected.generation && remote.head.revision === 4 && remote.generation.protocolVersion === 3 && remote.generation.rulesVerified === true && remote.generation.lastRevision === 4 && keys.filter(key => !['pocket-last-view-v1', 'pocket-view-history-v1'].includes(key)).every(key => remote.snapshot.backup.entries.find(entry => entry.key === key)?.content === authority.backup.entries.find(entry => entry.key === key)?.content);
+          const receivedHead = global.PocketSyncBootstrap.reference.receivedHead;
+          if (receivedHead && !Object.keys(receivedHead).every(key => remote.head[key] === receivedHead[key])) report.phoneReception.remoteAuthorityExact = false;
           report.reasons.push(...report.phoneReception.blocking);
           if (!report.phoneReception.remoteAuthorityExact) report.reasons.push('云端不是与已验收 iPad 三个核心键完全一致的 revision 4，禁止接收');
         } else if (!report.cloud.baselineExact) report.reasons.push('云端不是已核验的 revision 3 基线，不允许重新初始化');
@@ -89,7 +95,7 @@
     lines.push('', '旧备份控制记录（不是本次上传成功证明）：', report.backupRecord ? JSON.stringify(report.backupRecord, null, 2) : '没有可用记录');
     if (report.cloud) lines.push('', '云端完整校验：' + (report.cloud.verified ? '通过' : '未通过'), JSON.stringify(report.cloud.head, null, 2), ...(report.phoneReception ? [] : ['原 revision 3 基线：' + (report.cloud.baselineExact ? '一致' : '不一致')]));
     for (const error of [report.localError, report.cloudError, ...(report.localIssues || [])].filter(Boolean)) lines.push('检查提示：' + error);
-    if (report.phoneReception) lines.push('', '手机受控接收诊断：旧手机数据不与 iPad 比较或合并；接收前自动保全原始副本。', '云端 revision 4 三个核心键：' + (report.phoneReception.remoteAuthorityExact ? '与已验收 iPad 完全一致' : '未通过'), ...report.phoneReception.records.map(entry => entry.key + '：' + entry.status + '；' + (entry.historical ? '可供本次明确确认后的接收交接，原标记保留' : '不可交接，保持保护')));
+    if (report.phoneReception) lines.push('', '手机接收程序版本：' + report.phoneReception.version, '手机受控接收诊断：旧手机数据不与 iPad 比较或合并；接收前自动保全原始副本。', '云端 revision 4 三个核心键：' + (report.phoneReception.remoteAuthorityExact ? '与已验收 iPad 完全一致' : '未通过'), ...report.phoneReception.records.map(entry => entry.key + '：' + entry.status + '；UID：' + entry.uidState + '；' + (entry.historical ? '可供本次明确确认后的接收交接，原标记保留' : entry.reasons.join('；'))));
     lines.push('', '数据与标记稳定：' + (report.stable ? '是' : '否'), '安全继续初始化条件：' + (report.canContinue ? '只读预检满足；仍须原操作入口全部检查及手动确认' : '不满足，保持暂停'), ...report.reasons);
     return lines.join('\n');
   }

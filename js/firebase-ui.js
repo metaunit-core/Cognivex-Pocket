@@ -296,7 +296,7 @@ globalThis.PocketDeviceCloud = Object.freeze({
       if (action === 'receive') {
         if (payload.role !== 'phone') throw Error('接收只能由手机执行。');
         const remote = await engine.inspectSync(); check();
-        return await controller.receive(payload.backups, payload.evidence, remote.head);
+        const result = await controller.receive(payload.backups, payload.evidence, remote.head); check(); render(engine.view()); return result;
       }
       const phase = controller.status()?.phase;
       if (payload.role === 'ipad' ? phase !== 'uploaded' : phase !== 'received') throw Error('本机尚未完成对应上传或接收，禁止建立同步基线。');
