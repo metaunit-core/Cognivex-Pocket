@@ -31,6 +31,10 @@ async function setup() {
 (async()=>{
   const sample = await setup();
   const {cloud,ipad,phone,backups,approval} = sample;
+  const uploadOnly = ipad.context.PocketSyncBootstrap.create({ ...ipad.options, uploadOnly: true });
+  await assert.rejects(uploadOnly.receive(backups, approval, {}), /手机接收保持关闭/);
+  assert.equal(ipad.context.PocketSyncBootstrap.permits('receive', 'phone'), false);
+  assert.equal(ipad.context.PocketSyncBootstrap.permits('enable', 'ipad'), false);
   const before = cloud.stats.commits;
   const candidate = await ipad.context.PocketSyncBootstrap.inspectIPad(JSON.stringify(backups.ipad));
   assert.equal(candidate.summary.materials,2); assert.equal(cloud.stats.commits,before);
