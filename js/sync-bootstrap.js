@@ -166,5 +166,5 @@
     if (UPLOAD_ENABLED && role === 'ipad' && ['upload', 'recheck'].includes(action)) return true;
     return PRODUCTION_ENABLED && global.PocketDeviceSync?.PRODUCTION_ENABLED === true && ['ipad', 'phone'].includes(role) && ['upload', 'receive', 'enable', 'recheck'].includes(action);
   }
-  global.PocketSyncBootstrap = Object.freeze({ PRODUCTION_ENABLED, UPLOAD_ENABLED, permits, JOURNAL, inspectIPad, recoveryReady, create });
+  global.PocketSyncBootstrap = Object.freeze({ PRODUCTION_ENABLED, UPLOAD_ENABLED, permits, reference: Object.freeze({ head: INITIAL_HEAD, authorityFileHash: AUTHORITY_FILE_HASH }), JOURNAL, inspectIPad, recoveryReady, create });
 })(globalThis);

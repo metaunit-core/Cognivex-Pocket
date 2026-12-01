@@ -59,6 +59,7 @@
   <script type="module" src="js/firebase-ui.js"></script>
   <script src="js/device-sync-ui.js" defer></script>
   <script src="js/sync-wizard.js" defer></script>
+  <script src="js/sync-diagnostics.js" defer></script>
 </head>
 <body>
   <p id="environment-banner" role="alert" style="color:#ffd65a;text-align:center">安全阻断：环境尚未初始化，已停止学习存储与 Firebase。请重新加载页面。</p>
@@ -332,6 +333,8 @@
             <label class="sync-wizard-check"><input id="sync-wizard-copies" type="checkbox">我已保留 iPad 与旧云端的独立备份</label>
             <label class="sync-wizard-check"><input id="sync-wizard-reviewed" type="checkbox">确认 iPad 为唯一权威，已通过恢复验证；不迁移手机原数据，保留自动安全副本</label>
             <button id="sync-wizard-review" class="secondary" type="button">检查初始化条件（仅离线）</button>
+            <button id="sync-wizard-diagnose" class="secondary" type="button">只读诊断保护状态与数据一致性</button>
+            <pre id="sync-wizard-diagnostics" class="data-management-help" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere">只读取，不清除标记、不解除写锁、不上传或恢复数据。</pre>
             <p class="data-management-help">② 仅在 iPad 手动确认上传：自动核对已验收备份、本机学习数据及云端 revision 3，成功后提交并完整读回核验 revision 4。</p>
             <button id="sync-wizard-transfer" class="secondary" type="button" disabled>iPad 上传确认版本（尚未开放）</button>
             <button id="sync-wizard-recheck" class="secondary" type="button" disabled>上传结果不确定时只读核查</button>

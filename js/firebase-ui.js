@@ -259,6 +259,11 @@ async function stopCloud() {
 globalThis.PocketDeviceCloud = Object.freeze({
   identity: () => { const user = engine?.view().user; return user ? { uid: user.uid } : null; },
   inspect: async () => { await connect(); return deviceSync.inspect(); },
+  inspectInitializationCloud: async () => {
+    globalThis.PocketEnvironment.assertFirebaseAllowed();
+    if (!engine?.view().user) throw Error('尚未登录，未读取云端；请使用现有账号登录后重新诊断。');
+    return engine.inspectSync();
+  },
   async bootstrap(action, payload) {
     if (!globalThis.PocketSyncBootstrap.permits(action, payload?.role)) throw Error('本阶段仅开放 iPad 手动受控上传及只读核验；接收与自动同步保持关闭。');
     if (bootstrapBusy || !['upload', 'receive', 'enable', 'recheck'].includes(action) || !['ipad', 'phone'].includes(payload?.role)) throw Error('初始化操作无效或正在执行。');
