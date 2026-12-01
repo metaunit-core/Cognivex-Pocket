@@ -35,6 +35,13 @@ const origin = 'https://metaunit-core.github.io';
       assert.equal(await page.locator('#sync-wizard-enable').isDisabled(),true);
       const lockedWizard = await page.evaluate(async () => {try {await PocketDeviceCloud.bootstrap('upload',{role:'ipad'});return false;}catch(error){return /本阶段仅开放/.test(error.message);}});
       assert.equal(lockedWizard,true);
+      const diagnosticReadOnly = await page.evaluate(async () => {
+        const before = Object.entries(localStorage);
+        document.getElementById('sync-wizard-diagnose').click();
+        await new Promise(resolve => setTimeout(resolve, 20));
+        return JSON.stringify(before) === JSON.stringify(Object.entries(localStorage)) && document.getElementById('sync-wizard-diagnostics').textContent.includes('无需手机或云端文件');
+      });
+      assert.equal(diagnosticReadOnly,true);
       assert.equal(await page.evaluate(() => PocketSyncBootstrap.UPLOAD_ENABLED),true);
       assert.equal(await page.evaluate(() => PocketSyncBootstrap.PRODUCTION_ENABLED || PocketDeviceSync.PRODUCTION_ENABLED),false);
       assert.deepEqual(await page.evaluate(() => window.__syncDatabaseOpens),[]);
