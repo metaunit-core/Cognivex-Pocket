@@ -54,6 +54,7 @@
     if (!reviewed) throw Error('请先完成离线条件检查。');
     const current = await review();
     current.evidence.completedResetHandoffConfirmed = mode === 'upload' && manualConfirmed;
+    current.evidence.phoneProtectionHandoffConfirmed = mode === 'receive' && manualConfirmed;
     if (token !== epoch) return;
     const response = await global.PocketDeviceCloud.bootstrap(mode, { ...current, role: role(), expectedUid: account() });
     if (token !== epoch) return;
@@ -66,7 +67,7 @@
   }
   get('sync-wizard-transfer').addEventListener('click', () => action(async token => {
     if (!permitted()) throw Error('正式初始化保持关闭。');
-    if (!global.confirm(role() === 'ipad' ? '确认以已验收的 iPad 数据受控上传？若存在已完成的历史清空保护，将先完整保全原标记、旧控制记录及本机数据，仅在 revision 4 完整读回成功后完成交接及绑定；原标记保留，不清空、不恢复学习数据，不开启自动同步。若 revision 4 已核验，本次只完成交接，不重复上传。' : '确认接收已审核的 iPad 云端版本？手机原始副本先保全；此操作不会开启自动同步。')) return;
+    if (!global.confirm(role() === 'ipad' ? '确认以已验收的 iPad 数据受控上传？若存在已完成的历史清空保护，将先完整保全原标记、旧控制记录及本机数据，仅在 revision 4 完整读回成功后完成交接及绑定；原标记保留，不清空、不恢复学习数据，不开启自动同步。若 revision 4 已核验，本次只完成交接，不重复上传。' : '确认仅接收已核验的 iPad revision 4？将自动诊断手机保护状态，完整保全旧数据、控制记录及原标记；只允许已完成的历史清空或 JSON 恢复进行本次接收交接，未完成或异常事务仍拦截。原标记保留，不上传手机数据，不修改云端，不开启自动同步。')) return;
     await transfer(role() === 'ipad' ? 'upload' : 'receive', token, true);
   }));
   get('sync-wizard-recheck').addEventListener('click', () => action(token => transfer('recheck', token)));

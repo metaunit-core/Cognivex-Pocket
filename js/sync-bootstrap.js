@@ -6,6 +6,7 @@
   const JOURNAL = 'pocket-sync-bootstrap-v1';
   const KEYS = ['cognivex-pocket-state', 'pocket-training-sop-model-v1'];
   const LEARNING_KEYS = ['cognivex-pocket-state', 'pocket-listening-start-v1', 'pocket-training-sop-model-v1'];
+  const PROTECTION_KEYS = ['pocket-local-reset-v1', 'pocket-offline-restore-pause-v1', 'pocket-fresh-start-v1', 'pocket-cloud-new-start-v1', 'pocket-device-sync-journal-v1', 'pocket-cloud-restore-journal-v1', 'pocket-reset-handoff-v1'];
   const learning = backup => JSON.stringify(backup.entries.filter(entry => LEARNING_KEYS.includes(entry.key)).map(entry => [entry.key, entry.content]));
   const INITIAL_HEAD = Object.freeze({ generation: 'c23393e2-e582-4183-ac3f-baf9eecbd183', revision: 3, snapshotId: '9f0eaae6-ed08-4e0b-a6ec-2b7e19908eda', dataHash: 'd7669defc47f0a76faeafc87f5b8f2612edf7715b377e687ee3745949e7b0b48' });
   const AUTHORITY_FILE_HASH = 'd96f5731e0d7073e4273e7453c0e03280ddb8dc1c81b566981bf54166cd076a9';
@@ -14,6 +15,27 @@
   const equalHead = (left, right) => !!left && !!right && ['uid', 'generation', 'revision', 'snapshotId', 'dataHash'].every(key => left[key] === right[key]);
   const raw = () => LEARNING_KEYS.map(key => ({ key, content: store.getItem(key) }));
   function put(entries) { entries.forEach(({ key, content }) => content === null ? store.removeItem(key) : store.setItem(key, content)); }
+  function phoneProtection(uid) {
+    const markers = Object.fromEntries(PROTECTION_KEYS.map(key => [key, store.getItem(key)]));
+    const originalControl = store.getItem('pocket-cloud-control-v1');
+    const records = [], blocking = [];
+    for (const [key, content] of Object.entries(markers)) {
+      if (content === null) continue;
+      let value;
+      try { value = JSON.parse(content); } catch (_) {}
+      const historical = ['pocket-local-reset-v1', 'pocket-offline-restore-pause-v1'].includes(key) && value?.version === 1 && value.status === 'complete' && (value.phase === undefined || value.phase === 'complete') && (value.uid === undefined || (typeof value.uid === 'string' && value.uid === uid));
+      const status = typeof value?.status === 'string' ? value.status : typeof value?.phase === 'string' ? value.phase : '无法确认';
+      records.push({ key, status: status.slice(0, 80), historical });
+      if (!historical) blocking.push(key + '：未完成、异常或非本次可交接状态');
+    }
+    if (records.length && originalControl !== null) {
+      let control;
+      try { control = JSON.parse(originalControl); } catch (_) {}
+      if (!control || control.version !== 1 || Array.isArray(control) || (control.owner !== undefined && control.owner !== uid) || ['bound', 'dirty'].some(key => control[key] !== undefined && typeof control[key] !== 'boolean') || (control.pause !== undefined && typeof control.pause !== 'string')) blocking.push('pocket-cloud-control-v1：记录异常或账号不一致');
+    }
+    for (const key of [JOURNAL, 'pocket-device-sync-v1']) if (store.getItem(key)) blocking.push(key + '：已有事务或同步基线，禁止重复接收或初始化');
+    return { markers, originalControl, records, blocking };
+  }
   function readJournal() {
     const value = JSON.parse(store.getItem(JOURNAL) || 'null');
     if (value && (value.version !== 1 || !['prepared', 'uploading', 'verified', 'uploaded', 'applying', 'received', 'uncertain'].includes(value.phase) || typeof value.uid !== 'string' || value.safety?.kind !== 'indexeddb')) throw Error('初始化日志异常，请保留原始数据及安全副本，禁止自动继续。');
@@ -42,6 +64,11 @@
     const hasInput = options.hasInput || (() => true);
     let busy = false;
     let handoffSession = null;
+    let phoneSession = null;
+    function checkPhoneSession() {
+      if (!phoneSession) return;
+      if (PROTECTION_KEYS.some(key => store.getItem(key) !== phoneSession.markers[key]) || store.getItem('pocket-cloud-control-v1') !== phoneSession.originalControl || JSON.stringify(raw()) !== (phoneSession.applied ? phoneSession.target : phoneSession.original)) throw Error('手机交接期间保护标记、控制记录或学习数据变化，保持保护。');
+    }
     function handoffProof(authority, evidence, preserved) {
       const originalMarker = store.getItem('pocket-local-reset-v1'), originalControl = store.getItem('pocket-cloud-control-v1');
       if (!originalMarker) return null;
@@ -65,8 +92,9 @@
       recoveryReady();
       if (!options.uid || hasInput()) throw Error('账号未确认或仍有未提交输入，停止初始化。');
       if (store.getItem('pocket-device-sync-v1')) throw Error('本机已有同步基线，请使用原有冲突处理，不允许重复首次初始化。');
+      checkPhoneSession();
       if (handoffSession && (store.getItem('pocket-local-reset-v1') !== handoffSession.originalMarker || store.getItem('pocket-cloud-control-v1') !== handoffSession.originalControl || JSON.stringify(LEARNING_KEYS.map(key => [key, store.getItem(key)])) !== handoffSession.learning)) throw Error('历史交接期间保护记录或学习数据变化，保持暂停。');
-      for (const key of ['pocket-local-reset-v1', 'pocket-offline-restore-pause-v1', 'pocket-fresh-start-v1', 'pocket-cloud-new-start-v1', 'pocket-device-sync-journal-v1', 'pocket-cloud-restore-journal-v1', 'pocket-reset-handoff-v1']) if (store.getItem(key) && !(key === 'pocket-local-reset-v1' && handoffSession) && !(['pocket-local-reset-v1', 'pocket-reset-handoff-v1'].includes(key) && global.PocketCloudBackup.resetHandoffComplete())) throw Error('本机已有恢复或重置保护状态，保持暂停。');
+      for (const key of PROTECTION_KEYS) if (store.getItem(key) && !(phoneSession && phoneSession.markers[key] !== null && ['pocket-local-reset-v1', 'pocket-offline-restore-pause-v1'].includes(key)) && !(key === 'pocket-local-reset-v1' && handoffSession) && !(['pocket-local-reset-v1', 'pocket-reset-handoff-v1'].includes(key) && global.PocketCloudBackup.resetHandoffComplete())) throw Error('本机已有恢复或重置保护状态，保持暂停：' + key);
     }
     async function locked(work) {
       guard();
@@ -147,7 +175,15 @@
     }
     async function receive(backups, evidence, expectedHead) {
       if (options.uploadOnly === true && options.receiveAllowed !== true) throw Error('本阶段仅开放 iPad 手动上传，手机接收保持关闭。');
-      return locked(async () => {
+      if (busy) throw Error('初始化正在执行，禁止重复接收。');
+      const protection = phoneProtection(options.uid);
+      if (protection.blocking.length) throw Error('手机保护诊断：' + protection.blocking.join('；'));
+      if (protection.records.length) {
+        if (options.receiveAllowed !== true || evidence?.phoneProtectionHandoffConfirmed !== true || backups?.policy !== 'ipad-authority-v1') throw Error('手机保护诊断：' + protection.records.map(record => record.key + '（' + record.status + '）').join('；') + '。需要明确确认仅交接已完成历史保护，原标记保留。');
+        const { authority } = await review(backups, evidence);
+        phoneSession = { ...protection, original: JSON.stringify(raw()), target: JSON.stringify(LEARNING_KEYS.map(key => ({ key, content: authority.backup.entries.find(entry => entry.key === key).content }))), applied: false };
+      }
+      try { return await locked(async () => {
         if (readJournal()) throw Error('本机已有初始化记录，停止重复接收。');
         if (!options.applyMemory) throw Error('缺少内存刷新接口，禁止接收。');
         const { plan, authority } = await review(backups, evidence);
@@ -157,25 +193,30 @@
         if (plan.ipadOnly && (cloud.generation.protocolVersion !== 3 || cloud.generation.rulesVerified !== true || learning(cloud.snapshot.backup) !== learning(authority.backup))) throw Error('云端协议或三个核心学习数据键与权威备份不一致，停止接收。');
         if (!equalHead(cloud.head, expectedHead) || scope(cloud.snapshot.backup) !== scope(authority.backup)) throw Error('云端并非确认的 iPad 版本，停止接收。');
         if (!plan.ipadOnly && scope(local) !== scope(plan.sources.phone.backup)) throw Error('手机新增修改尚未保全，请重新备份。');
-        const original = raw(), safety = await vault.save({ version: 1, local, remote: cloud.snapshot.backup, backups, evidence, original });
-        await vault.read(safety); guard();
+        const original = raw(), safety = await vault.save({ version: 1, local, remote: cloud.snapshot.backup, backups, evidence, original, ...(phoneSession ? { phoneHandoff: protection } : {}) });
+        const preserved = await vault.read(safety);
+        if (phoneSession && (JSON.stringify(preserved.phoneHandoff) !== JSON.stringify(protection) || learning(preserved.local) !== learning(local))) throw Error('手机保护及原始数据安全副本读回不一致，停止接收。');
+        guard();
         const latest = await remote();
         if (!equalHead(latest.head, cloud.head) || JSON.stringify(raw()) !== JSON.stringify(original)) throw Error('保全期间手机或云端变化，停止接收。');
-        const operation = { version: 1, phase: 'applying', uid: options.uid, safety, authorityHash: authority.hash, uploadedHead: cloud.head };
+        const operation = { version: 1, phase: 'applying', uid: options.uid, safety, authorityHash: authority.hash, uploadedHead: cloud.head, ...(phoneSession ? { phoneProtectionHandoff: protection.records.map(record => record.key) } : {}) };
         persist(operation);
         try {
           put(authority.backup.entries.filter(entry => LEARNING_KEYS.includes(entry.key)));
+          if (phoneSession) phoneSession.applied = true;
           if (global.CustomEvent) global.dispatchEvent?.(new global.CustomEvent('pocket-sync-applied'));
           options.applyMemory(JSON.parse(authority.backup.rawState));
           const received = await global.PocketLearningBackup.create();
           const approval = await global.PocketSyncPreflight.approve(plan, { ...evidence, phoneReceptionConfirmed: true, phoneReceivedBackup: received });
           const confirmed = await transport.inspectSync();
+          checkPhoneSession();
           if (!equalHead(confirmed.head, cloud.head) || learning(received) !== learning(authority.backup) || hasInput() || JSON.stringify(raw()) !== JSON.stringify(LEARNING_KEYS.map(key => ({ key, content: authority.backup.entries.find(entry => entry.key === key).content })))) throw Error('接收校验期间出现新输入或数据变化，停止初始化。');
           operation.phase = 'received'; operation.phoneChecksum = received.checksum.value; persist(operation);
           return { backup: received, approval, head: cloud.head };
         } catch (error) {
           try {
             put(original);
+            if (phoneSession) phoneSession.applied = false;
             if (global.CustomEvent) global.dispatchEvent?.(new global.CustomEvent('pocket-sync-applied'));
             options.applyMemory(JSON.parse(original[0].content));
             if (JSON.stringify(raw()) !== JSON.stringify(original)) throw Error('原始数据读回不一致');
@@ -183,7 +224,7 @@
           } catch (_) { throw Error('接收中断，禁止继续写入。请保留初始化日志和安全副本，人工恢复。'); }
           throw Error('接收未完成，已回退本机原始学习数据；未开启同步：' + error.message);
         }
-      });
+      }); } finally { phoneSession = null; }
     }
     async function verifyUpload() {
       await resumeHandoff();
@@ -223,5 +264,5 @@
     if (RECEIVE_ENABLED && role === 'phone' && action === 'receive') return true;
     return PRODUCTION_ENABLED && global.PocketDeviceSync?.PRODUCTION_ENABLED === true && ['ipad', 'phone'].includes(role) && ['upload', 'receive', 'enable', 'recheck'].includes(action);
   }
-  global.PocketSyncBootstrap = Object.freeze({ PRODUCTION_ENABLED, UPLOAD_ENABLED, RECEIVE_ENABLED, permits, reference: Object.freeze({ head: INITIAL_HEAD, authorityFileHash: AUTHORITY_FILE_HASH }), JOURNAL, inspectIPad, recoveryReady, create });
+  global.PocketSyncBootstrap = Object.freeze({ PRODUCTION_ENABLED, UPLOAD_ENABLED, RECEIVE_ENABLED, permits, reference: Object.freeze({ head: INITIAL_HEAD, authorityFileHash: AUTHORITY_FILE_HASH }), JOURNAL, inspectPhoneProtection: uid => { const value = phoneProtection(uid); return { records: value.records, blocking: value.blocking }; }, inspectIPad, recoveryReady, create });
 })(globalThis);
