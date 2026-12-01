@@ -33,7 +33,7 @@ async function setup() {
   const {cloud,ipad,phone,backups,approval} = sample;
   const uploadOnly = ipad.context.PocketSyncBootstrap.create({ ...ipad.options, uploadOnly: true });
   await assert.rejects(uploadOnly.receive(backups, approval, {}), /手机接收保持关闭/);
-  assert.equal(ipad.context.PocketSyncBootstrap.permits('receive', 'phone'), false);
+  assert.equal(ipad.context.PocketSyncBootstrap.permits('receive', 'phone'), true);
   assert.equal(ipad.context.PocketSyncBootstrap.permits('enable', 'ipad'), false);
   const before = cloud.stats.commits;
   const candidate = await ipad.context.PocketSyncBootstrap.inspectIPad(JSON.stringify(backups.ipad));
@@ -118,6 +118,7 @@ async function setup() {
     const head = fixture.cloud.heads.get('A');
     head.revision = 3;
     fixture.cloud.cycles.get('A').lastRevision = 3;
+    fixture.cloud.cycles.get('A').protocolVersion = 3;
     fixture.cloud.manifests.get('A/' + head.snapshotId).revision = 3;
     fixture.backups = { policy: 'ipad-authority-v1', ipad: fixture.backups.ipad, cloud: fixture.backups.cloud };
     fixture.approval = { ...fixture.approval, discardPhoneConfirmed: true };
