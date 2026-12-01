@@ -1,0 +1,84 @@
+Cognivex Pocket：上线前最后准备清单
+2026-12-02
+
+本轮实现
+新增设置内“首次同步初始化向导”，复用现有三来源文件选择和原初始化执行器。
+提供：离线条件检查、iPad上传、手机接收并校验、上传结果只读核查、手机接收副本选择、最终建立本机双向同步基线。
+手机接收后可以使用内存中的校验副本完成本机最后确认；重新打开后可选择接收后的JSON。iPad最后确认需选择手机接收后的JSON，避免在手机未接收时先启动同步。
+执行入口对UID、角色、授权开关和本机模式重复校验；切换账号时丢弃旧控制器。文件或确认选项改变时废弃离线审核，防止使用过期表单。
+正式初始化和自动同步开关仍均为false；所有生产操作按钮禁用，程序直接调用也在连接前拒绝。
+只读离线检查不会建立Firebase连接、导入、上传或初始化。没有修改学习算法和学习数据格式。
+
+本轮修改：index.html、js/sync-wizard.js、js/firebase-ui.js、js/device-sync-ui.js；新增tests/sync-wizard.test.cjs，补充tests/device-sync.browser.cjs。
+
+一、现在请你只做后台只读核验
+1. 打开 https://console.firebase.google.com/project/cognivex-pocket/settings/general
+   核对项目ID=cognivex-pocket。查看“你的应用”中的原Web应用，不新增、不删除应用，不更换配置。
+2. 打开 https://console.firebase.google.com/project/cognivex-pocket/authentication/users
+   确认原登录账号仍存在，自己记下UID。不要创建或删除正式用户，不重置密码。之后iPad/手机必须登录这个同一UID。
+3. Authentication → Sign-in method（登录方式）：确认Email/Password已启用，只查看、不修改。
+4. Authentication → Settings → Authorized domains（授权域名）：查看metaunit-core.github.io是否存在。不要为了测试把localhost加入正式项目。
+5. 打开 https://console.firebase.google.com/project/cognivex-pocket/firestore/databases/-default-/data
+   确认是默认数据库。只核对users/{原UID}/backup/head、backup/generation、snapshots集合是否存在，不点编辑/添加/删除，不复制公开学习正文。
+   head应有snapshotId/revision/generation/dataHash；generation应有protocolVersion/rulesVerified/generation/lastRevision。
+   记下是否存在即可；存在不代表完整分片已经校验，不自行修正字段。
+6. 打开 https://console.firebase.google.com/project/cognivex-pocket/firestore/databases/-default-/rules
+   仅查看当前发布规则。复制规则文本保存为本地txt给开发者对照D:\Pocket\firestore.rules；不要点“发布”、不要改成测试模式、不要放宽读写权限。
+   核查UID隔离、分片/清单校验、revision/generation保护、旧写入拒绝及protocol 3支持，不能只看是否写着allow read/write。
+若页面栏目名称与上述略有不同，按项目内的Authentication/Firestore栏目进入。任何配置缺失都先报告，不在本轮修复生产配置。
+不用提供密码、私钥、访问令牌或API key；回复配置结果及规则文件即可。
+
+二、还需你提供的设备信息
+iPad正在使用的Pocket完整网址（域名与路径），是Safari标签页还是主屏幕图标打开。
+iPadOS及iPhone iOS版本。现在不用在手机登录正式账号，不用升级、卸载或清除iPad网站数据。
+
+三、真实Firebase隔离测试准备（开发者执行，不需要你输入控制台命令）
+优先复用tests/firebase现有Emulator方案：项目demo-pocket-backup-test，Firestore仅127.0.0.1:8085。
+现有package.json中的npm test已固定demo项目及firebase.json；rules.spec.cjs和generation-rules.spec.cjs均拒绝非本地Emulator目标。
+测试前准备本机Java、Node/npm及tests/firebase依赖；本轮未安装、未运行Emulator，当前环境未发现Java/Firebase CLI或该目录依赖。
+在tests/firebase目录运行npm test，仅使用合成记录；不得运行firebase login/use/deploy，不读取正式账号凭据。
+必须补充并执行真实SDK接入的初始化/同步端到端用例，不能以当前内存适配器通过替代。
+用例：分片完整上传读回、首次手机接收、同UID共享/异UID拒绝、CAS冲突、旧代际写入拒绝、合法删除保护、断网重连、丢失确认后的只读核查、损坏分片拒绝、未提交输入保护、并发冲突及重开恢复。
+若需要实际远端云环境而非本地Emulator，另行授权独立测试项目，仅放合成数据和测试账号，使用专用测试适配器/入口；不修改js/firebase-config.js指向，不让电脑连接正式学习数据库。
+上述真实SDK/云环境测试目前是待执行计划，不能计为本轮通过。
+
+四、iPad/iPhone Safari验收准备
+先在独立测试域名或与日常学习隔离的测试入口使用合成数据；不要把测试清理操作放到真实Pocket同源。
+两机分别测试：正常Safari与主屏幕入口、390px等实际设备宽度、文件选择和下载、Web Crypto、Web Locks、IndexedDB安全副本、关闭重开、锁屏挂起恢复、断网本地学习和联网收发。
+测试一次iPad→手机，再一次手机→iPad；记录两端完整学习范围摘要而不仅是数量。并发修改必须暂停，不能静默选较新时间。
+接收中断时必须保留原始副本及日志，启动拒绝覆盖；不通过清空网站数据解决。
+正式iPad升级只在后续授权的“两个开关仍关闭”安全版本部署后进行：先导出最新JSON，再保持原网址及原打开方式升级，导出升级后JSON对照全部主状态和学习断点；异常立即停止，不恢复旧云端。
+不能把测试域名/PWA的新空存储误认为正式资料丢失；不要迁移到不同域名或重装主屏幕应用来更新。
+
+五、部署保留本地数据的条件
+当前改动不更换cognivex-pocket-state及旧数据版本，不在页面启动时导入/恢复/迁移真实数据；向导不开启生产操作。
+必须保持原scheme/host/port和正式路径以及原Safari/PWA存储上下文。代码正式路径白名单为https://metaunit-core.github.io/Cognivex-Pocket/。
+localStorage按origin隔离；换域名/端口、浏览器、隐私会话或Safari/PWA入口可能出现另一份存储，不能因此初始化空云端。
+合成大数据升级复测仍保持原学习字节，首次登录模拟无云端读写。但不能保证iOS主动清理存储、卸载应用或人工清除网站数据后仍保留本地数据，因此离机JSON必须保留。
+manifest.json和sw.js仍为空；离线冷启动、安装版PWA及系统后台同步不作通过承诺，实体设备验收是上线门禁。
+
+六、以后得到授权后的最简实际流程（现在不执行）
+1. 发布并验收保持锁定的安全版；iPad原数据核对无误，电脑始终local-only。
+2. 一次性保存iPad最新、手机、旧云端三份JSON；离线核查独有记录，明确iPad权威候选。有遗漏先保全并解决，不自动拼接Run。
+3. 经单独确认开放受控初始化后，在iPad向导选择iPad角色、审核来源及UID，再点击上传。保留旧云端及安全副本。
+4. 手机用同一UID选择手机角色，接收并校验；导出接收后的JSON供iPad最后确认。
+5. 两机分别完成最终一致性确认，再开启各自的双向同步。之后无需日常手动同步或重复导出；冲突时才暂停处理。
+不要自行改代码开关。云端无有效head、规则不兼容、现有保护标记未解决或安全副本失败时，流程停下，不删标记、不重置代际、不创建空数据库。
+
+七、电脑隔离
+本地开发地址强制local-only，正式网站默认local-only。电脑不要选择cloud-sync，不登录正式学习账号，不导入同步控制标记。
+手机/iPad的模式不会通过备份同步到电脑；模式仅本机配置，不是物理设备认证。若电脑曾明确授权云端模式，先切回local-only。
+
+本轮验证
+新增向导测试：默认双锁禁用、程序调用拒绝、离线审核不写数据/不调云端、取消确认、切换角色/文件失效、模拟上传/接收/最终确认及手机接收文件支持通过。
+初始化、双向同步及原手动备份专项通过；根目录111项测试82通过、29项既有失败，失败集合无新增。
+JS语法及git diff --check通过。合成大数据升级复测通过。
+真实应用浏览器隔离测试320/390/430/1440px通过；展开向导截图initialization-wizard-*.png，无外部Firebase请求。
+真实生产、真实SDK Emulators及实体Safari尚未执行，未声称具备立即正式启用条件。
+
+公开官方参考（仅查文档，未访问用户Firebase后台）：
+https://firebase.google.com/docs/auth/web/password-auth
+https://firebase.google.com/docs/auth/web/passing-state-in-email-actions
+https://firebase.google.com/docs/firestore/security/get-started
+https://firebase.google.com/docs/firestore/security/test-rules-emulator
+https://firebase.google.com/docs/emulator-suite/connect_firestore

@@ -1,0 +1,1 @@
+PASS: in-memory Firebase adapter captures focus data in existing raw JSON, preserves prior snapshots/other devices, unchanged deduplication and no initialization upload. No SDK/network access.

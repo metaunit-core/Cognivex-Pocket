@@ -1,0 +1,1 @@
+PASS localhost forward-only relearning A1→A2→A3→B1→B2→B3→C1→C2→C3; atomic counts/unlock, unfinished B2 reload/cross-day, failure/stale events, isolated originals, JSON/Firebase mock.

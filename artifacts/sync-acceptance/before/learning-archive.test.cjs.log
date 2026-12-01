@@ -1,0 +1,1 @@
+PASS: separate JSON/Markdown downloads, raw unknown-field and SHA-256 preservation, real counts/subjects/status, concise per-material headings without group/run details, missing/zero fields, Chinese/HTML/Markdown escaping, empty and invalid data, no storage writes.

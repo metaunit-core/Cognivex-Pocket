@@ -1,0 +1,504 @@
+{
+  "sourceBytes": 1614629,
+  "sourceSHA256": "d96f5731e0d7073e4273e7453c0e03280ddb8dc1c81b566981bf54166cd076a9",
+  "archiveBytes": 16273,
+  "archiveSHA256": "aebd9039fd42392a76eae87b9d89f721a5836ba02fe17c35008dcc2f0066bfc9",
+  "archiveCounts": {
+    "Material": 31,
+    "Group": 82,
+    "Run": 456
+  },
+  "profile": "C:\\Users\\Y\\AppData\\Local\\Temp\\pocket-ipad-restore-DPqe51",
+  "externalRequests": 0,
+  "pageErrors": [],
+  "stages": [
+    {
+      "name": "immediatelyAfterNativeRestore",
+      "entries": [
+        {
+          "key": "cognivex-pocket-state",
+          "exact": true,
+          "semantic": true,
+          "changedPaths": []
+        },
+        {
+          "key": "pocket-listening-start-v1",
+          "exact": true,
+          "semantic": true,
+          "changedPaths": []
+        },
+        {
+          "key": "pocket-training-sop-model-v1",
+          "exact": true,
+          "semantic": true,
+          "changedPaths": []
+        },
+        {
+          "key": "pocket-last-view-v1",
+          "exact": true,
+          "semantic": true,
+          "changedPaths": []
+        },
+        {
+          "key": "pocket-view-history-v1",
+          "exact": true,
+          "semantic": true,
+          "changedPaths": []
+        }
+      ]
+    },
+    {
+      "name": "afterAppReload",
+      "entries": [
+        {
+          "key": "cognivex-pocket-state",
+          "exact": true,
+          "semantic": true,
+          "changedPaths": []
+        },
+        {
+          "key": "pocket-listening-start-v1",
+          "exact": true,
+          "semantic": true,
+          "changedPaths": []
+        },
+        {
+          "key": "pocket-training-sop-model-v1",
+          "exact": true,
+          "semantic": true,
+          "changedPaths": []
+        },
+        {
+          "key": "pocket-last-view-v1",
+          "exact": false,
+          "semantic": false,
+          "changedPaths": [
+            "$.scrollY"
+          ]
+        },
+        {
+          "key": "pocket-view-history-v1",
+          "exact": true,
+          "semantic": true,
+          "changedPaths": []
+        }
+      ]
+    },
+    {
+      "name": "afterNativeLoadAndSave",
+      "entries": [
+        {
+          "key": "cognivex-pocket-state",
+          "exact": true,
+          "semantic": true,
+          "changedPaths": []
+        },
+        {
+          "key": "pocket-listening-start-v1",
+          "exact": true,
+          "semantic": true,
+          "changedPaths": []
+        },
+        {
+          "key": "pocket-training-sop-model-v1",
+          "exact": true,
+          "semantic": true,
+          "changedPaths": []
+        },
+        {
+          "key": "pocket-last-view-v1",
+          "exact": false,
+          "semantic": false,
+          "changedPaths": [
+            "$.scrollY"
+          ]
+        },
+        {
+          "key": "pocket-view-history-v1",
+          "exact": true,
+          "semantic": true,
+          "changedPaths": []
+        }
+      ]
+    },
+    {
+      "name": "afterBrowserCloseAndReopen",
+      "entries": [
+        {
+          "key": "cognivex-pocket-state",
+          "exact": true,
+          "semantic": true,
+          "changedPaths": []
+        },
+        {
+          "key": "pocket-listening-start-v1",
+          "exact": true,
+          "semantic": true,
+          "changedPaths": []
+        },
+        {
+          "key": "pocket-training-sop-model-v1",
+          "exact": true,
+          "semantic": true,
+          "changedPaths": []
+        },
+        {
+          "key": "pocket-last-view-v1",
+          "exact": false,
+          "semantic": false,
+          "changedPaths": [
+            "$.scrollY"
+          ]
+        },
+        {
+          "key": "pocket-view-history-v1",
+          "exact": true,
+          "semantic": true,
+          "changedPaths": []
+        }
+      ]
+    },
+    {
+      "name": "afterHomeVideoAndResumeSmoke",
+      "entries": [
+        {
+          "key": "cognivex-pocket-state",
+          "exact": true,
+          "semantic": true,
+          "changedPaths": []
+        },
+        {
+          "key": "pocket-listening-start-v1",
+          "exact": true,
+          "semantic": true,
+          "changedPaths": []
+        },
+        {
+          "key": "pocket-training-sop-model-v1",
+          "exact": true,
+          "semantic": true,
+          "changedPaths": []
+        },
+        {
+          "key": "pocket-last-view-v1",
+          "exact": false,
+          "semantic": false,
+          "changedPaths": [
+            "$.scrollY",
+            "$.openDetails"
+          ]
+        },
+        {
+          "key": "pocket-view-history-v1",
+          "exact": false,
+          "semantic": false,
+          "changedPaths": [
+            "$.0.draftPage",
+            "$.0.context.type",
+            "$.0.context.materialId",
+            "$.0.context.step",
+            "$.0.context.run",
+            "$.1.context.type",
+            "$.1.context.materialId",
+            "$.1.context.run",
+            "$.2.draftPage",
+            "$.2.context.type",
+            "$.2.context.materialId",
+            "$.2.context.step",
+            "$.2.context.group",
+            "$.2.context.run",
+            "$.3.context.materialId",
+            "$.3.context.group",
+            "$.3.context.run",
+            "$.4.context.materialId",
+            "$.4.context.group",
+            "$.4.context.run",
+            "$.5.context.materialId",
+            "$.5.context.group",
+            "$.5.context.run",
+            "$.6.context.materialId",
+            "$.6.context.group",
+            "$.6.context.run",
+            "$.7.context.materialId",
+            "$.7.context.group",
+            "$.7.context.run",
+            "$.8.context.materialId",
+            "$.8.context.group",
+            "$.8.context.run",
+            "$.9.context.materialId",
+            "$.9.context.group",
+            "$.9.context.run",
+            "$.10.context.materialId",
+            "$.10.context.group",
+            "$.10.context.run",
+            "$.11.context.materialId",
+            "$.11.context.group",
+            "$.11.context.run",
+            "$.12.context.materialId",
+            "$.12.context.group",
+            "$.12.context.run",
+            "$.13.context.materialId",
+            "$.13.context.group",
+            "$.13.context.run",
+            "$.14.context.materialId",
+            "$.14.context.group",
+            "$.14.context.run",
+            "$.15.context.materialId",
+            "$.15.context.run",
+            "$.16.context.materialId",
+            "$.16.context.run",
+            "$.17.context.materialId",
+            "$.17.context.group",
+            "$.17.context.run",
+            "$.18.context.materialId",
+            "$.18.context.group",
+            "$.18.context.run",
+            "$.19.context.materialId",
+            "$.19.context.group",
+            "$.19.context.run",
+            "$.20.context.materialId",
+            "$.20.context.group",
+            "$.20.context.run",
+            "$.21.context.materialId",
+            "$.21.context.group",
+            "$.21.context.run",
+            "$.22.context.materialId",
+            "$.22.context.group",
+            "$.22.context.run",
+            "$.23.context.materialId",
+            "$.23.context.group",
+            "$.23.context.run",
+            "$.24.context.materialId",
+            "$.24.context.group",
+            "$.24.context.run",
+            "$.25.context.materialId",
+            "$.25.context.group",
+            "$.25.context.run",
+            "$.26.context.materialId",
+            "$.26.context.group",
+            "$.26.context.run",
+            "$.27.context.materialId",
+            "$.27.context.group",
+            "$.27.context.run",
+            "$.28.context.materialId",
+            "$.28.context.group",
+            "$.28.context.run",
+            "$.29.context.materialId",
+            "$.29.context.group",
+            "$.29.context.run",
+            "$.30.context.materialId",
+            "$.30.context.group",
+            "$.31.context.materialId",
+            "$.31.context.step",
+            "$.31.context.group",
+            "$.31.draftPage",
+            "$.32.context.type",
+            "$.32.context.materialId",
+            "$.32.context.step",
+            "$.32.context.group",
+            "$.32.context.run",
+            "$.32.draftPage",
+            "$.32.scrollY",
+            "$.32.openDetails",
+            "$.33.page",
+            "$.33.outputPage",
+            "$.33.sourceContext",
+            "$.33.context.type",
+            "$.33.context.materialId",
+            "$.33.context.step",
+            "$.33.context.run",
+            "$.33.scrollY",
+            "$.33.openDetails",
+            "$.34.page",
+            "$.34.outputPage",
+            "$.34.sourceContext",
+            "$.34.context.type",
+            "$.34.context.materialId",
+            "$.34.context.step",
+            "$.34.context.group",
+            "$.34.context.run",
+            "$.35.page",
+            "$.35.outputPage",
+            "$.35.sourceContext",
+            "$.35.context.type",
+            "$.35.context.materialId",
+            "$.35.context.step",
+            "$.35.context.group",
+            "$.35.context.run",
+            "$.35.scrollY",
+            "$.35.openDetails",
+            "$.36.page",
+            "$.36.sourceContext",
+            "$.36.context.type",
+            "$.36.context.materialId",
+            "$.36.context.step",
+            "$.36.context.group",
+            "$.36.context.run",
+            "$.36.context.roundId",
+            "$.36.context.index",
+            "$.37.page",
+            "$.37.outputPage",
+            "$.37.sourceContext",
+            "$.37.context.type",
+            "$.37.context.materialId",
+            "$.37.context.step",
+            "$.37.context.group",
+            "$.37.context.run",
+            "$.37.scrollY",
+            "$.37.openDetails",
+            "$.38.page",
+            "$.38.outputPage",
+            "$.38.draftPage",
+            "$.38.sourceContext",
+            "$.38.context.type",
+            "$.38.context.materialId",
+            "$.38.context.step",
+            "$.38.context.group",
+            "$.38.context.run",
+            "$.38.view",
+            "$.38.underlying",
+            "$.39"
+          ]
+        }
+      ]
+    }
+  ],
+  "nativeVerification": {
+    "valid": true,
+    "materials": 50,
+    "groups": 231,
+    "runs": 759,
+    "checksumValid": true,
+    "scope": [
+      {
+        "key": "cognivex-pocket-state",
+        "label": "学习主状态",
+        "present": true,
+        "checksumValid": true
+      },
+      {
+        "key": "pocket-listening-start-v1",
+        "label": "泛听计时与科目日期状态",
+        "present": true,
+        "checksumValid": true
+      },
+      {
+        "key": "pocket-training-sop-model-v1",
+        "label": "训练模型输入",
+        "present": false,
+        "checksumValid": true
+      },
+      {
+        "key": "pocket-last-view-v1",
+        "label": "上次页面与显示设置",
+        "present": true,
+        "checksumValid": true
+      },
+      {
+        "key": "pocket-view-history-v1",
+        "label": "返回页面历史",
+        "present": true,
+        "checksumValid": true
+      }
+    ],
+    "issues": []
+  },
+  "restore": {
+    "restored": true,
+    "valid": true
+  },
+  "mode": {
+    "mode": "local-only",
+    "isTest": true,
+    "productionSync": false
+  },
+  "save": {
+    "notice": ""
+  },
+  "reexport": {
+    "valid": true,
+    "materials": 50,
+    "groups": 231,
+    "runs": 759,
+    "entries": [
+      {
+        "key": "cognivex-pocket-state",
+        "exact": true,
+        "semantic": true,
+        "changedPaths": []
+      },
+      {
+        "key": "pocket-listening-start-v1",
+        "exact": true,
+        "semantic": true,
+        "changedPaths": []
+      },
+      {
+        "key": "pocket-training-sop-model-v1",
+        "exact": true,
+        "semantic": true,
+        "changedPaths": []
+      },
+      {
+        "key": "pocket-last-view-v1",
+        "exact": false,
+        "semantic": false,
+        "changedPaths": [
+          "$.scrollY"
+        ]
+      },
+      {
+        "key": "pocket-view-history-v1",
+        "exact": true,
+        "semantic": true,
+        "changedPaths": []
+      }
+    ]
+  },
+  "uiDownload": {
+    "valid": true,
+    "materials": 50,
+    "groups": 231,
+    "runs": 759,
+    "entries": [
+      {
+        "key": "cognivex-pocket-state",
+        "exact": true,
+        "semantic": true,
+        "changedPaths": []
+      },
+      {
+        "key": "pocket-listening-start-v1",
+        "exact": true,
+        "semantic": true,
+        "changedPaths": []
+      },
+      {
+        "key": "pocket-training-sop-model-v1",
+        "exact": true,
+        "semantic": true,
+        "changedPaths": []
+      },
+      {
+        "key": "pocket-last-view-v1",
+        "exact": false,
+        "semantic": false,
+        "changedPaths": [
+          "$.scrollY"
+        ]
+      },
+      {
+        "key": "pocket-view-history-v1",
+        "exact": true,
+        "semantic": true,
+        "changedPaths": []
+      }
+    ]
+  },
+  "smoke": {
+    "learned": true,
+    "daily": true,
+    "documentOverflow": false
+  },
+  "originalFilesUnchanged": true
+}

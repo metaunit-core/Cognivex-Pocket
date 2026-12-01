@@ -1,0 +1,1 @@
+PASS localhost forward-only 2/4/3 groups, singleton and 1/2 groups; exact-once runs, every-step reload, originals/unlock isolation, duplicate-event safety and legacy v1/v2 checkpoint compatibility.

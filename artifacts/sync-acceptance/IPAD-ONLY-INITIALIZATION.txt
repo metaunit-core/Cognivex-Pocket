@@ -1,0 +1,59 @@
+Local adaptation: iPad-only authority initialization
+
+Production initialization and automatic sync remain disabled. No deployment,
+production database requests, data migration or activation were performed.
+
+The wizard now takes only the verified iPad JSON and verified old cloud JSON.
+Phone data is neither manually exported nor compared/merged. Explicit consent
+is required. The old three-source offline audit remains available separately.
+
+The service pins the original accepted iPad file SHA-256:
+d96f5731e0d7073e4273e7453c0e03280ddb8dc1c81b566981bf54166cd076a9
+It checks current iPad shared learning entries against that backup before
+preparing and again before upload. Navigation/scroll changes are excluded.
+The authority file must retain its original bytes, not be reformatted.
+
+The real application uses the previously verified generation, revision 3,
+snapshot ID and dataHash. Any change stops initialization. An injected transport
+and synthetic baseline are used only in isolated tests. Existing commitSync
+keeps CAS, immutable snapshots, suspicious-loss guards and readback checks.
+No generation rotation or old snapshot deletion is involved.
+
+Phone acceptance is restricted to the expected generation/revision 4 and exact
+authority learning data. Before touching phone learning keys, its full native
+backup and raw originals are committed/read back through the safety vault.
+Changes during preservation stop reception. Memory refresh and verification
+are mandatory. Failures roll back original phone bytes or preserve an
+interrupted-application journal which blocks unsafe writes.
+
+Passed local scripts:
+tests/sync-bootstrap.test.cjs (legacy and new iPad-only cases)
+tests/sync-wizard.test.cjs (no phone file, production lock)
+tests/sync-preflight.test.cjs
+tests/device-sync.test.cjs
+tests/sync-vault.test.cjs
+tests/device-mode.test.cjs
+tests/environment-isolation.test.cjs
+git diff --check
+
+Actual Firestore Emulator rerun: PASS (exit 0), fixed demo project only.
+rules.spec.cjs, generation-rules.spec.cjs and head-integrity.spec.cjs passed.
+Initial sandbox attempt could not spawn Java; the same isolated runner then
+passed with local subprocess permission. No production credentials were used.
+
+Coverage includes empty authority, wrong authority file, stale cloud version,
+local iPad changes, remote conflict, offline/partial upload, uncertain commit,
+duplicate upload/reception, vault failure, phone memory failure/rollback,
+interrupted application, baseline handoff and isolated bidirectional sync.
+No production activation or physical Safari/PWA test is claimed.
+
+The original private iPad source file is not currently at its previously given
+Desktop pathname. Its earlier accepted fingerprint is retained; this run did
+not repeat the prior real-data restore test or use real data for write tests.
+
+After separate deployment authorization, preserve the exact existing URL and
+home-screen entry. Keep both activation flags false until separate controlled
+initialization authorization. At that point use the original accepted iPad
+file plus verified cloud JSON, upload on iPad, verify revision 4, receive on
+phone, verify receipt, then separately authorize automatic sync. Desktop stays
+local-only. Do not clear storage, reinstall, or restore old cloud data to iPad.

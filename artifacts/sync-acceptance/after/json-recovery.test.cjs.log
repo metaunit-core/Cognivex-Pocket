@@ -1,0 +1,1 @@
+PASS: read-only JSON preview, reliable emergency readback, two confirmations, exact unknown-field restoration, v1 compatibility, failed restore rollback, crash recovery, persisted clear/offline pause and zero Firebase writes.

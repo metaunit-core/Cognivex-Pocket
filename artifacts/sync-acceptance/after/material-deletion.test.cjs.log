@@ -1,0 +1,1 @@
+PASS localhost material modal, independent IDs, confirmation/cancel, atomic failure, batch deletion, task/focus cleanup, exports, stale writer and JSON restore.

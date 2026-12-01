@@ -1,0 +1,1 @@
+PASS listening removal: no page/script/styles/timer, legacy route resumes exactly once, existing task preserved, corrupt/running/paused/completed history retained byte-for-byte, backup keys retained.

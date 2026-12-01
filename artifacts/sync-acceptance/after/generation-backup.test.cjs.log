@@ -1,0 +1,1 @@
+PASS: simulated rule fence rejects legacy/old-generation requests and in-flight old device, durable counter prevents ABA, explicit new-cycle upload/readback and subsequent upload, indexes/tasks protection, changed local data, upload failure and refresh retain pause, empty local state safe.

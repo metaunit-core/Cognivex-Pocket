@@ -1,0 +1,1 @@
+PASS grouped-only availability, invalid/zero filters and empty size isolation, pause/resume single checkpoint, save failure, reload, repeat all rounds and no empty launch.

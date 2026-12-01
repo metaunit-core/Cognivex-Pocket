@@ -1,0 +1,17 @@
+evalmachine.<anonymous>:9
+      const reviewLayoutId = state.isolatedRelearning === true ? null : global.PocketGrouping.reviewId(material);
+                                                                                              ^
+
+TypeError: Cannot read properties of undefined (reading 'reviewId')
+    at evalmachine.<anonymous>:9:95
+    at Array.forEach (<anonymous>)
+    at groups (evalmachine.<anonymous>:8:52)
+    at groupsOnDay (evalmachine.<anonymous>:45:12)
+    at todayGroups (evalmachine.<anonymous>:66:39)
+    at reviewGroups (evalmachine.<anonymous>:90:50)
+    at Object.collectionKey (evalmachine.<anonymous>:92:49)
+    at Object.remove (evalmachine.<anonymous>:12:60)
+    at D:\Pocket\tests\material-deletion-cloud.test.cjs:13:63
+    at Object.updateState (evalmachine.<anonymous>:86:5)
+
+Node.js v24.21.0

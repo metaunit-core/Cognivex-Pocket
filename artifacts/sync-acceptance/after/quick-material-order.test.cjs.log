@@ -1,0 +1,1 @@
+PASS localhost A→quick B→original C→quick D; append/saveOrder, rename, daily A first, today original C only, reload, JSON restore and in-memory Firebase backup/restore.

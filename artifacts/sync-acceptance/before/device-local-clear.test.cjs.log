@@ -1,0 +1,1 @@
+PASS: two confirmations/cancel, exact whitelist, no cloud calls on clear/reload, other-device/environment/auth preservation, paused initialization, JSON restore, stale preview, rollback, interrupted recovery and active-task/lock refusal.

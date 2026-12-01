@@ -1,0 +1,15 @@
+D:\Pocket\artifacts\sync-acceptance\baseline\tests\focus-review-continuous.test.cjs:30
+app.all().find(node => node.tag === 'button' && node.textContent === '重点复习系统').fire('click');
+                                                                              ^
+
+TypeError: Cannot read properties of undefined (reading 'fire')
+    at Object.<anonymous> (D:\Pocket\artifacts\sync-acceptance\baseline\tests\focus-review-continuous.test.cjs:30:79)
+    at Module._compile (node:internal/modules/cjs/loader:1929:14)
+    at Object..js (node:internal/modules/cjs/loader:2060:10)
+    at Module.load (node:internal/modules/cjs/loader:1651:32)
+    at Module._load (node:internal/modules/cjs/loader:1443:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+    at node:internal/main/run_main_module:33:47
+
+Node.js v24.21.0

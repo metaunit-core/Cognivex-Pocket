@@ -1,0 +1,104 @@
+Cognivex Pocket 正式同步启用前安全验收
+2026-12-01；本轮仅新增隔离验收脚本、日志及报告，未修改应用业务源码。
+
+结论：隔离环境的数据保护测试通过，但不具备直接正式启用条件。正式同步继续关闭。
+未操作生产数据库、未读取真实 iPad 备份、未迁移或覆盖数据、未部署或推送。
+
+一、测试基线与逐项失败核查
+基线为 Git HEAD 9f12a09e9214aa4b2c91b36164f3197d0a0ba29e 的独立源码副本。
+同一 Node 运行时、相同机器、相同逐脚本执行方式，不使用正式学习数据。
+本次重跑：基线 105 个，76 通过、29 失败；当前 109 个，80 通过、29 失败。
+29 个当前失败均可在基线复现，无基线通过而当前失败的项目。
+纠正前报告：此前记录的基线 75/30 并非本轮可复现结果，本轮以保存的原始日志 76/29 为准。
+Git HEAD 不是所有历史未提交变更的完整时间快照；因此不能声称严格重建了最早开发前工作区。
+结论仅为：这 29 项均已存在于可追溯提交基线，且与此前记录失败集合一致。
+
+以下每项：基线失败 / 当前失败；两端第一失败位置和错误类型一致。
+01 automatic-backup-resume.test.cjs:7 — HTML 缺少测试期望的“恢复 Firebase 自动备份”按钮文案。
+02 backup-safety.test.cjs:40 — 状态文案“已暂停”与期望“自动备份已暂停”不同。
+03 daily-review-groups.test.cjs:38 — DOM 替身缺少 document.createTextNode。
+04 daily-review-navigation-isolation.test.cjs:21 — 同上。
+05 daily-review-test-date.test.cjs:19 — “今日复习”与期望“今日正序复习”文案不同。
+06 device-principles.test.cjs:8 — 首页按钮 HTML 结构正则不匹配。
+07 executor.test.cjs:42 — DOM 替身缺少 document.createElementNS。
+08 firebase-ui.test.cjs:11 — HTML 平衡检测遇到 SVG path，期望 svg。
+09 focus-review-continuous.test.cjs:30 — 读取 undefined.fire。
+10 focus-review-shared-input.test.cjs:23 — DOM 替身缺少 createTextNode。
+11 focus-review-simple-ui.test.cjs:28 — 读取 undefined.fire。
+12 focus-review-sources.test.cjs:55 — 读取 undefined.fire。
+13 focus-review.test.cjs:80 — assert.ok(entry)，entry 为 undefined。
+14 group-latest-metrics.test.cjs:42 — DOM 替身缺少 createElementNS。
+15 home-review-layout.test.cjs:42 — 首页按钮 HTML 结构正则不匹配。
+16 independent-practice.test.cjs:10 — 实际入口标题数组与期望数组不一致。
+17 learned-material-ui.test.cjs:14 — “今日复习”与“今日正序复习”文案不一致。
+18 links-regression.test.cjs:42 — DOM 替身缺少 createElementNS。
+19 manual-cloud-deletion.test.cjs:11 — 期望的 Firebase 控制台链接 HTML 正则不匹配。
+20 material-append.test.cjs:64 — DOM 替身缺少 createTextNode。
+21 material-deletion-cloud.test.cjs:13 — 读取 undefined.reviewId。
+22 navigation.test.cjs:42 — DOM 替身缺少 createElementNS。
+23 new-material-back.test.cjs:42 — 同上。
+24 output-entry-key-questions.test.cjs:17 — DOM 替身缺少 createTextNode。
+25 output-sop.test.cjs:42 — DOM 替身缺少 createElementNS。
+26 practice-readiness.test.cjs:42 — 同上。
+27 review-admission.test.cjs:36 — 抛出的“今日复习”文案不匹配期望“正序复习”。
+28 review-policy.test.cjs:42 — DOM 替身缺少 createElementNS。
+29 summary-cards.test.cjs:10 — 实际入口标题数组与期望数组不一致。
+
+去除源码根路径差异后，16 项完整失败日志相同；其余 13 项受完整 HTML 输出、源码栈行号变化等影响日志不同，但第一错误及断言位置一致，均非新增失败。
+不能将“既有失败”解释为相应业务必然正常：上述测试中断后没有验证其后续断言。
+未修改算法、测试预期或降低测试标准。本轮没有修复这些既有失败。
+全部逐项原始日志见 before/ 和 after/，机器比较见 test-comparison.json。
+
+覆盖重点：learning-backup、cloud-backup、generation-backup、backup-acknowledgement、backup-readonly-diagnostics、backup-restart、device-mode、device-sync、sync-preflight、sync-vault，以及分组/视频/多项复习专项均已在当前全量执行。
+通过的同步测试不等于真实 Firestore Rules 已验证；tests/firebase/ 下 Emulator Rules 测试不在根目录 109 项统计中，本轮没有运行真实 SDK/Emulator。
+
+二、升级模拟
+在隔离 Edge 配置中先加载 Git 基线版本，使用 120 份合成资料、360 个 Group、360 个 Run、资料历史、复习轮次、未完成资料设置断点及未知大字段。
+合成状态 1,718,337 字节。先由旧版自身完成原有字段规范化，再在同一浏览器存储上加载新版。
+旧版对初始简化夹具原有的链接/复习元数据补齐曾使首次测试的原始字节断言失败；已明确将这一步安排在旧版阶段，并单独断言原资料、Run、历史、断点和未知字段保留。没有修改应用规范化逻辑或跳过升级后的字节断言。
+新版首次打开：主状态原始字节完全相同、未初始化空状态、默认 local-only。
+模拟明确授权后的首次账号登录：主状态原始字节完全相同；适配器云端读写和监听均为 0。
+切回本地模式后继续保存原资料设置，再次打开保持；其他主状态与预期逐字段相同。
+外部请求 0、页面异常 0。结果 upgrade-result.json，截图 upgrade-390.png。
+这只验证合成数据和模拟身份登录，不是用户真实 iPad 或 Safari 实测，也不是完整业务操作回归。
+
+三、自动备份与隔离
+js/environment.js:16 以正式地址白名单判断环境；开发测试强制 local-only，学习键加测试前缀。
+js/environment.js:33 默认 local-only，旧 Firebase 登录持久化不能自行授权云端。
+js/firebase-adapter.js:5 在初始化 SDK 前校验模式。
+js/firebase-ui.js:72 使用 passive:true 的备份引擎；js/cloud-backup.js:224、239 在登录/调度时阻断后台自动上传。
+js/device-sync.js:6 的 PRODUCTION_ENABLED=false；setUser:183 在关闭时不注册 head 监听。
+因此新版本初始化/首次登录不会因旧绑定自动上传；现阶段原后台自动备份也被有意暂停。手动上传/恢复/重新开始按钮仍有实际作用，不是全部只读，不应随意点击。
+电脑访问正式网址时仍使用正式同源 localStorage，但默认不连接云端。应保持设置中“独立本地模式”，不要在电脑选择 cloud-sync 或登录正式学习账号。
+如果此前明确授权过 cloud-sync，模式会保留；需在使用前切回 local-only。此开关不是物理设备认证或服务器权限隔离。
+
+四、普通用户下一步操作（现在仅做备份和只读检查）
+1. iPad：保留已经导出的原始 JSON 和报告；复制到第二个位置，文件名加设备名和日期。不要恢复旧云端、不要卸载 PWA、不要清理网站数据。
+2. 手机：在原有数据设置的“备份与导出”中点击“导出 JSON 备份”，另导出学习档案供对照；确认文件实际保存，复制两份。不要用 iPad 文件覆盖手机。报告不能替代 JSON。
+3. 目前新版本尚未部署，所以不要假定线上已有新增只读工具。不要在旧线上版本为导出云端而贸然登录、启用备份或重新绑定，旧版可能恢复自动上传。
+4. 云端导出需后续单独授权的只读窗口：在手机的独立隐私浏览会话中使用经核验的安全锁定版本，明确允许只读云访问；登录原账号后点击“导出已核验云端副本”。该按钮走 inspect/readSnapshot，不走恢复/绑定/上传。保存 revision 文件及校验信息。不要在电脑开启正式云连接。下载文件后再结束隐私会话；不要操作原日常学习会话。本轮未执行，当前也不要求用户执行。
+5. 不用 Firebase 控制台截图或拷贝 head 代替完整备份：完整快照需要 manifest 及所有 chunks，并通过校验。无有效 head 或校验失败时停止，不能当作空云端自动初始化。
+6. 得到三份 JSON 后，在电脑独立本地测试环境进入“高级管理 → 本机运行模式与自动同步 → iPad 数据保护｜三来源离线比对”。分别选 iPad/手机/Firebase 文件，点击“只读校验并比较三个来源”。此操作不导入、恢复或连接云端。
+7. 看每来源资料、分组、Run、历史、复习及重点题目数量和当前断点；核对独有 ID、同 ID 内容差异、训练模型差异。保存报告。不能仅看大小、数量或修改时间决定权威。
+8. 在第二个全新隔离浏览器配置中、断开云端连接后，用副本执行原有 JSON 恢复并重新打开，核对资料清单、当前步骤、Group/Run、复习历史、成绩、链接、视频题号。再次导出并校验。不要在 iPad 本机做恢复试验。注意本地安全副本配额不足时应停止，不能删副本强行恢复。
+9. 真实 JSON 尚未提供，因此当前无法替用户完成第 6–8 步或认证其可恢复性。
+10. 默认优先考虑 iPad；若手机/云端有独有有效记录，必须另存并逐项处理，不能丢弃或简单拼接 Run。由用户书面确认最终权威版本及差异处理；有遗漏时保持关闭。
+
+五、Firebase 后台只读核对清单（本轮没有登录后台）
+项目 ID 应与 js/firebase-config.js 中 cognivex-pocket 相同；不是另建的新项目。
+Authentication：原登录方式可用，手机和平板最终是同一 UID；仅相同邮箱描述不替代 UID 核对。授权域名应对应实际正式网站。
+Firestore：实际数据库及 users/{uid}/backup/head、backup/generation、snapshots/{snapshotId}、其 chunks、uploads 与客户端协议匹配；版本/代际指针与清单一致。
+Rules：已发布规则应人工对照仓库 firestore.rules，确认 UID 隔离、protocol 3、revision/generation 并发保护、旧写入拒绝、分片与清单访问权限。不得改为公开读写，不在生产执行写入探测。
+规则/SDK 兼容需在 Emulator 或独立测试项目实测；本轮模拟测试不能替代。
+
+六、未来部署与初始化顺序（待另行授权，不是当前执行指令）
+1. 解决或明确验收既有失败覆盖盲区；验证真实 Firebase 测试环境及 Safari，检查 iPad 实际备份隔离恢复。
+2. 备齐三来源离机副本并明确权威，记录校验值及回退方案。
+3. 先演练并发布“同步仍关闭”的安全版本；各设备备份后升级，验证原资料/断点不变，电脑仍本地模式。
+4. 再获取最新云端及设备备份并复核差异，避免升级间隙的新修改遗漏。
+5. 单独确认后实施受控权威数据入云及手机接收，所有原始副本保留；手机接收后重新导出、逐项校验，不能先开启双向自动上传。
+6. 只有云端、本机与权威一致且手机接收凭据满足，才初始化各设备基线，再进行交替学习小规模验证；电脑不参与。
+当前代码的初始化函数要求“手机已完整接收且本机/云端已等于权威”，并不承担第 5 步迁移；正式初始化按钮尚未开放。不能仅把 PRODUCTION_ENABLED 改 true 就完成安全上线。受控初始化操作入口/方案和真实网络验收仍需下一阶段另行开发确认。
+manifest.json 和 sw.js 仍是空文件，未承诺离线冷启动、后台常驻同步或真实安装版 PWA 验收通过。
+
+最终门禁：目前不部署、不迁移、不启用同步。宁可不能同步，也不覆盖 iPad 数据。

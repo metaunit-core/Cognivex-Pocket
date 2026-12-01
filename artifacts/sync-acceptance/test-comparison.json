@@ -1,0 +1,159 @@
+{
+  "baselineCommit": "9f12a09e9214aa4b2c91b36164f3197d0a0ba29e",
+  "before": {
+    "total": 105,
+    "passed": 76
+  },
+  "after": {
+    "total": 109,
+    "passed": 80
+  },
+  "failures": [
+    {
+      "name": "automatic-backup-resume.test.cjs",
+      "baselineFailed": true,
+      "identicalFailureLog": false
+    },
+    {
+      "name": "backup-safety.test.cjs",
+      "baselineFailed": true,
+      "identicalFailureLog": true
+    },
+    {
+      "name": "daily-review-groups.test.cjs",
+      "baselineFailed": true,
+      "identicalFailureLog": true
+    },
+    {
+      "name": "daily-review-navigation-isolation.test.cjs",
+      "baselineFailed": true,
+      "identicalFailureLog": true
+    },
+    {
+      "name": "daily-review-test-date.test.cjs",
+      "baselineFailed": true,
+      "identicalFailureLog": true
+    },
+    {
+      "name": "device-principles.test.cjs",
+      "baselineFailed": true,
+      "identicalFailureLog": false
+    },
+    {
+      "name": "executor.test.cjs",
+      "baselineFailed": true,
+      "identicalFailureLog": false
+    },
+    {
+      "name": "firebase-ui.test.cjs",
+      "baselineFailed": true,
+      "identicalFailureLog": true
+    },
+    {
+      "name": "focus-review-continuous.test.cjs",
+      "baselineFailed": true,
+      "identicalFailureLog": true
+    },
+    {
+      "name": "focus-review-shared-input.test.cjs",
+      "baselineFailed": true,
+      "identicalFailureLog": true
+    },
+    {
+      "name": "focus-review-simple-ui.test.cjs",
+      "baselineFailed": true,
+      "identicalFailureLog": true
+    },
+    {
+      "name": "focus-review-sources.test.cjs",
+      "baselineFailed": true,
+      "identicalFailureLog": true
+    },
+    {
+      "name": "focus-review.test.cjs",
+      "baselineFailed": true,
+      "identicalFailureLog": true
+    },
+    {
+      "name": "group-latest-metrics.test.cjs",
+      "baselineFailed": true,
+      "identicalFailureLog": false
+    },
+    {
+      "name": "home-review-layout.test.cjs",
+      "baselineFailed": true,
+      "identicalFailureLog": false
+    },
+    {
+      "name": "independent-practice.test.cjs",
+      "baselineFailed": true,
+      "identicalFailureLog": true
+    },
+    {
+      "name": "learned-material-ui.test.cjs",
+      "baselineFailed": true,
+      "identicalFailureLog": true
+    },
+    {
+      "name": "links-regression.test.cjs",
+      "baselineFailed": true,
+      "identicalFailureLog": false
+    },
+    {
+      "name": "manual-cloud-deletion.test.cjs",
+      "baselineFailed": true,
+      "identicalFailureLog": false
+    },
+    {
+      "name": "material-append.test.cjs",
+      "baselineFailed": true,
+      "identicalFailureLog": true
+    },
+    {
+      "name": "material-deletion-cloud.test.cjs",
+      "baselineFailed": true,
+      "identicalFailureLog": false
+    },
+    {
+      "name": "navigation.test.cjs",
+      "baselineFailed": true,
+      "identicalFailureLog": false
+    },
+    {
+      "name": "new-material-back.test.cjs",
+      "baselineFailed": true,
+      "identicalFailureLog": false
+    },
+    {
+      "name": "output-entry-key-questions.test.cjs",
+      "baselineFailed": true,
+      "identicalFailureLog": true
+    },
+    {
+      "name": "output-sop.test.cjs",
+      "baselineFailed": true,
+      "identicalFailureLog": false
+    },
+    {
+      "name": "practice-readiness.test.cjs",
+      "baselineFailed": true,
+      "identicalFailureLog": false
+    },
+    {
+      "name": "review-admission.test.cjs",
+      "baselineFailed": true,
+      "identicalFailureLog": true
+    },
+    {
+      "name": "review-policy.test.cjs",
+      "baselineFailed": true,
+      "identicalFailureLog": false
+    },
+    {
+      "name": "summary-cards.test.cjs",
+      "baselineFailed": true,
+      "identicalFailureLog": true
+    }
+  ],
+  "newFailures": []
+}

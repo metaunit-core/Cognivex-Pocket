@@ -1,0 +1,12 @@
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+'已暂停' !== '自动备份已暂停'
+
+    at D:\Pocket\tests\backup-safety.test.cjs:40:10 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: '已暂停',
+  expected: '自动备份已暂停',
+  operator: 'strictEqual',
+  diff: 'simple'
+}

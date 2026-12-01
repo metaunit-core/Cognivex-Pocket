@@ -1,0 +1,1 @@
+PASS: CLEAR and cancellation, local-only complete scope, auth/unrelated/other-device isolation, immutable latest/history, upload barrier, offline/failure rollback/retry, persistent pause, no implicit restore/rebind, manual-deletion gate blocks all rebind and restore shortcuts.

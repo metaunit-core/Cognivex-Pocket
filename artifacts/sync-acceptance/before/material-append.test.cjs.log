@@ -1,0 +1,17 @@
+evalmachine.<anonymous>:177
+      paragraph.append(element('strong',title,'video-guide-step-label'),document.createTextNode(text));return paragraph;
+                                                                                 ^
+
+TypeError: document.createTextNode is not a function
+    at instruction (evalmachine.<anonymous>:177:82)
+    at Object.videoFurtherStages (evalmachine.<anonymous>:180:7)
+    at Object.renderVideoContents [as video] (evalmachine.<anonymous>:633:29)
+    at show (evalmachine.<anonymous>:254:46)
+    at evalmachine.<anonymous>:287:45
+    at Element.fire (D:\Pocket\artifacts\sync-acceptance\baseline\tests\helpers\pocket-learning-ui.cjs:15:74)
+    at Object.<anonymous> (D:\Pocket\artifacts\sync-acceptance\baseline\tests\material-append.test.cjs:64:17)
+    at Module._compile (node:internal/modules/cjs/loader:1929:14)
+    at Object..js (node:internal/modules/cjs/loader:2060:10)
+    at Module.load (node:internal/modules/cjs/loader:1651:32)
+
+Node.js v24.21.0

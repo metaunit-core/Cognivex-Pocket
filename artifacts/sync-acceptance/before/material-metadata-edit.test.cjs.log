@@ -1,0 +1,1 @@
+PASS: detail-only independent metadata autosave/Enter/blur/IME, no append redraw or submission, validation/failure/stale tabs, preserved IDs/history/review order, reload, append, local isolation, JSON/Markdown and mock cloud readback.

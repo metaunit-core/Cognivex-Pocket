@@ -1,0 +1,1 @@
+PASS: exact raw/unknown-field preservation, SHA-256 integrity, counts, legacy data, damaged originals, invalid/duplicate/version detection, read-only file validation, download UI and failure paths.

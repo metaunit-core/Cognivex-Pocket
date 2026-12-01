@@ -108,6 +108,9 @@ function context(url, store = new Map()) {
   const production = boot({ location: new URL('https://metaunit-core.github.io/Cognivex-Pocket/') });
   assert.equal(production.nodes['environment-banner'].hidden, true);
   assert.equal(production.context.PocketEnvironment.requireStorage(), production.context.localStorage);
+  assert.equal(production.context.PocketEnvironment.mode, 'local-only');
+  assert.throws(() => production.context.PocketEnvironment.assertFirebaseAllowed(), /独立本地模式/);
+  production.context.PocketEnvironment.setMode('cloud-sync');
   production.context.PocketEnvironment.assertFirebaseAllowed();
   for (const name of fs.readdirSync(path.join(__dirname, '../js')).filter(name => name.endsWith('.js') && name !== 'environment.js')) {
     assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '../js', name), 'utf8'), /\blocalStorage\b/, name + ' must not bypass the environment storage gate');

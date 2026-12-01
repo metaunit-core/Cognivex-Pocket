@@ -1,0 +1,1 @@
+PASS isolated two-device real snapshot transport: bidirectional create/edit/delete, Run/review/video/metrics/model, navigation exclusion, no feedback upload, input protection, offline/reopen, rollback, conflict persistence, production lock, integrity and disposal.

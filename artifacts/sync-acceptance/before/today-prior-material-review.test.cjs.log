@@ -1,0 +1,1 @@
+PASS localhost A:none; B:A1..3; C:B1..3,A1..3; D:C1..3,B1..3,A1..3; mixed sizes, history/unknown-date exclusion, B2 midnight reload, unchanged internal schedule and independent selected relearning.

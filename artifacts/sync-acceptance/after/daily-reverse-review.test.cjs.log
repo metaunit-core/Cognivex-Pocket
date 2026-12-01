@@ -1,0 +1,1 @@
+PASS: nine stable IDs in reverse save order, exact-once progress, resume/new day/no empty round, original state isolation, invalid completion blocked, raw JSON restore and Firebase snapshot compatibility.

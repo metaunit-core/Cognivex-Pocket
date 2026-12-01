@@ -1,0 +1,1 @@
+PASS pending 3/2/0 then 2, actual history ID assignment compatibility, same-source deduplication, read-only old-key resolution, reload, mastery/removal/rejoin, deleted/stale groups, active-run reservation and failed save preservation.

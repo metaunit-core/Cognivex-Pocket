@@ -1,0 +1,1 @@
+PASS: local-first save, explicit binding, dedup/debounce, offline/reopen/failure retry, immutable chunk snapshots, integrity, anomaly/legitimate deletion, conflicts/account isolation, uncertain commits, concurrent changes, rescue/rollback/crash recovery.

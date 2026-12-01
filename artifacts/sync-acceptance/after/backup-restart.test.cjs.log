@@ -1,0 +1,1 @@
+PASS: separate index/history/restart assessment, local preview, valid-backup/upload/incomplete-index/active-task blockers, UID/stale-preview/reopen safety; reproduced revision-reset stale-device overwrite and blocked unsupported cycle creation.

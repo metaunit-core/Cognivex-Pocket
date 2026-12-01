@@ -1,0 +1,25 @@
+node:assert:885
+    throw err;
+    ^
+
+AssertionError [ERR_ASSERTION]: The input did not match the regular expression /请先完成今日正序复习/. Input:
+
+'请先完成今日复习，再新增资料。'
+
+    at Object.<anonymous> (D:\Pocket\artifacts\sync-acceptance\baseline\tests\learned-material-ui.test.cjs:14:8)
+    at Module._compile (node:internal/modules/cjs/loader:1929:14)
+    at Object..js (node:internal/modules/cjs/loader:2060:10)
+    at Module.load (node:internal/modules/cjs/loader:1651:32)
+    at Module._load (node:internal/modules/cjs/loader:1443:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+    at node:internal/main/run_main_module:33:47 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: '请先完成今日复习，再新增资料。',
+  expected: /请先完成今日正序复习/,
+  operator: 'match',
+  diff: 'simple'
+}
+
+Node.js v24.21.0

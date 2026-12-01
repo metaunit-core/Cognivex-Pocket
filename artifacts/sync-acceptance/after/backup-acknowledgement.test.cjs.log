@@ -1,0 +1,1 @@
+PASS: lost commit acknowledgement, refresh and shared tabs reconcile exact verified content without writes; different data, persisted pause and generation changes remain protected.

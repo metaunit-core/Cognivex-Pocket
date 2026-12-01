@@ -1,0 +1,1 @@
+PASS: localhost-only prefixed test storage, zero cloud adapter calls, read-only preview/usage, reload pause, unknown/auth/formal-key preservation and refusal on unreadable/control/journal/deletion failures.

@@ -1,0 +1,1 @@
+PASS: bound click events, fresh comparison, two confirmations, visible progress/cancellation/failure, refresh, duplicate click, concurrent revision rejection and old-generation protection.

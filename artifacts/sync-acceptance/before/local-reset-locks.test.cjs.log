@@ -1,0 +1,1 @@
+PASS: reproduced legacy self-lock race; asynchronous release fixes single-window reset, real second-window protection, closed/stale/duplicate/refreshed windows, persistent upload pause, no cloud restore/write, specific errors and concurrency.

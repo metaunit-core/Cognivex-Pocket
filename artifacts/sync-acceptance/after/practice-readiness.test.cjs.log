@@ -1,0 +1,17 @@
+evalmachine.<anonymous>:777
+    const namespace='http://www.w3.org/2000/svg',icon=document.createElementNS(namespace,'svg'),path=document.createElementNS(namespace,'path');
+                                                               ^
+
+TypeError: document.createElementNS is not a function
+    at appendSelectedReviewButton (evalmachine.<anonymous>:777:64)
+    at renderGlobalReview (evalmachine.<anonymous>:692:14)
+    at render (evalmachine.<anonymous>:1018:25)
+    at evalmachine.<anonymous>:1314:3
+    at evalmachine.<anonymous>:1339:3
+    at Script.runInContext (node:vm:149:12)
+    at Object.runInContext (node:vm:301:6)
+    at boot (D:\Pocket\tests\practice-readiness.test.cjs:42:47)
+    at D:\Pocket\tests\practice-readiness.test.cjs:71:9
+    at Script.runInContext (node:vm:149:12)
+
+Node.js v24.21.0

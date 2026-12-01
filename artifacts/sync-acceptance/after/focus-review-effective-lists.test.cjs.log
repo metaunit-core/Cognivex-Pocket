@@ -1,0 +1,1 @@
+PASS removal immediately filters effective material cards/numbers/counts, hides empty cards, retains collapsed management/history, persists on reload and filters future queues/regrouping without rewriting members/sources.

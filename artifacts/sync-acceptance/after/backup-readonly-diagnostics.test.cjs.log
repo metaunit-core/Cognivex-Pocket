@@ -1,0 +1,1 @@
+PASS: diagnostics write nothing, server snapshot/hash/generation/revision verification, changed local data, refresh without commit claim, preserved history, unavailable/corrupt/racing cloud never report success.

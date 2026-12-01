@@ -1,0 +1,1 @@
+PASS: rules structural regression catches duplicated suffix, unmatched parentheses and unclosed service; Firebase compiler validation is still required.

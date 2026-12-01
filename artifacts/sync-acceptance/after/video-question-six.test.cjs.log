@@ -1,0 +1,1 @@
+PASS legacy question model: every historical version mapped to five steps, read-only restore, version-5 exact-once saves, unchanged question/material/task/records and unknown fields.

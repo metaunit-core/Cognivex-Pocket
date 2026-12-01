@@ -2,11 +2,11 @@
   "name": "pocket-isolated-rules-tests",
   "private": true,
   "scripts": {
-    "test": "firebase emulators:exec --only firestore --project demo-pocket-backup-test --config firebase.json \"node rules.spec.cjs && node generation-rules.spec.cjs\""
+    "test": "firebase emulators:exec --only firestore --project demo-pocket-backup-test --config ../../firebase.emulator.json \"node rules.spec.cjs && node generation-rules.spec.cjs && node head-integrity.spec.cjs\""
   },
   "devDependencies": {
-    "@firebase/rules-unit-testing": "latest",
+    "@firebase/rules-unit-testing": "5.0.0",
     "firebase": "12.19.0",
-    "firebase-tools": "latest"
+    "firebase-tools": "15.37.0"
   }
 }

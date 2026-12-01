@@ -1,0 +1,1 @@
+PASS localhost five-column tables, one row per Group, real grades/missing values, escaped pipes/newlines, unchanged statistics/second section and read-only state.

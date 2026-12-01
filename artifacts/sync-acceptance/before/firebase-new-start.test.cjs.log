@@ -1,0 +1,1 @@
+PASS: missing generation/old local pause, explicit confirmation, protocol3/claim/head/first upload/readback, unchanged local data, refresh+automatic edit, stale in-flight device rejection, immutable history, failure retry without new cycles, unsafe rules and concurrent initialization fail closed.

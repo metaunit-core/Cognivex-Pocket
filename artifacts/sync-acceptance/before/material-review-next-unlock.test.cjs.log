@@ -1,0 +1,1 @@
+PASS localhost original internal schedule; D has no prior task, E reviews D, F reviews E→D; admission, locks, frozen/cross-day resume, next-day scope, grades/archive/JSON/Firebase mock.

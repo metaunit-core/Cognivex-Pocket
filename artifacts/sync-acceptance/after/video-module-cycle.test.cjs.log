@@ -1,0 +1,1 @@
+PASS reminder model: unchanged positions/questions, no new completion state or creation hooks, retained legacy fields, atomic failure and backup.

@@ -1,0 +1,78 @@
+Cognivex Pocket：人工后台检查后的核实记录
+日期：2026-12-02
+
+一、已核实与边界
+本轮仅访问公开静态网页/官方依赖下载，以及本地demo Firestore Emulator。
+未登录正式Firebase，未读取正式数据库文档，未修改生产授权域名/安全规则/资料/代际。
+未部署、推送、迁移真实数据或开启同步；应用业务源码及原有学习算法未在本轮修改。
+
+二、授权域名
+仓库原Firebase说明要求加入实际部署主机名，当前environment.js的正式地址白名单为https://metaunit-core.github.io/Cognivex-Pocket/。
+若iPad实际入口确属该站，应将metaunit-core.github.io作为待授权补充的域名，仅主机名，不含https和路径。现在不修改，也不删除已有localhost等条目。
+缺少该项不是“snapshots不存在”的证明，也不能据此断言原邮箱密码登录必然失败；域名配置不负责保存或删除快照。
+先确认实际部署入口及规则，再单独授权配置改动。
+
+三、snapshots的正确层级
+users/{UID}
+  backup/head                         当前指针文档
+  backup/generation                   当前代际文档
+  backupCycles/{generation}            代际安全登记
+  snapshots/{head.snapshotId}          快照清单文档
+    chunks/0、1、...                   内容分片
+  uploads/{snapshotId}                 上传暂存
+
+snapshots与backup同级，不在backup/head文档下面，也不在backup集合内。
+本地源码与当前公开部署的js/firebase-adapter.js都使用上述路径；只读获取公开JS，没有执行它或连接数据库。
+请在Console回到users/{UID}这一级检查所有子集合，再按head.snapshotId定位快照文档。
+只看到head、generation和backupCycles不能认定已成功备份；这些可能只是元数据。
+看不到snapshots的候选原因：查看层级不对、UID/数据库不同、没有成功提交快照、清单被删而head残留；也可能有不存在父文档下的残留子集合。现阶段不能擅自确定哪一种。
+若正确路径下head指定的清单真的不存在，该head不能用于当前原生恢复/初始化。不得创建空snapshots、删除head、修改revision或重置代际来“修复”。
+有效性必须包括：清单存在且complete、UID/revision/generation与head一致、全部分片齐全、逐片/整体/JSON内部SHA-256通过，并与代际计数一致。截图和文档存在本身不等于完整校验通过。
+
+现在请提供（不要发密码/令牌/学习正文）：
+1. 当前已发布完整Firestore规则文件。
+2. head的snapshotId、revision、generation、dataHash字段；generation的protocolVersion、rulesVerified、generation、lastRevision字段。
+3. users/{UID}这一级集合列表，以及head指定的snapshots/{snapshotId}是否存在。如存在，再提供其清单字段即可，不必打开或发送chunk中的学习内容。
+可以遮住邮箱和UID；请保留上述版本、代际和快照标识供相互对照。
+本轮未收到已发布规则，因此未声称完成线上/本地规则差异比对。
+本地firestore.rules SHA-256：cf8daeadb4ac00569982d2cdb7b9694974daaf5d7379cf411216a771f36bef9f，运行前后未修改。
+
+四、部署地址核实
+Git remote：https://github.com/metaunit-core/Cognivex-Pocket.git。
+交接文档明确对应environment.js正式白名单，但仓库没有本地部署工作流或完整线上发布记录，不能从Git remote独自推断iPad图标地址。
+公开静态GET确认https://metaunit-core.github.io/Cognivex-Pocket/返回HTTP 200，标题Cognivex Pocket；公开environment.js包含该主机名。
+公开manifest.json返回HTTP 200但内容为空，首页没有manifest链接；本地manifest.json和sw.js也为空，不能通过start_url确认主屏幕图标入口。
+因此该URL是有源码和在线页面佐证的候选地址，不是已读取iPad后的确定结论。
+iPad可尝试长按Pocket图标：仅当菜单有“共享书签/复制链接”时复制链接提供；没有该选项就跳过，不删除或重装。
+也可只读查看设置→Safari→高级→网站数据中是否有metaunit-core.github.io，禁止删除。这个域名记录只能辅助判断，不能单独证明某图标的完整链接。
+同址更新前必须保留原scheme/host/port、正式路径、原主屏幕打开方式，不用新域名或Safari隐私窗口代替原Web App。实体iPadOS17.7.11及iPhone iOS26.3.1仍需后续安全版本真机验收。
+
+五、本次真正执行的Emulator测试
+运行目标：demo-pocket-backup-test，Firestore 127.0.0.1:8085；无正式账号或真实学习数据。
+使用Firebase Web SDK 12.19.0、rules-unit-testing 5.0.0、Firebase CLI 15.37.0、Firestore Emulator 1.22.0、便携Java 21。
+Java及Emulator下载均核对官方发布校验值；未系统安装Java，进程使用隔离用户/配置目录并移除云凭据，退出后恢复环境变量。
+原依赖latest已升到rules-unit-testing 6并要求Firebase13，因此固定为兼容现有Firebase12的5.0.0；未强制忽略peer约束、未升级应用SDK。
+新版CLI禁止规则路径超出配置目录，新增根目录专用firebase.emulator.json直接引用原firestore.rules；没有改规则或绕过CLI检查。
+
+三组实际通过：
+1. 原rules.spec.cjs：未登录/跨UID拒绝、合法原子提交、过期指针、不可变历史/分片及最近快照保护。
+2. 原generation-rules.spec.cjs：旧格式/旧代际/在途写入拒绝、禁止客户端违规轮换、禁止只改计数、跨账号拒绝、新周期原子备份、ABA防护。
+3. 新head-integrity.spec.cjs：真实Firebase SDK访问本地Firestore，调用项目原生inspectSync/readSnapshot，确认孤立head拒绝、缺分片拒绝、完整快照全部SHA-256通过、损坏分片拒绝。
+原有测试断言不变，没有修改生产规则或学习算法。上述结果不代表线上已发布规则相同，也不代表正式head已经有效。
+
+复跑入口：tests/firebase/run-isolated.ps1；仅为本地demo项目，无可配置正式项目参数。
+本机默认脚本执行策略不允许运行ps1，因此使用单个子进程的临时执行策略运行；未改变系统执行策略。
+执行日志：artifacts/sync-acceptance/firebase-emulator-results.log。
+便携工具目录被局部.gitignore排除，不应提交二进制、缓存或测试进程日志。报告日志不记录完整进程环境。
+新增文件：firebase.emulator.json、tests/firebase/head-integrity.spec.cjs、tests/firebase/run-isolated.ps1、测试目录忽略规则及依赖锁文件；修改仅限测试package.json。
+
+六、最简单的下一步
+现在只发送规则文件、head/generation字段及UID根目录集合截图；能安全复制图标网址就一并提供，取不到就先不动图标。
+本轮不要求修改域名、更新规则、补建集合、恢复云端、迁移数据或重新安装iPad应用。
+在规则和真实快照结构未核清前，继续保持生产初始化与自动同步关闭。
+
+官方参考（公开文档，不是用户后台访问）：
+https://firebase.google.com/docs/firestore/using-console
+https://firebase.google.com/docs/firestore/manage-data/delete-data
+https://firebase.google.com/docs/auth/web/password-auth
+https://firebase.google.com/docs/emulator-suite/connect_firestore

@@ -1,0 +1,1 @@
+PASS: confirmed repeatable empty-version sync, unchanged generation/counter increment/history/auth, continued backup, stale device/page protection, offline/upload/readback/local-write failures, persistent journal and uncertain-commit retry, safe cancellation.

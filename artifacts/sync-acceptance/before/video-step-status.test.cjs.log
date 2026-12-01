@@ -1,0 +1,1 @@
+PASS independent VIDEO states and cycles: cumulative steps 1-6; only manual step-7 done resets; exact-once duplicate safety; atomic failure/retry; per-group isolation, reload, original progress and JSON.

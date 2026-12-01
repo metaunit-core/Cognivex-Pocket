@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { webcrypto } = require('node:crypto');
 const { TextEncoder } = require('node:util');
-const sources = Object.fromEntries(['data-deletion', 'cloud-backup', 'learning-backup', 'storage'].map(name =>
+const sources = Object.fromEntries(['data-deletion', 'cloud-backup', 'learning-backup', 'storage', 'device-sync', 'sync-preflight'].map(name =>
   [name, fs.readFileSync(path.join(__dirname, '../../js', name + '.js'), 'utf8')]));
 const initial = () => ({ version: 1, review: { lastReviewedAt: null, roundHistory: [] },
   currentSession: { currentStep: 'output', currentGroupIndex: 0 }, materials: [
@@ -58,7 +58,7 @@ function local(cloud, seed = initial(), existing, locks) {
       setItem(key, value) { if (key === failKey) { failKey = null; throw Error('Quota blocked'); } store.set(key, value); },
       removeItem(key) { if (key === failKey) { failKey = null; throw Error('Removal blocked'); } store.delete(key); } } });
   require('./environment.cjs')(context);
-  for (const name of ['data-deletion', 'cloud-backup', 'learning-backup', 'storage']) vm.runInContext(sources[name], context);
+  for (const name of ['data-deletion', 'cloud-backup', 'learning-backup', 'storage', 'device-sync', 'sync-preflight']) vm.runInContext(sources[name], context);
   const engine = context.PocketCloudBackup.createEngine({ adapter: cloud.adapter, now: () => clock,
     online: () => online, debounce: 15, interval: 300, setTimeout, clearTimeout: id => timers.delete(id) });
   return { context, engine, store, timers, online(value) { online = value; }, advance(value) { clock += value; },
