@@ -1,6 +1,7 @@
 (function (global) {
   'use strict';
   const PRODUCTION_ENABLED = false;
+  const UPLOAD_ENABLED = true;
   const JOURNAL = 'pocket-sync-bootstrap-v1';
   const KEYS = ['cognivex-pocket-state', 'pocket-training-sop-model-v1'];
   const INITIAL_HEAD = Object.freeze({ generation: 'c23393e2-e582-4183-ac3f-baf9eecbd183', revision: 3, snapshotId: '9f0eaae6-ed08-4e0b-a6ec-2b7e19908eda', dataHash: 'd7669defc47f0a76faeafc87f5b8f2612edf7715b377e687ee3745949e7b0b48' });
@@ -58,6 +59,7 @@
       return value;
     }
     async function review(backups, evidence) {
+      if (options.uploadOnly === true && backups?.policy !== 'ipad-authority-v1') throw Error('手动上传必须使用已验收的 iPad 唯一权威方案。');
       if (evidence?.authority !== 'ipad' || evidence.offDeviceCopiesConfirmed !== true) throw Error('必须明确确认 iPad 候选并保全离机副本。');
       const plan = await global.PocketSyncPreflight.prepare(backups);
       if (plan.ipadOnly && await global.PocketCloudBackup.sha(typeof backups.ipad === 'string' ? backups.ipad : JSON.stringify(backups.ipad)) !== (options.authorityFileHash || AUTHORITY_FILE_HASH)) throw Error('iPad 文件不是此前已验收的权威备份，停止初始化，不改写本机。');
@@ -98,6 +100,7 @@
           await transport.commitSync(backup, operation.expected, false); guard();
           const confirmed = await remote();
           if (scope(confirmed.snapshot.backup) !== scope(authority.backup) || confirmed.head.revision !== operation.expected.revision + 1 || confirmed.head.generation !== operation.expected.generation) throw Error('上传结果未能确认，禁止自动再次写入。');
+          if (scope(await global.PocketLearningBackup.create()) !== scope(authority.backup)) throw Error('上传期间本机学习数据已变化，保留实际本机数据并停止。');
           operation.phase = 'uploaded'; operation.uploadedHead = confirmed.head; persist(operation);
           return { head: confirmed.head, authorityHash: operation.authorityHash };
         } catch (error) {
@@ -107,6 +110,7 @@
       });
     }
     async function receive(backups, evidence, expectedHead) {
+      if (options.uploadOnly === true) throw Error('本阶段仅开放 iPad 手动上传，手机接收保持关闭。');
       return locked(async () => {
         if (readJournal()) throw Error('本机已有初始化记录，停止重复接收。');
         if (!options.applyMemory) throw Error('缺少内存刷新接口，禁止接收。');
@@ -150,11 +154,17 @@
         const { authority } = await review(preserved.backups, preserved.evidence);
         const cloud = await remote();
         if (scope(cloud.snapshot.backup) !== scope(authority.backup) || cloud.head.revision !== operation.expected.revision + 1 || cloud.head.generation !== operation.expected.generation) throw Error('云端结果不能确认，继续暂停，不回写旧版本。');
+        if (scope(await global.PocketLearningBackup.create()) !== scope(authority.backup)) throw Error('本机学习数据已变化，保留本机并停止核验。');
         operation.phase = 'uploaded'; operation.uploadedHead = cloud.head; persist(operation);
         return { head: cloud.head, authorityHash: operation.authorityHash };
       });
     }
     return Object.freeze({ prepareUpload, upload, verifyUpload, receive, status: readJournal });
   }
-  global.PocketSyncBootstrap = Object.freeze({ PRODUCTION_ENABLED, JOURNAL, inspectIPad, recoveryReady, create });
+  function permits(action, role) {
+    if (global.PocketEnvironment.mode !== 'cloud-sync') return false;
+    if (UPLOAD_ENABLED && role === 'ipad' && ['upload', 'recheck'].includes(action)) return true;
+    return PRODUCTION_ENABLED && global.PocketDeviceSync?.PRODUCTION_ENABLED === true && ['ipad', 'phone'].includes(role) && ['upload', 'receive', 'enable', 'recheck'].includes(action);
+  }
+  global.PocketSyncBootstrap = Object.freeze({ PRODUCTION_ENABLED, UPLOAD_ENABLED, permits, JOURNAL, inspectIPad, recoveryReady, create });
 })(globalThis);

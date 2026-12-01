@@ -260,7 +260,7 @@ globalThis.PocketDeviceCloud = Object.freeze({
   identity: () => { const user = engine?.view().user; return user ? { uid: user.uid } : null; },
   inspect: async () => { await connect(); return deviceSync.inspect(); },
   async bootstrap(action, payload) {
-    if (!globalThis.PocketSyncBootstrap.PRODUCTION_ENABLED || !globalThis.PocketDeviceSync.PRODUCTION_ENABLED || globalThis.PocketEnvironment.mode !== 'cloud-sync') throw Error('正式初始化与自动同步尚未开放，未连接或修改云端。');
+    if (!globalThis.PocketSyncBootstrap.permits(action, payload?.role)) throw Error('本阶段仅开放 iPad 手动受控上传及只读核验；接收与自动同步保持关闭。');
     if (bootstrapBusy || !['upload', 'receive', 'enable', 'recheck'].includes(action) || !['ipad', 'phone'].includes(payload?.role)) throw Error('初始化操作无效或正在执行。');
     bootstrapBusy = true;
     try {
@@ -271,7 +271,8 @@ globalThis.PocketDeviceCloud = Object.freeze({
       const check = () => { if (token !== authEpoch || engine?.view().user?.uid !== uid || globalThis.PocketEnvironment.mode !== 'cloud-sync') throw Error('账号或模式已改变，请停止并重新核查。'); };
       if (!bootstrapController || bootstrapUid !== uid) {
         bootstrapUid = uid;
-        bootstrapController = globalThis.PocketSyncBootstrap.create({ uid, transport: engine, activationAllowed: globalThis.PocketSyncBootstrap.PRODUCTION_ENABLED,
+        bootstrapController = globalThis.PocketSyncBootstrap.create({ uid, transport: engine, activationAllowed: globalThis.PocketSyncBootstrap.UPLOAD_ENABLED || globalThis.PocketSyncBootstrap.PRODUCTION_ENABLED,
+          uploadOnly: !globalThis.PocketSyncBootstrap.PRODUCTION_ENABLED,
           hasInput: () => globalThis.PocketDeviceSyncUI?.hasInput() !== false,
           applyMemory: value => { check(); globalThis.PocketSyncMemory.apply(value); } });
       }

@@ -5,13 +5,13 @@
   let busy = false, reviewed = null, receipt = null, epoch = 0;
   const role = () => get('sync-wizard-role').value;
   const account = () => global.PocketDeviceCloud?.identity?.()?.uid || null;
-  const permitted = () => global.PocketSyncBootstrap.PRODUCTION_ENABLED === true && global.PocketDeviceSync.PRODUCTION_ENABLED === true && global.PocketEnvironment.mode === 'cloud-sync';
+  const permitted = (action = role() === 'ipad' ? 'upload' : 'receive') => global.PocketSyncBootstrap.permits(action, role());
   function refresh() {
     const allowed = permitted();
     get('sync-wizard-account').textContent = '当前 Firebase UID：' + (account() || '未登录') + '；正式操作前须核对两台设备为同一 UID。';
     get('sync-wizard-transfer').textContent = (role() === 'ipad' ? 'iPad 上传确认版本' : '手机接收并校验') + (allowed ? '' : '（尚未开放）');
-    get('sync-wizard-enable').textContent = '核对完成，开启本机双向同步' + (allowed ? '' : '（尚未开放）');
-    for (const id of ['sync-wizard-transfer', 'sync-wizard-enable', 'sync-wizard-recheck']) get(id).disabled = busy || !allowed || !reviewed || !account();
+    get('sync-wizard-enable').textContent = '核对完成，开启本机双向同步' + (permitted('enable') ? '' : '（尚未开放）');
+    for (const [id, action] of [['sync-wizard-transfer', role() === 'ipad' ? 'upload' : 'receive'], ['sync-wizard-enable', 'enable'], ['sync-wizard-recheck', 'recheck']]) get(id).disabled = busy || !permitted(action) || !reviewed || !account();
     get('sync-wizard-review').disabled = busy;
   }
   function invalidate() {
@@ -50,14 +50,14 @@
     result.textContent = `离线条件检查通过：资料 ${preview.summary.materials} · Group ${preview.summary.groups} · Run ${preview.summary.runs}。尚未核对实时云端或登录 UID；未上传、未接收、未启用同步。`;
   }));
   async function transfer(mode, token) {
-    if (!permitted()) throw Error('正式初始化和自动同步尚未开放，本地模式也不能连接正式数据。');
+    if (!permitted(mode)) throw Error('此操作保持关闭；本地模式不能连接正式数据。');
     if (!reviewed) throw Error('请先完成离线条件检查。');
     const current = await review();
     if (token !== epoch) return;
     const response = await global.PocketDeviceCloud.bootstrap(mode, { ...current, role: role(), expectedUid: account() });
     if (token !== epoch) return;
     if (response?.backup) receipt = response.backup;
-    result.textContent = mode === 'recheck' ? '只读核查确认上传结果，未再次上传。' : role() === 'ipad' ? '上传已读回验证。请在手机接收并核对；本机尚未开启同步。' : '手机接收及一致性校验通过。请导出手机接收后的 JSON，供 iPad 最后核对；尚未开启同步。';
+    result.textContent = mode === 'recheck' ? '只读核查确认上传结果，未再次上传。手机接收与自动同步保持关闭。' : role() === 'ipad' ? 'revision 4 上传已完整读回验证。请停止操作，等待下一阶段授权；手机接收与自动同步保持关闭。' : '手机接收及一致性校验通过。请导出手机接收后的 JSON，供 iPad 最后核对；尚未开启同步。';
   }
   get('sync-wizard-transfer').addEventListener('click', () => action(async token => {
     if (!permitted()) throw Error('正式初始化保持关闭。');
@@ -66,7 +66,7 @@
   }));
   get('sync-wizard-recheck').addEventListener('click', () => action(token => transfer('recheck', token)));
   get('sync-wizard-enable').addEventListener('click', () => action(async token => {
-    if (!permitted() || !reviewed) throw Error('正式同步仍关闭或未完成检查。');
+    if (!permitted('enable') || !reviewed) throw Error('正式同步仍关闭或未完成检查。');
     const current = await review();
     const file = get('sync-wizard-receipt').files?.[0];
     const phoneReceivedBackup = role() === 'phone' && receipt ? receipt : file ? JSON.parse(await file.text()) : null;

@@ -324,7 +324,7 @@
           </details>
           <details id="sync-initialization-wizard">
             <summary>首次同步初始化向导</summary>
-            <p class="data-management-help">一次性准备，不改变日常学习操作。正式初始化和自动同步当前均未开放。</p>
+            <p class="data-management-help">本阶段仅开放 iPad 手动受控上传及上传后只读核验。手机接收、自动上传、自动接收和双向同步均未开放。</p>
             <p id="sync-wizard-account" class="data-management-help">当前 Firebase UID：未登录；正式操作前须核对两台设备为同一 UID。</p>
             <label for="sync-wizard-role">本次操作设备</label>
             <select id="sync-wizard-role"><option value="ipad">iPad：上传确认的权威版本</option><option value="phone">手机：接收并核对完整数据</option></select>
@@ -332,13 +332,13 @@
             <label class="sync-wizard-check"><input id="sync-wizard-copies" type="checkbox">我已保留 iPad 与旧云端的独立备份</label>
             <label class="sync-wizard-check"><input id="sync-wizard-reviewed" type="checkbox">确认 iPad 为唯一权威，已通过恢复验证；不迁移手机原数据，保留自动安全副本</label>
             <button id="sync-wizard-review" class="secondary" type="button">检查初始化条件（仅离线）</button>
-            <p class="data-management-help">② iPad 上传确认版本，或手机接收并校验；不会自动开启双向同步。</p>
+            <p class="data-management-help">② 仅在 iPad 手动确认上传：自动核对已验收备份、本机学习数据及云端 revision 3，成功后提交并完整读回核验 revision 4。</p>
             <button id="sync-wizard-transfer" class="secondary" type="button" disabled>iPad 上传确认版本（尚未开放）</button>
             <button id="sync-wizard-recheck" class="secondary" type="button" disabled>上传结果不确定时只读核查</button>
             <p class="data-management-help">③ 手机接收完成后导出 JSON；iPad 选择该接收副本，核对通过后两台设备分别确认开启同步。</p>
             <label for="sync-wizard-receipt">手机接收后的完整 JSON（iPad 最后确认时使用）</label><input id="sync-wizard-receipt" type="file" accept=".json,application/json">
             <button id="sync-wizard-enable" class="secondary" type="button" disabled>核对完成，开启本机双向同步（尚未开放）</button>
-            <pre id="sync-wizard-result" class="data-management-help" role="status">正式初始化和自动同步保持关闭。电脑保持独立本地模式。</pre>
+            <pre id="sync-wizard-result" class="data-management-help" role="status">等待 iPad 手动检查及确认。手机接收和自动同步保持关闭。电脑保持独立本地模式。</pre>
           </details>
           <details id="sync-preflight-files">
             <summary>iPad 数据保护｜三来源离线比对</summary>
