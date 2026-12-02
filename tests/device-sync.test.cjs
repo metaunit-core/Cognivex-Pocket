@@ -151,6 +151,10 @@ function device(existing) {
   deviceB.context.PocketCloudSignal.saved('pocket-training-sop-model-v1');
   await deviceB.sync.retry(); await deviceA.sync.retry();
   assert.match(deviceA.store.get('pocket-training-sop-model-v1'), /tablet model/);
+  deviceB.store.set('pocket-listening-start-v1', JSON.stringify({ subject: 'isolated learning', continued: true }));
+  deviceB.context.PocketCloudSignal.saved('pocket-listening-start-v1');
+  await deviceB.sync.retry(); await deviceA.sync.retry();
+  assert.equal(deviceA.store.get('pocket-listening-start-v1'), deviceB.store.get('pocket-listening-start-v1'));
   deviceB.edit(state => {state.materials[0].title='rollback check';});
   await deviceB.sync.retry();
   const beforeRollback = deviceA.store.get(key);

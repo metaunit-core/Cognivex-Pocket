@@ -43,7 +43,8 @@ async function fixture() {
   for (const key of ['cognivex-pocket-state', 'pocket-listening-start-v1', 'pocket-training-sop-model-v1']) assert.equal(remote.snapshot.backup.entries.find(entry => entry.key === key).content, success.store.get(key) ?? null);
   assert.notEqual(remote.snapshot.backup.entries.find(entry => entry.key === 'pocket-last-view-v1').content, success.store.get('pocket-last-view-v1'));
   assert.equal(success.context.PocketCloudBackup.resetHandoffComplete(), true);
-  assert.equal(success.transport.view().bound, true); assert.equal(success.context.PocketDeviceSync.PRODUCTION_ENABLED, false);
+  assert.equal(success.transport.view().bound, true); assert.equal(success.context.PocketDeviceSync.PRODUCTION_ENABLED, true);
+  assert.equal(success.store.has('pocket-device-sync-v1'), false);
   assert.equal((await success.controller.verifyUpload()).handoffPending, false);
   await assert.rejects(success.controller.prepareUpload(success.backups, success.evidence), /第二次初始化/);
   await assert.rejects(success.controller.upload(), /请先重新检查/); assert.equal(success.cloud.stats.commits, 2);

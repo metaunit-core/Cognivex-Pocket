@@ -8,6 +8,7 @@ const key = 'cognivex-pocket-state';
 const evidence = { confirmed:true, authority:'ipad', differencesReviewed:true, restoreTestConfirmed:true, offDeviceCopiesConfirmed:true };
 async function setup() {
   const cloud = fenced(); cloud.rotate('bootstrap-test-generation-01');
+  cloud.cycles.get('A').protocolVersion = 3;
   cloud.adapter.watchHead = () => () => {};
   const original = local(cloud); await bind(original);
   const oldCloud = (await original.engine.inspectSync()).snapshot.backup;
@@ -34,11 +35,11 @@ async function setup() {
   const uploadOnly = ipad.context.PocketSyncBootstrap.create({ ...ipad.options, uploadOnly: true });
   await assert.rejects(uploadOnly.receive(backups, approval, {}), /手机接收保持关闭/);
   assert.equal(ipad.context.PocketSyncBootstrap.permits('receive', 'phone'), true);
-  assert.equal(ipad.context.PocketSyncBootstrap.permits('enable', 'ipad'), false);
+  assert.equal(ipad.context.PocketSyncBootstrap.permits('enable', 'ipad'), true);
   const before = cloud.stats.commits;
   const candidate = await ipad.context.PocketSyncBootstrap.inspectIPad(JSON.stringify(backups.ipad));
   assert.equal(candidate.summary.materials,2); assert.equal(cloud.stats.commits,before);
-  assert.equal(ipad.context.PocketSyncBootstrap.PRODUCTION_ENABLED,false);
+  assert.equal(ipad.context.PocketSyncBootstrap.PRODUCTION_ENABLED,true);
   const locked = ipad.context.PocketSyncBootstrap.create({...ipad.options,activationAllowed:false});
   await assert.rejects(locked.prepareUpload(backups,approval),/正式初始化保持关闭/);
   await assert.rejects(ipad.controller.prepareUpload(backups,{...approval,reviewedSourceChecksums:{}}),/逐来源确认/);
@@ -71,6 +72,9 @@ async function setup() {
   await assert.rejects(phone.controller.receive(backups,approval,uploaded.head),/重复接收/);
   const sync = phone.context.PocketDeviceSync.create({transport:phone.transport,adapter:cloud.adapter,vault:phone.vault,activationAllowed:true,exclusive:work=>work(),hasInput:()=>false,applyMemory:()=>{}});
   await sync.setUser({uid:'A'});
+  cloud.cycles.get('A').protocolVersion = 2;
+  await assert.rejects(sync.inspect(), /版本保护协议/);
+  cloud.cycles.get('A').protocolVersion = 3;
   await sync.initialize(await sync.inspect(),{...approval,backups,phoneReceptionConfirmed:true,phoneReceivedBackup:received.backup});
   assert.equal(sync.view().initialized,true); await sync.dispose();
   const rollback = await sample.device(); rollback.failMemory();

@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const playwright = require(path.join(path.dirname(process.execPath), 'node_modules/playwright'));
 const root = path.resolve(__dirname, '..');
-const output = path.join(root, 'artifacts/device-sync-capacity');
+const output = path.join(root, 'artifacts/firebase-emulator-tools/auto-sync-release-browser');
 const origin = 'https://metaunit-core.github.io';
 (async () => {
   fs.mkdirSync(output, {recursive:true});
@@ -43,7 +43,7 @@ const origin = 'https://metaunit-core.github.io';
       });
       assert.equal(diagnosticReadOnly,true);
       assert.equal(await page.evaluate(() => PocketSyncBootstrap.UPLOAD_ENABLED),true);
-      assert.equal(await page.evaluate(() => PocketSyncBootstrap.PRODUCTION_ENABLED || PocketDeviceSync.PRODUCTION_ENABLED),false);
+      assert.equal(await page.evaluate(() => PocketSyncBootstrap.PRODUCTION_ENABLED && PocketDeviceSync.PRODUCTION_ENABLED),true);
       assert.deepEqual(await page.evaluate(() => window.__syncDatabaseOpens),[]);
       assert.match(await page.locator('#device-sync-status').textContent(), /本地数据模式/);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
@@ -75,7 +75,7 @@ const origin = 'https://metaunit-core.github.io';
         await page.locator('#sync-ipad-candidate-file').setInputFiles({name:'isolated-ipad.json',mimeType:'application/json',buffer:Buffer.from(backups.ipad)});
         await page.locator('#sync-ipad-candidate-check').click();
         await page.waitForFunction(() => document.getElementById('sync-ipad-candidate-result').textContent.includes('iPad 候选校验通过'));
-        assert.equal(await page.evaluate(() => PocketSyncBootstrap.PRODUCTION_ENABLED),false);
+        assert.equal(await page.evaluate(() => PocketSyncBootstrap.PRODUCTION_ENABLED),true);
         assert.equal(await page.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([key])=>!['pocket-last-view-v1','pocket-view-history-v1'].includes(key)).sort())),before);
         await page.locator('#sync-preflight-files > summary').click();
         for (const role of ['ipad','phone','cloud']) await page.locator('#sync-backup-'+role).setInputFiles({name:role+'.json',mimeType:'application/json',buffer:Buffer.from(backups[role])});
