@@ -119,7 +119,9 @@
     async function rescue(remote, original, meta) {
       const local = await global.PocketLearningBackup.create();
       if (!vault) throw Error('同步安全副本库未就绪，未覆盖学习数据。');
-      return vault.save({ version: 1, local, remote: remote.snapshot.backup, original, meta });
+      const continuation = global.PocketLearningContinuation;
+      return vault.save({ version: 1, local, remote: remote.snapshot.backup, original, meta,
+        continuation: continuation ? [continuation.KEY, continuation.CONTROL].map(key => ({ key, content: STORE.getItem(key) })) : null });
     }
     async function conflict(remote, reason, token, uid) {
       const meta = readMeta();
@@ -288,8 +290,10 @@
       publish('云端数据已同步。'); request(0);
       return { initialized: true, role: current.role, revision: current.remote.head.revision, counts: current.counts.local, relearningRepaired: !!current.relearningRepair };
     }
-    async function receive(remote, meta, token, uid) {
+    async function receive(remote, meta, token, uid, position) {
       const original = entries(), previous = STORE.getItem(META);
+      const continuation = global.PocketLearningContinuation;
+      const originalView = continuation ? JSON.parse(JSON.stringify(global.PocketNavigation.current())) : null;
       const rescueKey = await rescue(remote, original, previous); guard(token, uid);
       const currentHead = await adapter.head(uid); guard(token, uid);
       if (currentHead?.snapshotId !== remote.head.snapshotId || currentHead?.revision !== remote.head.revision || currentHead?.generation !== remote.head.generation) throw Error('下载期间远端版本变化，稍后重新检查。');
@@ -297,7 +301,7 @@
       if (!isolate || !applyMemory) throw Error('缺少安全隔离或内存更新接口，未应用远端数据。');
       await isolate(() => {
         guard(token, uid);
-        if (hasInput() || text(entries()) !== meta.base || STORE.getItem(META) !== previous) throw Error('本机存在输入或新修改，稍后重试。');
+        if (hasInput() || global.PocketLearningContinuation?.canReceive() === false || text(entries()) !== meta.base || STORE.getItem(META) !== previous) throw Error('本机存在输入、新修改或正在学习，稍后重试。');
         const journal = JSON.stringify({ version: 2, rescue: rescueKey, uid });
         STORE.setItem(JOURNAL, journal);
         if (STORE.getItem(JOURNAL) !== journal) throw Error('同步恢复日志写入失败。');
@@ -306,11 +310,13 @@
           write(incoming);
           if (text(entries()) !== text(incoming)) throw Error('应用远端后的本机读回校验失败。');
           if (global.CustomEvent) global.dispatchEvent?.(new global.CustomEvent('pocket-sync-applied'));
-          applyMemory(JSON.parse(incoming.find(entry => entry.key === KEYS[0]).content));
+          applyMemory(JSON.parse(incoming.find(entry => entry.key === KEYS[0]).content), {deferNavigation:!!continuation});
+          if (continuation) continuation.renderIncoming(position, remote, uid);
+          if (text(entries()) !== text(incoming)) throw Error('接收后的页面恢复改变了学习数据，已停止并回退。');
           remember(remote, text(incoming), meta.approval, rescueKey);
           STORE.removeItem(JOURNAL);
         } catch (error) {
-          try { write(original); if (previous === null) STORE.removeItem(META); else STORE.setItem(META, previous); if (global.CustomEvent) global.dispatchEvent?.(new global.CustomEvent('pocket-sync-applied')); applyMemory(JSON.parse(original[0].content)); STORE.removeItem(JOURNAL); }
+          try { write(original); if (previous === null) STORE.removeItem(META); else STORE.setItem(META, previous); if (global.CustomEvent) global.dispatchEvent?.(new global.CustomEvent('pocket-sync-applied')); applyMemory(JSON.parse(original[0].content), {deferNavigation:!!continuation}); if (continuation) continuation.renderLocal(originalView); STORE.removeItem(JOURNAL); }
           catch (rollback) { recoveryError = '同步回滚未完成，请保留日志并重新打开：' + rollback.message; }
           throw error;
         }
@@ -331,22 +337,33 @@
         if (remote.head.generation !== meta.generation || remote.head.revision < meta.revision) { await conflict(remote, '云端备份周期变化，禁止自动重新绑定。', token, uid); return; }
         const localText = text(entries()), remoteText = text(project(remote.snapshot.backup));
         if (remote.head.revision === meta.revision && remote.head.snapshotId !== meta.snapshotId) { await conflict(remote, '相同版本出现不同快照，停止同步。', token, uid); return; }
-        if (localText === remoteText) { remember(remote, localText); publish('云端数据已同步。'); return; }
+        const continuation = global.PocketLearningContinuation;
+        const position = continuation ? await continuation.plan(localText, remote, meta) : null; guard(token, uid);
+        if (text(entries()) !== localText) { request(0); return; }
+        if (position?.conflict) { await conflict(remote, '两台设备均有尚未同步的学习位置，双方完整状态及位置副本已保全。', token, uid); return; }
+        if (localText === remoteText && !position?.dirty) {
+          remember(remote, localText);
+          continuation?.accept(position, remote, uid);
+          publish('云端数据已同步。'); return;
+        }
         const remoteChanged = remote.head.snapshotId !== meta.snapshotId || remote.head.revision !== meta.revision;
         if (remoteChanged && localText !== meta.base) { await conflict(remote, '两台设备均有修改，双方完整副本已保存。', token, uid); return; }
         if (remoteChanged) {
-          if (hasInput()) { publish('正在同步学习数据……', '本机存在输入，已暂缓应用远端版本。'); request(2000); return; }
-          await receive(remote, meta, token, uid); guard(token, uid);
+          if (hasInput() || continuation?.canReceive() === false) { publish('正在同步学习数据……', '本机存在输入或正在学习，已暂缓应用远端版本。'); request(2000); return; }
+          await receive(remote, meta, token, uid, position); guard(token, uid);
           publish('云端数据已同步。'); return;
         }
         const raw = entries();
-        const backupEntries = global.PocketLearningBackup.KEYS.map(({ key }) => ({ key, content: KEYS.includes(key) ? raw.find(entry => entry.key === key).content : remote.snapshot.backup.entries.find(entry => entry.key === key)?.content ?? null }));
+        const backupEntries = global.PocketLearningBackup.KEYS.map(({ key }) => ({ key, content: KEYS.includes(key) ? raw.find(entry => entry.key === key).content :
+          key === continuation?.SLOT && position?.outgoing ? position.outgoing : remote.snapshot.backup.entries.find(entry => entry.key === key)?.content ?? null }));
         const backup = await global.PocketLearningBackup.createFromEntries(backupEntries); guard(token, uid);
         if (text(entries()) !== localText) { request(0); return; }
         const evidence = JSON.parse(STORE.getItem('pocket-sync-deletion-v1') || 'null');
         const authorized = evidence?.before === meta.base && evidence?.after === localText;
         const committed = await transport.commitSync(backup, remote.head, authorized); guard(token, uid);
-        remember({ head: { ...remote.head, revision: committed.manifest.revision, snapshotId: committed.id } }, localText);
+        const committedHead = { ...remote.head, revision: committed.manifest.revision, snapshotId: committed.id };
+        remember({ head: committedHead }, localText);
+        if (position) continuation.acknowledge(position, remote.head, committedHead, uid);
         if (text(entries()) !== localText) { request(0); return; }
         publish('云端数据已同步。');
       } catch (error) {
@@ -365,6 +382,7 @@
     function request(delay = 1000) {
       clearTimer(timer);
       if (!user || disposed || !enabled) return;
+      if (delay === 1000 && global.PocketLearningContinuation?.hasPending(user.uid)) publish(online() ? '正在同步学习数据……' : '离线学习，联网后自动同步。');
       timer = setTimer(() => { timer = null; return run(); }, delay);
     }
     async function setUser(next) {

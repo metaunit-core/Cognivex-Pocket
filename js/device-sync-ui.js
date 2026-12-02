@@ -3,6 +3,8 @@
   const get = id => document.getElementById(id);
   const env = global.PocketEnvironment;
   const pending = new Set();
+  const baselines = new WeakMap();
+  const inputValue = node => JSON.stringify([node.value, node.checked]);
   const editable = node => node && (['INPUT', 'TEXTAREA', 'SELECT'].includes(node.tagName) || node.isContentEditable);
   const snapshot = () => global.PocketDeviceSync.KEYS.map(key => env.requireStorage().getItem(key)).join('\u0000');
   const homeStatus = document.createElement('p');
@@ -21,18 +23,22 @@
   }
   function trackInput(event) {
     if (!editable(event.target) || event.target.closest?.('#device-sync-settings, #firebase-account')) return;
+    if (event.target.type === 'checkbox' && event.target.closest?.('#materials-dialog')) return;
     const before = snapshot();
-    global.queueMicrotask(() => {
-      if (before === snapshot()) pending.add(event.target); else pending.delete(event.target);
-    });
+    global.setTimeout(() => {
+      if (before !== snapshot()) { baselines.set(event.target, inputValue(event.target)); pending.delete(event.target); }
+      else if (baselines.get(event.target) === inputValue(event.target)) pending.delete(event.target);
+      else pending.add(event.target);
+    }, 0);
   }
+  document.addEventListener('focusin', event => { if (editable(event.target) && !pending.has(event.target)) baselines.set(event.target, inputValue(event.target)); }, true);
   document.addEventListener('input', trackInput, true);
   document.addEventListener('change', trackInput, true);
   document.addEventListener('submit', event => {
     const before = snapshot();
-    global.queueMicrotask(() => {
+    global.setTimeout(() => {
       if (before !== snapshot()) for (const node of pending) if (event.target.contains(node)) pending.delete(node);
-    });
+    }, 0);
   }, true);
   get('device-mode-save').addEventListener('click', async () => {
     const mode = get('device-running-mode').value;
@@ -138,9 +144,10 @@
       if (token === preflightEpoch) get('sync-preflight-result').textContent = '检查停止：' + error.message + ' 原始文件及本机数据均未修改，正式同步保持关闭。';
     } finally { get('sync-preflight-check').disabled = false; }
   });
-  global.PocketDeviceSyncUI = Object.freeze({ render, hasInput() {
+  function hasUnsubmitted() {
     for (const node of pending) if (!node.isConnected) pending.delete(node);
-    return pending.size > 0 || editable(document.activeElement);
-  } });
+    return pending.size > 0;
+  }
+  global.PocketDeviceSyncUI = Object.freeze({ render, hasUnsubmitted, hasInput() { return hasUnsubmitted() || editable(document.activeElement); } });
   render({ status: env.mode === 'cloud-sync' ? '云端同步尚未初始化' : '本地数据模式，不参与同步。' });
 })(globalThis);

@@ -39,9 +39,22 @@
   function operationalSession() {
     return operationalSessions[model] ||= window.PocketOutputOperational.createSession();
   }
+  function validateOperational(name, value) {
+    if (!window.PocketOutputOperationalData?.[name] || !value || !['detailed','brief','independent'].includes(value.mode) || !Array.isArray(value.steps) || value.steps.length > 300) return null;
+    const ids = new Set();
+    const collect = node => { if (!node || typeof node !== 'object') return; if (typeof node.id === 'string') ids.add(node.id); Object.values(node).forEach(collect); };
+    collect(window.PocketOutputOperationalData[name]);
+    if (new Set(value.steps.map(entry => entry?.[0])).size !== value.steps.length || value.steps.some(entry => !Array.isArray(entry) || entry.length !== 2 || !ids.has(entry[0]) || !['idle','doing','done','stuck'].includes(entry[1]?.state) || !['idle','doing','done','stuck'].includes(entry[1]?.resting))) return null;
+    return { mode: value.mode, steps: value.steps.map(([id, item]) => [id, {state:item.state,resting:item.resting}]).sort((left,right) => left[0] < right[0] ? -1 : left[0] > right[0] ? 1 : 0) };
+  }
+  function exportOperational(name) {
+    const session = operationalSessions[name];
+    return session ? validateOperational(name, {mode:session.mode,steps:[...session.steps]}) : null;
+  }
   function rememberView() {
     // Keep legacy stage offsets (heading + subtitle) independent of the new entry card.
     window.PocketNavigation?.remember({page:'output-sop',model,level,stage:stageIndex,method:methodIndex,scrollY:window.scrollY || 0,
+      ...(['operational','situations'].includes(level) ? {operational:exportOperational(model)} : {}),
       expanded:Array.from(list.children).filter(node => node.tagName === 'DETAILS').map((node,index) => node.open ? index + 2 : null).filter(index => index !== null)});
   }
   const el = (tag, text, className) => {
@@ -268,9 +281,14 @@
     });
     return container;
   }
-  window.PocketOutputSOP = {createEntries};
+  window.PocketOutputSOP = {createEntries,validateOperational,exportOperational};
   window.PocketNavigation?.register('output-sop',saved => {
     if (!entries[saved.model] || (!data[saved.model] && saved.model !== 'teaching')) return false;
+    if (saved.operational) {
+      const restored = validateOperational(saved.model, saved.operational);
+      if (!restored) return false;
+      operationalSessions[saved.model] = {mode:restored.mode,steps:new Map(restored.steps)};
+    }
     open(saved.model,entries[saved.model]);
     if (saved.model === 'teaching') return;
     const cards = Array.from(list.children).filter(node => node.tagName === 'DETAILS');
@@ -280,6 +298,12 @@
     else if (saved.level === 'operational' && window.PocketOutputOperational) openOperational();
     else if (saved.level === 'situations' && window.PocketOutputOperational) openSituations();
     else if (saved.level === 'list') returnToList();
+    if (saved.operational && ['operational','situations'].includes(level)) {
+      const container = level === 'operational' ? operational : situations;
+      const active = container.querySelector('.operational-status-button[data-state="doing"]')?.closest('.operational-step-shell')?.querySelector('details');
+      for (let node = active; node && node !== container; node = node.parentElement) if (node.tagName === 'DETAILS') node.open = true;
+      active?.scrollIntoView({block:'start'});
+    }
     rememberView();
   });
 })();

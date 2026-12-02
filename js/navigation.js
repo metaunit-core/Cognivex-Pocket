@@ -22,13 +22,13 @@
     const back = document.getElementById('pocket-back-button'); if (back) back.disabled = !history.length;
   }
   function remember(view) {
-    const base = ['home','learning','listening','learned-content','new-material-locked','daily-review','relearning'].includes(view.page);
+    const base = ['home','learning','listening','learned-content','new-material-locked','daily-review','relearning','focus-review'].includes(view.page);
     const next = {...view,context,...(!base ? {underlying:pocket} : {})};
     if (!booting && !restoring && !goingBack && signature(last) !== signature(next)) {
       history.push(last); history = history.slice(-40); saveHistory();
     }
     last = next;
-    if (['home','learning','listening','learned-content','new-material-locked','daily-review','relearning'].includes(next.page)) pocket = next;
+    if (['home','learning','listening','learned-content','new-material-locked','daily-review','relearning','focus-review'].includes(next.page)) pocket = next;
     if (!restoring && !booting) {
       try { globalThis.PocketCloudSignal?.ensureReady(); pocketLocalStore.setItem(KEY,JSON.stringify(next)); globalThis.PocketCloudSignal?.saved(KEY); } catch (_) {}
     }
@@ -45,7 +45,7 @@
     try {
       const handler = handlers[initial.page];
       if (handler && (initial.page === 'home' || sameContext)) {
-        if (initial.underlying && ['home','learning','listening','learned-content','new-material-locked','daily-review','relearning'].includes(initial.underlying.page)) {
+        if (initial.underlying && ['home','learning','listening','learned-content','new-material-locked','daily-review','relearning','focus-review'].includes(initial.underlying.page)) {
           handlers[initial.underlying.page]?.(initial.underlying);
         }
         if (handler(initial) === false) handlers.learning?.({page:'learning'});
@@ -65,6 +65,17 @@
       booting = false; restoring = false; goingBack = false;
     },
     remember, restore, hideTools, checkpoint, back: goBack,
+    resumeLearning(view) {
+      restoring = true;
+      try {
+        hideTools();
+        if (view.underlying) handlers[view.underlying.page]?.(view.underlying);
+        if (!handlers[view.page] || handlers[view.page](view) === false) handlers.home?.({page:'home'});
+      } catch (_) {
+        hideTools(); handlers.home?.({page:'home'});
+      } finally { restoring = false; }
+      try { pocketLocalStore.setItem(KEY, JSON.stringify(last)); } catch (_) {}
+    },
     refresh(beforeRender) {
       const current = last;
       restoring = true;
@@ -101,7 +112,7 @@
     goingBack = true;
     try {
       hideTools();
-      if (previous.underlying && ['home','learning','listening','learned-content','new-material-locked','daily-review','relearning'].includes(previous.underlying.page)) handlers[previous.underlying.page]?.(previous.underlying);
+      if (previous.underlying && ['home','learning','listening','learned-content','new-material-locked','daily-review','relearning','focus-review'].includes(previous.underlying.page)) handlers[previous.underlying.page]?.(previous.underlying);
       handlers[previous.page]?.(previous);
       if (fromFocusReview) (previous.openDetails || []).forEach(id => { const node = document.getElementById(id); if (node?.tagName === 'DETAILS') node.open = true; });
       window.scrollTo?.(0,previous.scrollY || 0);

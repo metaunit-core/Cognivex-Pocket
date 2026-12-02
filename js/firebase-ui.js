@@ -75,7 +75,7 @@ async function connect() {
     deviceSync = globalThis.PocketDeviceSync.create({ transport: engine, adapter: service.adapter,
       activationAllowed: globalThis.PocketDeviceSync.PRODUCTION_ENABLED,
       hasInput: () => globalThis.PocketDeviceSyncUI?.hasInput() !== false,
-      applyMemory: value => globalThis.PocketSyncMemory.apply(value),
+      applyMemory: (value, options) => globalThis.PocketSyncMemory.apply(value, options),
       onChange: view => globalThis.PocketDeviceSyncUI?.render(view) });
     stopAuth = service.observe(async user => {
       bootstrapController = null; bootstrapUid = null;
@@ -260,6 +260,7 @@ async function stopCloud() {
   }
 }
 globalThis.PocketDeviceCloud = Object.freeze({
+  requestSync(delay = 0) { deviceSync?.request(delay); },
   identity: () => { const user = engine?.view().user; return user ? { uid: user.uid } : null; },
   inspect: async () => { await connect(); return deviceSync.inspect(); },
   inspectInitializationCloud: async () => {

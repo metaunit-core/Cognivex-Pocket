@@ -1323,10 +1323,16 @@
   });
   // Daily review gates creation only; page restore/focus must preserve the current task.
   window.addEventListener?.('focus', refreshDailyReviewAttention);
-  window.PocketSyncMemory = Object.freeze({ apply(incoming) {
+  window.PocketSyncMemory = Object.freeze({ apply(incoming, options = {}) {
     const scroll = window.scrollY;
     state = JSON.parse(JSON.stringify(incoming));
     newMaterialForm = null; draftPage = null; outputViewKey = ''; dailyOutputRestore = '';
+    if (options.deferNavigation === true) {
+      const active = state.activeSessionType === 'material-review' ? state.materialReviewSession : state.currentSession;
+      window.PocketNavigation?.setContext({type:state.activeSessionType || 'learning',materialId:active?.materialId || null,
+        step:active?.currentStep || null,group:active?.currentGroupIndex ?? null,run:active?.currentRunIndex ?? null});
+      return;
+    }
     if (window.PocketNavigation?.refresh) window.PocketNavigation.refresh(render); else render();
     window.scrollTo?.(0, scroll);
   } });
