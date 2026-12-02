@@ -166,6 +166,20 @@
     let user = null, epoch = 0, busy = false, timer = null, comparison = null, restartPreview = null, freshStartBusy = false, latestProof = null;
     let state = { status: '未登录', connected: false, reason: '' }, sessionCommit = null;
     let newStartPreview = null, newStartBusy = false;
+    let verifiedSyncSnapshot = null;
+    async function mapChunks(items, action) {
+      const results = new Array(items.length);
+      let cursor = 0, failed = null;
+      await Promise.all(Array.from({length:Math.min(4, items.length)}, async () => {
+        while (!failed && cursor < items.length) {
+          const index = cursor++;
+          try { results[index] = await action(items[index], index); }
+          catch (error) { failed ||= error; }
+        }
+      }));
+      if (failed) throw failed;
+      return results;
+    }
     function publish(patch) { state = { ...state, ...patch }; options.onChange?.(view()); }
     function confirmLatest(uid, id, manifest, backup) {
       latestProof = { uid, id, revision: manifest.revision, generation: manifest.generation, hash: manifest.dataHash,
@@ -209,13 +223,13 @@
       const manifest = await adapter.manifest(uid, id);
       if (!manifest || manifest.uid !== uid || manifest.formatVersion !== 1 || manifest.status !== 'complete' ||
           !Number.isInteger(manifest.chunkCount) || manifest.chunkCount < 1 || manifest.chunkCount > 256) throw Error('快照描述无效或账号不匹配。');
-      let text = '';
-      for (let index = 0; index < manifest.chunkCount; index++) {
+      const contents = await mapChunks(Array.from({length:manifest.chunkCount}, (_, index) => index), async index => {
         const chunk = await adapter.chunk(uid, id, index);
         if (!chunk || chunk.uid !== uid || chunk.index !== index || (manifest.generation && chunk.generation !== manifest.generation) || typeof chunk.content !== 'string' ||
             await sha(chunk.content) !== chunk.hash) throw Error('快照分片缺失或损坏。');
-        text += chunk.content;
-      }
+        return chunk.content;
+      });
+      const text = contents.join('');
       if (await sha(text) !== manifest.payloadHash || new TextEncoder().encode(text).length !== manifest.bytes) throw Error('快照完整校验失败。');
       const report = await backupAPI.verify(text);
       if (!report.valid || report.backupVersion !== 2) throw Error('云端学习数据校验失败。');
@@ -254,7 +268,7 @@
       } catch (error) { if (token === epoch) publish({ status: '失败', reason: failureReason(error), connected: false }); throw error; }
     }
     async function setUser(next) {
-      epoch++; clearTimer(timer); timer = null; comparison = null; user = next; latestProof = null;
+      epoch++; clearTimer(timer); timer = null; comparison = null; user = next; latestProof = null; verifiedSyncSnapshot = null;
       publish({ status: next ? '正在检查账号' : '未登录', reason: '', connected: false });
       if (!next) return;
       if (options.passive) return;
@@ -295,15 +309,16 @@
       if (chunks.length > 256) throw Error('备份分片数量超出安全上限。');
       const id = uploadId || global.crypto.randomUUID();
       guard(); await adapter.stage?.(uid, id, generation);
-      for (let index = 0; index < chunks.length; index++) {
-        guard(); await adapter.writeChunk(uid, id, index, chunks[index]);
-      }
-      let readback = '';
-      for (let index = 0; index < chunks.length; index++) {
+      await mapChunks(chunks, async (chunk, index) => {
+        guard(); await adapter.writeChunk(uid, id, index, chunk); guard();
+      });
+      const contents = await mapChunks(chunks, async (_, index) => {
         guard(); const chunk = await adapter.chunk(uid, id, index);
-        if (!chunk || chunk.uid !== uid || chunk.index !== index || await sha(chunk.content) !== chunks[index].hash || chunk.hash !== chunks[index].hash) throw Error('上传分片读回校验失败。');
-        readback += chunk.content;
-      }
+        guard();
+        if (!chunk || chunk.uid !== uid || chunk.index !== index || (generation && chunk.generation !== generation) || await sha(chunk.content) !== chunks[index].hash || chunk.hash !== chunks[index].hash) throw Error('上传分片读回校验失败。');
+        return chunk.content;
+      });
+      const readback = contents.join('');
       if (readback !== text) throw Error('上传完整内容读回校验失败。');
       const manifest = { uid, ...(generation ? { generation } : {}), formatVersion: 1, status: 'complete', chunkCount: chunks.length, bytes,
         payloadHash: await sha(text), dataHash: captured.hash, exportedAt: captured.backup.exportedAt,
@@ -312,6 +327,8 @@
       beforeCommit(); guard();
       await adapter.commit(uid, id, expected, manifest, guard); guard();
       const confirmed = await readSnapshot(uid, id); guard();
+      verifiedSyncSnapshot = { uid, id, revision:confirmed.manifest.revision, generation:confirmed.manifest.generation,
+        dataHash:confirmed.manifest.dataHash, serialized:JSON.stringify(confirmed) };
       sessionCommit = { uid, snapshotId: id, revision: confirmed.manifest.revision,
         committedAt: recordedTime(null, confirmed.manifest) };
       return { id, manifest: confirmed.manifest };
@@ -781,10 +798,13 @@
     async function inspectSync() {
       if (!user || busy) throw Error('账号未就绪或备份正在执行。');
       const uid = user.uid, token = epoch;
-      const head = await adapter.head(uid); check(token, uid);
-      const snapshot = head ? await readSnapshot(uid, head.snapshotId) : null; check(token, uid);
-      const generation = await cycle(uid); check(token, uid);
+      const [head, generation] = await Promise.all([adapter.head(uid), cycle(uid)]); check(token, uid);
+      const cached = verifiedSyncSnapshot;
+      const reusable = head && cached && cached.uid === uid && cached.id === head.snapshotId &&
+        cached.revision === head.revision && cached.generation === head.generation && cached.dataHash === head.dataHash;
+      const snapshot = head ? reusable ? JSON.parse(cached.serialized) : await readSnapshot(uid, head.snapshotId) : null; check(token, uid);
       if (!head || !generation || head.uid !== uid || head.dataHash !== snapshot.manifest.dataHash || head.revision !== snapshot.manifest.revision || head.generation !== generation.generation || snapshot.manifest.generation !== generation.generation || generation.lastRevision !== head.revision) throw Error('需要先通过原有备份功能建立并验证云端基线。');
+      if (!reusable) verifiedSyncSnapshot = {uid,id:head.snapshotId,revision:head.revision,generation:head.generation,dataHash:head.dataHash,serialized:JSON.stringify(snapshot)};
       return { uid, head, snapshot, generation };
     }
     async function commitSync(backup, expected, authorizedLoss = false) {
@@ -853,7 +873,7 @@
     return Object.freeze({ view, setUser, compare, bindLocal, sync, history, prepareRestore, restore, readSnapshot, diagnose, inspectSync, commitSync, completeResetHandoff,
       clearAndRestart, cancelFreshStart, verifyManualCloudDeletion: prepareRestartAutoBackup, prepareRestartAutoBackup, restartAutoBackup, prepareNewBackup, startNewBackup,
       retry: () => sync(true), changed: () => { publish({}); schedule(); },
-      dispose() { epoch++; unsubscribe(); clearTimer(timer); engines.delete(barrier); }, summary, losses });
+      dispose() { epoch++; verifiedSyncSnapshot = null; unsubscribe(); clearTimer(timer); engines.delete(barrier); }, summary, losses });
   }
   async function pauseForLocalReset(options = {}) {
     if (options.deviceOnly && (backgroundMaintenance > 0 || [...engines].some(stop => stop.deviceClearBusy()) || newStartMarker() || offlinePause()?.status === 'restoring')) throw Error('仍有未完成的备份或恢复任务，未清除本地数据。请等待任务结束后重试。');

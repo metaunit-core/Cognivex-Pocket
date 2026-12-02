@@ -1,0 +1,61 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fixture = require('./helpers/pocket-cloud-fixture.cjs');
+const { fenced } = require('./helpers/pocket-generation-fixture.cjs');
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+(async () => {
+  const cloud = fenced(); cloud.rotate('isolated_performance_generation'); cloud.cycles.get('A').protocolVersion = 3;
+  const calls = {}, original = {...cloud.adapter};
+  let active = 0, maximum = 0, deny = false, corrupt = false;
+  for (const method of ['head','generation','manifest','chunk','writeChunk']) cloud.adapter[method] = async (...args) => {
+    calls[method] = (calls[method] || 0) + 1; active++; maximum = Math.max(maximum, active);
+    try {
+      await pause(3);
+      if (deny && method === 'writeChunk' && args[2] === 0) throw Error('isolated write denial');
+      const result = await original[method](...args);
+      return corrupt && method === 'chunk' ? {...result,content:'broken'} : result;
+    } finally {active--;}
+  };
+  const state = fixture.initial(); state.future.large = '测试🌏'.repeat(90000);
+  const device = fixture.local(cloud, state);
+  await device.engine.setUser({uid:'A'});
+  await device.engine.bindLocal(await device.engine.compare());
+  assert.ok(maximum > 1 && maximum <= 4, 'bounded parallel requests');
+  maximum = 0;
+  const first = await device.engine.inspectSync();
+  const before = {...calls};
+  first.snapshot.backup.entries[0].content = 'caller changed returned object';
+  const second = await device.engine.inspectSync();
+  assert.notEqual(second.snapshot.backup.entries[0].content, 'caller changed returned object');
+  assert.equal(calls.chunk, before.chunk); assert.equal(calls.manifest, before.manifest);
+  assert.equal(calls.head, before.head+1); assert.equal(calls.generation, before.generation+1);
+  assert.ok(maximum <= 2);
+  cloud.cycles.get('A').lastRevision++;
+  await assert.rejects(device.engine.inspectSync(), /云端基线/);
+  cloud.cycles.get('A').lastRevision--;
+  const next = await device.context.PocketLearningBackup.create();
+  deny = true;
+  await assert.rejects(device.engine.commitSync(next, second.head), /isolated write denial/);
+  assert.equal(active, 0, 'all in-flight workers settle before rejection or retry');
+  assert.equal(cloud.stats.commits, 1); deny=false;
+  corrupt = true;
+  await assert.rejects(device.engine.readSnapshot('A',second.head.snapshotId), /分片/);
+  assert.equal(active,0); corrupt=false;
+  await device.engine.setUser({uid:'A'});
+  const reset = calls.chunk;
+  await device.engine.inspectSync(); assert.ok(calls.chunk > reset,'account lifecycle clears verified memory cache');
+  const stale = {...second.head,revision:0};
+  await assert.rejects(device.engine.commitSync(next,stale), /版本已变化/);
+  assert.equal(cloud.stats.commits,1);
+  const timers = new Map(); let timerId=0;
+  const sync = device.context.PocketDeviceSync.create({activationAllowed:true,adapter:{watchHead:()=>()=>{}},transport:device.engine,
+    setTimeout(fn,delay){const id=++timerId;timers.set(id,{fn,delay});return id;},clearTimeout:id=>timers.delete(id)});
+  await sync.setUser({uid:'A'});
+  sync.request(1000);assert.equal(timers.size,1);assert.equal([...timers.values()][0].delay,0,'saved navigation cannot postpone an immediate server check');
+  const ready=[...timers.values()][0];timers.clear();await ready.fn();
+  sync.request(1000);sync.request(250);sync.request(1000);
+  assert.equal(timers.size,1);assert.equal([...timers.values()][0].delay,250,'one earliest bounded save window, not an endlessly reset debounce');
+  await sync.setUser(null);assert.equal(timers.size,0);await sync.dispose();
+  device.engine.dispose();
+  console.log('PASS verified immutable snapshot reuse with fresh head/generation, caller isolation, bounded parallelism, failed worker drain, corrupt chunk rejection, account invalidation and stale CAS protection');
+})().catch(error=>{console.error(error);process.exitCode=1;});

@@ -14,6 +14,7 @@
   function render(view) {
     homeStatus.textContent = env.mode === 'local-only' ? '本地数据模式，不参与同步。' : view.status;
     homeStatus.title = view.reason || '';
+    if(view.conflictReport)get('device-sync-report').textContent='同步冲突自动只读核对（不含学习正文）：\n'+JSON.stringify(view.conflictReport,null,2)+'\n双方完整数据及共同基线已保全。真实学习差异未自动合并。';
     get('device-running-mode').value = env.mode;
     get('device-running-mode').disabled = env.isTest;
     get('device-mode-save').disabled = env.isTest;

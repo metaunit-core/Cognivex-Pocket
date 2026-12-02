@@ -1,0 +1,82 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+if(!process.env.POCKET_ISOLATED_IPAD_BACKUP)throw Error('Use a private, read-only backup copy in an isolated browser');
+const fixture=fs.readFileSync(path.join(__dirname,'learning-continuation.browser.cjs'),'utf8').split('  try {\n    const tablet = await device(1024)')[0];
+if(!fixture.endsWith('  }\n'))throw Error('Native lifecycle fixture boundary changed');
+const scenario=`
+  try {
+    const tablet=await device(1024),phone=await device(390);
+    authority=JSON.parse(supplied);
+    assert.equal((await tablet.page.evaluate(async backup=>PocketLearningBackup.verify(JSON.stringify(backup)),authority)).valid,true);
+    const payload=JSON.stringify(authority),id='isolated-authority-snapshot';
+    const head={uid:'A',generation:cloud.cycles.get('A').generation,revision:4,snapshotId:id,dataHash:sha(JSON.stringify(authority.entries.map(entry=>[entry.key,entry.content])))};
+    cloud.heads.set('A',head);cloud.cycles.get('A').lastRevision=4;
+    cloud.manifests.set('A/'+id,{...head,formatVersion:1,status:'complete',chunkCount:1,bytes:Buffer.byteLength(payload),payloadHash:sha(payload),counts:{materials:50,groups:231,runs:759}});
+    cloud.chunks.set('A/'+id+'/0',{uid:'A',generation:head.generation,index:0,content:payload,hash:sha(payload)});
+    await install(tablet);await install(phone);
+    const baseline=await core(tablet.page);
+    sameCore(baseline,JSON.stringify(['cognivex-pocket-state','pocket-training-sop-model-v1','pocket-listening-start-v1'].map(key=>[key,authority.entries.find(entry=>entry.key===key)?.content??null])));
+    await tablet.page.reload({waitUntil:'networkidle'});await tablet.page.evaluate(()=>__auth({uid:'A'}));await caughtUp(tablet);
+    await tablet.page.evaluate(()=>{PocketLearning.showHome();PocketStorage.loadState();});await foreground(tablet);
+    sameCore(await core(tablet.page),baseline);assert.equal(cloud.stats.commits,0,'load/render/focus alone must not change learning data');
+    async function addMaterial(title) {
+      await phone.page.evaluate(()=>PocketQuickMaterial.open());
+      for(const [field,value] of Object.entries({subject:'隔离验收',title,questionRange:'1-6',groupSize:'2'}))await phone.page.locator('#quick-material-'+field).fill(value);
+      await phone.page.getByRole('button',{name:'保存学习资料',exact:true}).click();
+      await phone.page.locator('#quick-material > button').first().click();await phone.page.evaluate(()=>document.activeElement.blur());
+    }
+    offline.add(tablet.context);await tablet.page.evaluate(()=>dispatchEvent(new Event('offline')));
+    await tablet.page.evaluate(()=>{PocketNavigation.navigate({page:'training',view:'model'});return PocketLearningContinuation.capture();});
+    const pending=await tablet.page.evaluate(()=>localStorage.getItem(PocketLearningContinuation.KEY));assert.ok(pending);
+    sameCore(await core(tablet.page),baseline);
+    await addMaterial('手机新增资料-仅iPad导航');await saved(phone);
+    assert.equal(cloud.stats.commits,1,'phone creation must be committed before iPad reception');
+    const beforeReceive=cloud.stats.commits;
+    await tablet.page.evaluate(()=>{const meta=JSON.parse(localStorage.getItem(PocketDeviceSync.META));localStorage.setItem(PocketDeviceSync.META,JSON.stringify({...meta,conflict:true}));});
+    await tablet.page.locator('#training-model-title').click();
+    offline.delete(tablet.context);await tablet.page.evaluate(()=>dispatchEvent(new Event('online')));await tablet.page.waitForTimeout(500);
+    sameCore(await core(tablet.page),baseline);assert.equal(cloud.stats.commits,beforeReceive,'active learning must not be interrupted');
+    await tablet.page.evaluate(()=>{const original=PocketSyncMemory.apply;PocketSyncMemory={apply(...args){PocketSyncMemory={apply:original};throw Error('isolated receive rendering failure');}};});
+    await foreground(tablet);await tablet.page.waitForFunction(()=>document.getElementById('device-sync-status').textContent==='同步失败，等待重试。');
+    sameCore(await core(tablet.page),baseline);assert.equal(await tablet.page.evaluate(()=>localStorage.getItem(PocketLearningContinuation.KEY)),pending);
+    assert.equal(cloud.stats.commits,beforeReceive,'failed receive cannot publish old tablet data');
+    await foreground(tablet);await caughtUp(tablet);await saved(tablet);
+    sameCore(await core(tablet.page),await core(phone.page));assert.equal(cloud.stats.commits,beforeReceive,'reception must not echo-upload');
+    const safety=await tablet.page.evaluate(async()=>{
+      const meta=JSON.parse(localStorage.getItem(PocketDeviceSync.META)),copy=await PocketSyncVault.read(meta.rescueKey);
+      return {local:(await PocketLearningBackup.verify(JSON.stringify(copy.local))).valid,remote:(await PocketLearningBackup.verify(JSON.stringify(copy.remote))).valid,pending:copy.continuation.find(entry=>entry.key===PocketLearningContinuation.KEY).content};
+    });assert.equal(safety.local,true);assert.equal(safety.remote,true);assert.equal(safety.pending,pending);
+    const stable=await core(tablet.page);await tablet.page.reload({waitUntil:'networkidle'});await tablet.page.evaluate(()=>__auth({uid:'A'}));await caughtUp(tablet);sameCore(await core(tablet.page),stable);
+    console.log('PASS native phone create -> tablet with only stale page position: automatically receives, no core write/echo, full verified safety copy includes original pending position');
+    await foreground(phone);await tablet.page.evaluate(()=>PocketVideoLearningUI.open({view:'question',learningMode:'bottomUp'}));await advance(tablet);await saved(tablet);await caughtUp(phone);
+    const synchronizedStep=await tablet.page.evaluate(()=>PocketVideoLearning.progress(PocketStorage.loadState()).question);
+    await foreground(tablet);await addMaterial('手机新增资料-正常交替');await saved(phone);await caughtUp(tablet);
+    sameCore(await core(tablet.page),await core(phone.page));assert.equal(await tablet.page.evaluate(()=>PocketVideoLearning.progress(PocketStorage.loadState()).question),synchronizedStep);
+    assert.equal(await tablet.page.evaluate(()=>JSON.parse(localStorage.getItem(PocketDeviceSync.META)).conflict),false);
+    console.log('PASS normal alternation: iPad real step saved/synced, then phone native material creation, both data and step retained without conflict');
+    offline.add(tablet.context);offline.add(phone.context);
+    await tablet.page.evaluate(()=>dispatchEvent(new Event('offline')));await phone.page.evaluate(()=>dispatchEvent(new Event('offline')));
+    await tablet.page.evaluate(()=>PocketVideoLearningUI.open({view:'question',learningMode:'bottomUp'}));await advance(tablet);
+    const tabletLearning=await core(tablet.page), common=await tablet.page.evaluate(()=>JSON.parse(localStorage.getItem(PocketDeviceSync.META)).base);
+    assert.notEqual(sha(tabletLearning),sha(common),'iPad performs real saved learning');
+    await addMaterial('手机新增资料-双方真实修改');
+    offline.delete(phone.context);await phone.page.evaluate(()=>dispatchEvent(new Event('online')));await saved(phone);
+    const phoneLearning=await core(phone.page), published=cloud.heads.get('A'), commits=cloud.stats.commits;
+    offline.delete(tablet.context);await foreground(tablet);
+    await tablet.page.waitForFunction(()=>JSON.parse(localStorage.getItem(PocketDeviceSync.META)).conflict===true);
+    sameCore(await core(tablet.page),tabletLearning);sameCore(await core(phone.page),phoneLearning);assert.equal(cloud.stats.commits,commits);
+    const evidence=await tablet.page.evaluate(async()=>{
+      const meta=JSON.parse(localStorage.getItem(PocketDeviceSync.META)),copy=await PocketSyncVault.read(meta.rescueKey);
+      return {report:meta.conflictReport,base:meta.base,local:(await PocketLearningBackup.verify(JSON.stringify(copy.local))).valid,remote:(await PocketLearningBackup.verify(JSON.stringify(copy.remote))).valid};
+    });
+    assert.equal(evidence.base,common);assert.equal(evidence.report.localChanged,true);assert.equal(evidence.report.cloudChanged,true);
+    assert.equal(evidence.report.cloud.snapshotId,published.snapshotId);assert.equal(evidence.report.materials.addedCloud.length,1);assert.equal(evidence.local,true);assert.equal(evidence.remote,true);
+    assert.ok(evidence.report.localRootFields.some(field=>field==='videoStageProgress'||field==='videoLearning'));
+    assert.ok(evidence.report.cloudRootFields.includes('materials'));assert.equal(evidence.report.keys.find(item=>item.key==='cognivex-pocket-state').localChanged,true);
+    await foreground(tablet);await tablet.page.waitForTimeout(800);sameCore(await core(tablet.page),tabletLearning);assert.equal(cloud.stats.commits,commits);
+    console.log('PASS actual iPad learning + phone native material creation: cloud commits new material, iPad real progress remains intact, common baseline and both verified copies retained; no merge or overwrite');
+    console.log(JSON.stringify({localRootFields:evidence.report.localRootFields,cloudRootFields:evidence.report.cloudRootFields,sharedRootFields:evidence.report.sharedRootFields,cloudAddedCount:evidence.report.materials.addedCloud.length}));
+    assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
+  } finally {for(const context of contexts)await context.close();await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});`;
+vm.runInNewContext(fixture+scenario,{require,__dirname,process,console,Buffer,URL,setTimeout,setImmediate},{filename:__filename});

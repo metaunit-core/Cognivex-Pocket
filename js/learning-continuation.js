@@ -110,7 +110,7 @@
     store.setItem(KEY, serialized);
     if (store.getItem(KEY) !== serialized) throw Error('学习位置本机读回失败，原学习数据未修改。');
     captureError = '';
-    global.PocketDeviceCloud?.requestSync?.(1000);
+    global.PocketDeviceCloud?.requestSync?.(250);
   }
   function capture(options) {
     const pending = capturePosition(options); capturing = pending;
