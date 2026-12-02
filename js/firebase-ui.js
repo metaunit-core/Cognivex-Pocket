@@ -274,6 +274,11 @@ globalThis.PocketDeviceCloud = Object.freeze({
       if (!uid) throw Error('请先确认登录的 Firebase UID。');
       if (payload.expectedUid !== uid) throw Error('登录 UID 与操作前确认的账号不一致，停止初始化。');
       const check = () => { if (token !== authEpoch || engine?.view().user?.uid !== uid || globalThis.PocketEnvironment.mode !== 'cloud-sync') throw Error('账号或模式已改变，请停止并重新核查。'); };
+      if (action === 'enable') {
+        const preview = await deviceSync.inspectActivation(payload.role); check();
+        const result = await deviceSync.activate(preview, payload.evidence); check();
+        return result;
+      }
       if (!bootstrapController || bootstrapUid !== uid) {
         bootstrapUid = uid;
         bootstrapController = globalThis.PocketSyncBootstrap.create({ uid, transport: engine, activationAllowed: globalThis.PocketSyncBootstrap.UPLOAD_ENABLED || globalThis.PocketSyncBootstrap.PRODUCTION_ENABLED,
@@ -298,11 +303,6 @@ globalThis.PocketDeviceCloud = Object.freeze({
         const remote = await engine.inspectSync(); check();
         const result = await controller.receive(payload.backups, payload.evidence, remote.head); check(); render(engine.view()); return result;
       }
-      const phase = controller.status()?.phase;
-      if (payload.role === 'ipad' ? phase !== 'uploaded' : phase !== 'received') throw Error('本机尚未完成对应上传或接收，禁止建立同步基线。');
-      const preview = await deviceSync.inspect(); check();
-      await deviceSync.initialize(preview, { ...payload.evidence, backups: payload.backups, phoneReceptionConfirmed: true, phoneReceivedBackup: payload.phoneReceivedBackup });
-      return { initialized: true };
     } finally { bootstrapBusy = false; }
   },
   async setMode(mode) {

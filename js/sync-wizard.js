@@ -11,7 +11,7 @@
     get('sync-wizard-account').textContent = '当前 Firebase UID：' + (account() || '未登录') + '；正式操作前须核对两台设备为同一 UID。';
     get('sync-wizard-transfer').textContent = (role() === 'ipad' ? 'iPad 上传确认版本' : '手机接收并校验') + (allowed ? '' : '（尚未开放）');
     get('sync-wizard-enable').textContent = '核对完成，开启本机双向同步' + (permitted('enable') ? '' : '（尚未开放）');
-    for (const [id, action] of [['sync-wizard-transfer', role() === 'ipad' ? 'upload' : 'receive'], ['sync-wizard-enable', 'enable'], ['sync-wizard-recheck', 'recheck']]) get(id).disabled = busy || !permitted(action) || !reviewed || !account();
+    for (const [id, action] of [['sync-wizard-transfer', role() === 'ipad' ? 'upload' : 'receive'], ['sync-wizard-enable', 'enable'], ['sync-wizard-recheck', 'recheck']]) get(id).disabled = busy || !permitted(action) || (action !== 'enable' && !reviewed) || !account();
     get('sync-wizard-review').disabled = busy;
   }
   function invalidate() {
@@ -72,14 +72,10 @@
   }));
   get('sync-wizard-recheck').addEventListener('click', () => action(token => transfer('recheck', token)));
   get('sync-wizard-enable').addEventListener('click', () => action(async token => {
-    if (!permitted('enable') || !reviewed) throw Error('正式同步仍关闭或未完成检查。');
-    const current = await review();
-    const file = get('sync-wizard-receipt').files?.[0];
-    const phoneReceivedBackup = role() === 'phone' && receipt ? receipt : file ? JSON.parse(await file.text()) : null;
-    if (!phoneReceivedBackup) throw Error('缺少手机完整接收凭据；手机重新打开页面后请重新选择接收后的 JSON。');
+    if (!permitted('enable')) throw Error('正式同步仍关闭。');
     if (token !== epoch) return;
     if (!global.confirm('确认手机完整接收校验已完成，并开启本机双向同步？电脑不得参与。')) return;
-    await global.PocketDeviceCloud.bootstrap('enable', { ...current, role: role(), expectedUid: account(), phoneReceivedBackup });
+    await global.PocketDeviceCloud.bootstrap('enable', { role: role(), expectedUid: account(), evidence: { confirmed: true, phoneReceivedConfirmed: true } });
     if (token === epoch) result.textContent = '本机同步基线已通过检查，后续状态请查看首页实际同步提示。';
   }));
   global.PocketSyncWizard = Object.freeze({ refresh });

@@ -1,6 +1,6 @@
 (function (global) {
   'use strict';
-  const PRODUCTION_ENABLED = false;
+  const PRODUCTION_ENABLED = true;
   const UPLOAD_ENABLED = true;
   const RECEIVE_ENABLED = true;
   const PHONE_HANDOFF_VERSION = 'phone-reset-null-uid-v3';
@@ -281,7 +281,7 @@
     if (global.PocketEnvironment.mode !== 'cloud-sync') return false;
     if (UPLOAD_ENABLED && role === 'ipad' && ['upload', 'recheck'].includes(action)) return true;
     if (RECEIVE_ENABLED && role === 'phone' && action === 'receive') return true;
-    return PRODUCTION_ENABLED && global.PocketDeviceSync?.PRODUCTION_ENABLED === true && ['ipad', 'phone'].includes(role) && ['upload', 'receive', 'enable', 'recheck'].includes(action);
+    return PRODUCTION_ENABLED && global.PocketDeviceSync?.PRODUCTION_ENABLED === true && ['ipad', 'phone'].includes(role) && action === 'enable';
   }
   global.PocketSyncBootstrap = Object.freeze({ PRODUCTION_ENABLED, UPLOAD_ENABLED, RECEIVE_ENABLED, PHONE_HANDOFF_VERSION, permits, reference: Object.freeze({ head: INITIAL_HEAD, receivedHead: VERIFIED_RECEIVE_HEAD, authorityFileHash: AUTHORITY_FILE_HASH }), JOURNAL, inspectPhoneProtection: uid => { const value = phoneProtection(uid); return { version: PHONE_HANDOFF_VERSION, records: value.records, blocking: value.blocking }; }, inspectIPad, recoveryReady, create });
 })(globalThis);

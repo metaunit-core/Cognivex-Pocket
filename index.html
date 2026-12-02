@@ -13,8 +13,8 @@
   <script src="js/cloud-backup.js?v=phone-reset-null-uid-v3" defer></script>
   <script src="js/storage.js" defer></script>
   <script src="js/sync-vault.js" defer></script>
-  <script src="js/device-sync.js" defer></script>
-  <script src="js/sync-bootstrap.js?v=phone-reset-null-uid-v3" defer></script>
+  <script src="js/device-sync.js?v=auto-sync-manual-enable-v1" defer></script>
+  <script src="js/sync-bootstrap.js?v=auto-sync-manual-enable-v1" defer></script>
   <script src="js/grouping.js" defer></script>
   <script src="js/scheduler.js" defer></script>
   <script src="js/history.js" defer></script>
@@ -56,9 +56,9 @@
   <script src="js/ai-learning-diagnosis.js" defer></script>
   <script src="js/local-capacity.js" defer></script>
   <script src="js/device-local-clear-ui.js" defer></script>
-  <script type="module" src="js/firebase-ui.js?v=phone-reset-null-uid-v3"></script>
+  <script type="module" src="js/firebase-ui.js?v=auto-sync-manual-enable-v1"></script>
   <script src="js/device-sync-ui.js" defer></script>
-  <script src="js/sync-wizard.js?v=phone-reset-null-uid-v3" defer></script>
+  <script src="js/sync-wizard.js?v=auto-sync-manual-enable-v1" defer></script>
   <script src="js/sync-diagnostics.js?v=phone-reset-null-uid-v3" defer></script>
 </head>
 <body>
@@ -338,8 +338,8 @@
             <p class="data-management-help">② iPad 已上传成功则无需重复上传。手机选择“手机：接收并核对完整数据”，检查后点击“手机接收并校验”；先自动保全本机数据，再完整核验并接收 revision 4。</p>
             <button id="sync-wizard-transfer" class="secondary" type="button" disabled>iPad 上传确认版本（尚未开放）</button>
             <button id="sync-wizard-recheck" class="secondary" type="button" disabled>上传结果不确定时只读核查</button>
-            <p class="data-management-help">③ 手机接收成功后停止操作并反馈结果。正式开启双向自动同步仍需单独授权，本阶段不启用。</p>
-            <label for="sync-wizard-receipt">手机接收后的完整 JSON（iPad 最后确认时使用）</label><input id="sync-wizard-receipt" type="file" accept=".json,application/json">
+            <p class="data-management-help">③ 手机完整接收后，两台设备分别通过下方按钮检查并开启本机同步；复用已保存的交接记录，不需重新选择备份或再次接收。正式开放仍需单独授权。</p>
+            <label for="sync-wizard-receipt" hidden>手机接收后的完整 JSON（旧版兼容入口）</label><input id="sync-wizard-receipt" type="file" accept=".json,application/json" hidden>
             <button id="sync-wizard-enable" class="secondary" type="button" disabled>核对完成，开启本机双向同步（尚未开放）</button>
             <pre id="sync-wizard-result" class="data-management-help" role="status">等待手动检查及确认。手机仅受控接收已核验的 revision 4；自动同步关闭。电脑保持独立本地模式。</pre>
           </details>
