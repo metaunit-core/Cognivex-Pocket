@@ -85,9 +85,9 @@
   get('sync-wizard-enable').addEventListener('click', () => action(async token => {
     if (!permitted('enable')) throw Error('正式同步仍关闭。');
     if (token !== epoch) return;
-    if (!global.confirm('确认手机完整接收校验已完成，并开启本机双向同步？电脑不得参与。')) return;
-    await global.PocketDeviceCloud.bootstrap('enable', { role: role(), expectedUid: account(), evidence: { confirmed: true, phoneReceivedConfirmed: true } });
-    if (token === epoch) result.textContent = '本机同步基线已通过检查，后续状态请查看首页实际同步提示。';
+    if (!global.confirm(role() === 'phone' ? '确认开启本机双向同步？如仅存在接收后新增的重学任务差异，同意放弃该任务：程序将自动保全并校验完整安全副本，仅将 relearning 恢复为已核验的 iPad 权威 revision 4 状态，三个核心键完整一致后才开启。其他差异一律停止，不重新接收、不修改云端。电脑不得参与。' : '确认手机完整接收校验已完成，并开启本机双向同步？电脑不得参与。')) return;
+    const response = await global.PocketDeviceCloud.bootstrap('enable', { role: role(), expectedUid: account(), evidence: { confirmed: true, phoneReceivedConfirmed: true, discardRelearningConfirmed: role() === 'phone' } });
+    if (token === epoch) result.textContent = (response?.relearningRepaired ? '手机新增重学任务已保全，仅 relearning 已安全修复，三个核心键原文及 SHA-256 与权威 revision 4 完全一致。' : '') + '本机同步基线已通过检查，后续状态请查看首页实际同步提示。';
   }));
   global.PocketSyncWizard = Object.freeze({ refresh });
   global.addEventListener?.('pageshow', refresh);

@@ -278,7 +278,7 @@ globalThis.PocketDeviceCloud = Object.freeze({
       if (payload.expectedUid !== uid) throw Error('登录 UID 与操作前确认的账号不一致，停止初始化。');
       const check = () => { if (token !== authEpoch || engine?.view().user?.uid !== uid || globalThis.PocketEnvironment.mode !== 'cloud-sync') throw Error('账号或模式已改变，请停止并重新核查。'); };
       if (action === 'enable') {
-        const preview = await deviceSync.inspectActivation(payload.role); check();
+        const preview = await deviceSync.inspectActivation(payload.role, payload.evidence); check();
         const result = await deviceSync.activate(preview, payload.evidence); check();
         return result;
       }

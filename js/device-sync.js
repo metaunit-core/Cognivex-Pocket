@@ -2,6 +2,7 @@
   'use strict';
   const STORE = global.PocketEnvironment.requireStorage();
   const META = 'pocket-device-sync-v1', JOURNAL = 'pocket-device-sync-journal-v1';
+  const REPAIR_JOURNAL = 'pocket-relearning-repair-journal-v1';
   const KEYS = Object.freeze(['cognivex-pocket-state', 'pocket-training-sop-model-v1', 'pocket-listening-start-v1']);
   const PRODUCTION_ENABLED = true;
   const deletions = new WeakSet();
@@ -39,9 +40,28 @@
   function activationFailure(message, reasons, report) {
     return Object.assign(Error(message + '\n具体条件：' + reasons.join('；')), { activationReport: report });
   }
+  function relearningEvidence(local, remote) {
+    const localState = JSON.parse(local.rawState), remoteState = JSON.parse(remote.rawState);
+    const summarize = state => {
+      const batch = state.relearning;
+      if (!batch || typeof batch !== 'object') return { present: false };
+      const list = value => Array.isArray(value) ? value : [];
+      const runs = list(batch.engine?.materials).flatMap(material => list(material?.groups).flatMap(group => list(group?.runs))).filter(run => run && typeof run === 'object');
+      return { present: true, version: batch.version, phase: batch.phase, startedAt: batch.startedAt, completedAt: batch.completedAt,
+        cancelledAt: batch.cancelledAt ?? null, index: batch.index, queueLength: batch.queue?.length,
+        completedItems: list(batch.queue).filter(item => Number.isFinite(item?.learningCompletedAt)).length,
+        enginePresent: !!batch.engine, engineRuns: runs.length, completedRuns: runs.filter(run => Number.isFinite(run.completedAt)).length,
+        outputCompletedRuns: runs.filter(run => run.outputCompleted === true).length,
+        metricRuns: runs.filter(run => Number.isFinite(run.accuracyPercent) || Number.isFinite(run.durationMinutes)).length };
+    };
+    return { local: summarize(localState), cloud: summarize(remoteState),
+      batchIdChanged: localState.relearning?.id !== remoteState.relearning?.id,
+      otherRootFieldsChanged: [...new Set([...Object.keys(localState), ...Object.keys(remoteState)])].filter(key => key !== 'relearning' && JSON.stringify(localState[key]) !== JSON.stringify(remoteState[key])),
+      note: '新建重学任务会改变这些字段；仅凭字段或尚未完成 Run 不能判断为误操作。保留本机任务，禁止自动回写或忽略差异。' };
+  }
   function inspectRecovery() {
     try {
-      const raw = STORE.getItem(JOURNAL);
+      const raw = STORE.getItem(REPAIR_JOURNAL) || STORE.getItem(JOURNAL);
       if (!raw) return;
       const value = JSON.parse(raw);
       const legacy = value.version === 1 && Array.isArray(value.original) && [2, KEYS.length].includes(value.original.length) && value.original.every((entry, index) => entry.key === KEYS[index] && (entry.content === null || typeof entry.content === 'string'));
@@ -140,7 +160,7 @@
       publish('云端数据已同步。');
       request(0);
     }
-    async function inspectActivation(role) {
+    async function inspectActivation(role, consent = {}) {
       if (!['ipad', 'phone'].includes(role)) throw Error('请选择本次操作设备。');
       const operationText = STORE.getItem('pocket-sync-bootstrap-v1');
       const operation = JSON.parse(operationText || 'null');
@@ -162,6 +182,7 @@
       const receiptDifferences = ['uid', ...headFields].filter(key => operation.uploadedHead?.[key] !== current.remote.head[key]);
       const coreKeys = await activationKeys(current.local, current.remote.snapshot.backup, authority.backup);
       const report = { stage: '自动同步开启前只读核对', role, coreKeys,
+        relearning: relearningEvidence(current.local, current.remote.snapshot.backup),
         cloud: { revision: current.remote.head.revision, generation: current.remote.head.generation, snapshotId: current.remote.head.snapshotId, dataHash: current.remote.head.dataHash,
           protocolVersion: current.remote.generation.protocolVersion, rulesVerified: current.remote.generation.rulesVerified, pinnedDifferences, receiptDifferences },
         handoff: { phase: operation.phase, uidMatches: operation.uid === current.uid, safetyVerified: true, authorityHashMatches: operation.authorityHash === authority.hash,
@@ -179,17 +200,37 @@
       const reasons = coreKeys.flatMap(entry => [...(!entry.localEqualsCloud ? [entry.key + '：本机与云端原文不同'] : []), ...(!entry.localEqualsAuthority ? [entry.key + '：本机与权威副本原文不同'] : [])]);
       if (!report.handoff.authorityHashMatches) reasons.push('交接凭据.authorityHash 与已验收副本摘要不同');
       if (!report.handoff.operationUnchanged) reasons.push('pocket-sync-bootstrap-v1 在检查期间变化');
-      if (reasons.length) throw activationFailure('学习数据或交接记录已变化，保留双方数据，不自动覆盖。', reasons, report);
+      let relearningRepair = null;
+      if (reasons.length && role === 'phone' && consent?.discardRelearningConfirmed === true &&
+          report.handoff.authorityHashMatches && report.handoff.operationUnchanged && coreKeys.every(entry => entry.cloudEqualsAuthority) &&
+          coreKeys.slice(1).every(entry => entry.localEqualsCloud && entry.localEqualsAuthority)) {
+        const candidate = JSON.parse(current.local.rawState), cloudState = JSON.parse(current.remote.snapshot.backup.rawState);
+        if (JSON.stringify(candidate) === current.local.rawState && Object.hasOwn(candidate, 'relearning') && Object.hasOwn(cloudState, 'relearning') &&
+            JSON.stringify(candidate.relearning) !== JSON.stringify(cloudState.relearning)) {
+          candidate.relearning = cloudState.relearning;
+          const raw = JSON.stringify(candidate);
+          if (raw === current.remote.snapshot.backup.rawState) relearningRepair = { raw };
+        }
+      }
+      if (reasons.length && !relearningRepair) throw activationFailure('学习数据或交接记录已变化，保留双方数据，不自动覆盖。', reasons, report);
       const approval = await global.PocketSyncPreflight.approve(plan, { ...preserved.evidence, phoneReceptionConfirmed: true, phoneReceivedBackup: current.remote.snapshot.backup });
-      return { ...current, role, operationText, approval };
+      return { ...current, role, operationText, approval, relearningRepair };
     }
     async function activate(preview, confirmation) {
       if (!enabled || confirmation?.confirmed !== true || confirmation?.phoneReceivedConfirmed !== true) throw Error('自动同步尚未开放或未明确确认手机已完整接收。');
       if (hasInput()) throw Error('本机仍有未提交输入，请先完成输入。');
-      const current = await inspectActivation(preview.role);
+      const current = await inspectActivation(preview.role, confirmation);
       const previewChanges = ['token', 'uid', 'localText', 'operationText'].filter(key => current[key] !== preview[key]);
       if (previewChanges.length) throw Error('确认期间本机状态变化，未开启同步：' + previewChanges.join('、'));
-      const rescueKey = await rescue(current.remote, entries(), STORE.getItem(META));
+      let rescueKey;
+      if (current.relearningRepair) {
+        const protectionKeys = ['pocket-local-reset-v1', 'pocket-offline-restore-pause-v1', 'pocket-reset-handoff-v1', 'pocket-cloud-control-v1', 'pocket-sync-bootstrap-v1'];
+        const copy = { version: 1, kind: 'phone-relearning-repair-v1', local: current.local, remote: current.remote.snapshot.backup,
+          original: project(current.local), protection: protectionKeys.map(key => ({ key, content: STORE.getItem(key) })), operationText: current.operationText };
+        rescueKey = await vault.save(copy);
+        const readback = await vault.read(rescueKey);
+        if (JSON.stringify(readback) !== JSON.stringify(copy) || !(await global.PocketLearningBackup.verify(JSON.stringify(readback.local))).valid) throw Error('重学修复安全副本读回校验失败，未修改本机数据。');
+      } else rescueKey = await rescue(current.remote, entries(), STORE.getItem(META));
       const isolate = options.exclusive || global.PocketDataDeletion?.exclusive;
       if (!isolate) throw Error('缺少本机安全隔离接口。');
       await isolate(async () => {
@@ -202,11 +243,50 @@
         if (STORE.getItem('pocket-sync-bootstrap-v1') !== current.operationText) changes.push('交接记录在安全副本保存期间变化');
         for (const key of ['uid', 'generation', 'revision', 'snapshotId', 'dataHash']) if (latest?.[key] !== current.remote.head[key]) changes.push('实时云端.' + key + ' 在开启期间变化');
         if (changes.length) throw Error('开启期间数据或云端版本变化，未开启同步：' + changes.join('；'));
-        remember(current.remote, current.localText, current.approval, rescueKey);
-        if (readMeta()?.base !== current.localText) throw Error('同步基线读回失败，保持暂停。');
+        let repaired = false, writtenMeta = null;
+        const journal = JSON.stringify({ version: 2, rescue: rescueKey, uid: current.uid, scope: 'relearning' });
+        try {
+          let verified = current;
+          if (current.relearningRepair) {
+            if (!applyMemory) throw Error('缺少应用内存更新接口，未修改本机数据。');
+            STORE.setItem(REPAIR_JOURNAL, journal);
+            if (STORE.getItem(REPAIR_JOURNAL) !== journal) throw Error('重学修复日志读回失败，未修改本机数据。');
+            STORE.setItem(KEYS[0], current.relearningRepair.raw); repaired = true;
+            if (STORE.getItem(KEYS[0]) !== current.relearningRepair.raw) throw Error('重学模块写入读回失败。');
+            applyMemory(JSON.parse(current.relearningRepair.raw));
+            verified = await inspectActivation(current.role);
+            if (hasInput() || text(entries()) !== verified.localText || verified.operationText !== current.operationText || verified.token !== current.token || verified.uid !== current.uid) throw Error('重学修复核验期间本机状态变化。');
+            const head = await adapter.head(current.uid); guard(current.token, current.uid);
+            if (['uid', 'generation', 'revision', 'snapshotId', 'dataHash'].some(key => head?.[key] !== current.remote.head[key]) || text(entries()) !== verified.localText || STORE.getItem('pocket-sync-bootstrap-v1') !== current.operationText) throw Error('重学修复核验期间云端或本机版本变化。');
+          }
+          remember(verified.remote, verified.localText, verified.approval, rescueKey);
+          writtenMeta = STORE.getItem(META);
+          if (readMeta()?.base !== verified.localText) throw Error('同步基线读回失败，保持暂停。');
+          if (current.relearningRepair) {
+            STORE.removeItem(REPAIR_JOURNAL);
+            if (STORE.getItem(REPAIR_JOURNAL) !== null) throw Error('重学修复事务结束读回失败，停止开启。');
+          }
+        } catch (error) {
+          if (current.relearningRepair) {
+            try {
+              if (writtenMeta !== null && STORE.getItem(META) === writtenMeta) STORE.removeItem(META);
+              if (STORE.getItem(META) !== null) throw Error('同步基线回退未确认，保留修复日志及安全副本。');
+              if (repaired) {
+                if (STORE.getItem(KEYS[0]) !== current.relearningRepair.raw) throw Error('本机出现新的学习修改，保留当前状态及完整安全副本，不覆盖。');
+                STORE.setItem(KEYS[0], current.local.rawState);
+                if (STORE.getItem(KEYS[0]) !== current.local.rawState) throw Error('原始状态回退读回失败。');
+                applyMemory(JSON.parse(current.local.rawState));
+              }
+              if (STORE.getItem(REPAIR_JOURNAL) === journal) STORE.removeItem(REPAIR_JOURNAL);
+              if (STORE.getItem(REPAIR_JOURNAL) !== null) throw Error('修复日志仍存在，保持暂停。');
+            } catch (rollback) { recoveryError = '重学修复回退未完成，安全副本及日志已保留：' + rollback.message; }
+          }
+          if (current.relearningRepair && recoveryError) throw Object.assign(Error(error.message + ' ' + recoveryError), { activationReport: error.activationReport });
+          throw error;
+        }
       });
       publish('云端数据已同步。'); request(0);
-      return { initialized: true, role: current.role, revision: current.remote.head.revision, counts: current.counts.local };
+      return { initialized: true, role: current.role, revision: current.remote.head.revision, counts: current.counts.local, relearningRepaired: !!current.relearningRepair };
     }
     async function receive(remote, meta, token, uid) {
       const original = entries(), previous = STORE.getItem(META);
@@ -318,8 +398,8 @@
       STORE.setItem('pocket-sync-deletion-v1', JSON.stringify({ before: text(prior), after: text(entries()) }));
     } catch (_) {}
   }
-  global.PocketDeviceSync = Object.freeze({ create, KEYS, META, JOURNAL, PRODUCTION_ENABLED, recoveryReady() { global.PocketSyncBootstrap?.recoveryReady(); if (recoveryError) throw Error(recoveryError); },
-    safetyReference() { const journal = JSON.parse(STORE.getItem(JOURNAL) || 'null'); return journal?.version === 2 ? journal.rescue : JSON.parse(STORE.getItem(META) || 'null')?.rescueKey || null; },
+  global.PocketDeviceSync = Object.freeze({ create, KEYS, META, JOURNAL, REPAIR_JOURNAL, PRODUCTION_ENABLED, recoveryReady() { global.PocketSyncBootstrap?.recoveryReady(); if (recoveryError) throw Error(recoveryError); },
+    safetyReference() { const journal = JSON.parse(STORE.getItem(REPAIR_JOURNAL) || STORE.getItem(JOURNAL) || 'null'); return journal?.version === 2 ? journal.rescue : JSON.parse(STORE.getItem(META) || 'null')?.rescueKey || null; },
     invalidate() { const raw = STORE.getItem(META); if (raw) STORE.setItem(META, JSON.stringify({ ...JSON.parse(raw), conflict: true })); },
     authorizeDeletion: state => deletions.add(state), savedDeletion });
 })(globalThis);
