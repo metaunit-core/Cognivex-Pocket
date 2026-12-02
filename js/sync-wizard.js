@@ -5,13 +5,24 @@
   let busy = false, reviewed = null, receipt = null, epoch = 0;
   const role = () => get('sync-wizard-role').value;
   const account = () => global.PocketDeviceCloud?.identity?.()?.uid || null;
-  const permitted = (action = role() === 'ipad' ? 'upload' : 'receive') => global.PocketSyncBootstrap.permits(action, role());
+  const permitted = (action = role() === 'ipad' ? 'upload' : 'receive') => global.PocketSyncBootstrap?.permits?.(action, role()) === true;
   function refresh() {
     const allowed = permitted();
     get('sync-wizard-account').textContent = '当前 Firebase UID：' + (account() || '未登录') + '；正式操作前须核对两台设备为同一 UID。';
     get('sync-wizard-transfer').textContent = (role() === 'ipad' ? 'iPad 上传确认版本' : '手机接收并校验') + (allowed ? '' : '（尚未开放）');
     get('sync-wizard-enable').textContent = '核对完成，开启本机双向同步' + (permitted('enable') ? '' : '（尚未开放）');
     for (const [id, action] of [['sync-wizard-transfer', role() === 'ipad' ? 'upload' : 'receive'], ['sync-wizard-enable', 'enable'], ['sync-wizard-recheck', 'recheck']]) get(id).disabled = busy || !permitted(action) || (action !== 'enable' && !reviewed) || !account();
+    const reasons = [];
+    if (busy) reasons.push('正在处理当前操作，请等待完成');
+    if (global.PocketEnvironment.mode !== 'cloud-sync') reasons.push('本机为独立本地模式，不连接 Firebase；电脑请保持此模式');
+    else if (!permitted('enable')) {
+      if (!global.PocketSyncBootstrap || !global.PocketDeviceSync) reasons.push('同步程序组件尚未就绪，请正常刷新原页面，不要清除数据');
+      else if (!global.PocketSyncBootstrap.PRODUCTION_ENABLED || !global.PocketDeviceSync.PRODUCTION_ENABLED) reasons.push('同步开启开关未开放，或缓存中的程序组件版本不一致');
+      else reasons.push('当前设备没有开启同步的操作权限');
+    }
+    if (!account()) reasons.push(global.PocketDeviceCloud ? 'Firebase 账号尚未就绪；登录恢复完成后会自动更新，若登录失效请使用原账号登录' : 'Firebase 账号组件正在加载，尚未取得登录状态');
+    const enableStatus = get('sync-wizard-enable-status');
+    if (enableStatus) enableStatus.textContent = reasons.length ? '暂不能开启：' + reasons.join('；') + '。' : '账号和程序已就绪。无需重新选择 JSON、勾选旧初始化选项或执行离线检查；点击后自动核对本机交接记录、实时云端版本和三个核心学习数据键，全部通过才开启。';
     get('sync-wizard-review').disabled = busy;
   }
   function invalidate() {
@@ -79,5 +90,8 @@
     if (token === epoch) result.textContent = '本机同步基线已通过检查，后续状态请查看首页实际同步提示。';
   }));
   global.PocketSyncWizard = Object.freeze({ refresh });
+  global.addEventListener?.('pageshow', refresh);
+  document.addEventListener?.('visibilitychange', () => { if (!document.hidden) refresh(); });
+  get('sync-initialization-wizard')?.addEventListener('toggle', refresh);
   refresh();
 })(globalThis);

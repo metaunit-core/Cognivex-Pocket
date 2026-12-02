@@ -56,9 +56,9 @@
   <script src="js/ai-learning-diagnosis.js" defer></script>
   <script src="js/local-capacity.js" defer></script>
   <script src="js/device-local-clear-ui.js" defer></script>
-  <script type="module" src="js/firebase-ui.js?v=auto-sync-manual-enable-v1"></script>
+  <script type="module" src="js/firebase-ui.js?v=sync-enable-state-v2"></script>
   <script src="js/device-sync-ui.js" defer></script>
-  <script src="js/sync-wizard.js?v=auto-sync-manual-enable-v1" defer></script>
+  <script src="js/sync-wizard.js?v=sync-enable-state-v2" defer></script>
   <script src="js/sync-diagnostics.js?v=phone-reset-null-uid-v3" defer></script>
 </head>
 <body>
@@ -340,7 +340,8 @@
             <button id="sync-wizard-recheck" class="secondary" type="button" disabled>上传结果不确定时只读核查</button>
             <p class="data-management-help">③ 手机完整接收后，两台设备分别通过下方按钮检查并开启本机同步；复用已保存的交接记录，不需重新选择备份或再次接收。正式开放仍需单独授权。</p>
             <label for="sync-wizard-receipt" hidden>手机接收后的完整 JSON（旧版兼容入口）</label><input id="sync-wizard-receipt" type="file" accept=".json,application/json" hidden>
-            <button id="sync-wizard-enable" class="secondary" type="button" disabled>核对完成，开启本机双向同步（尚未开放）</button>
+            <button id="sync-wizard-enable" class="secondary" type="button" aria-describedby="sync-wizard-enable-status" disabled>核对完成，开启本机双向同步（尚未开放）</button>
+            <p id="sync-wizard-enable-status" class="data-management-help" role="status" aria-live="polite">正在读取本机模式、程序开关和 Firebase 登录状态；不会自动开启同步。</p>
             <pre id="sync-wizard-result" class="data-management-help" role="status">等待手动检查及确认。手机仅受控接收已核验的 revision 4；自动同步关闭。电脑保持独立本地模式。</pre>
           </details>
           <details id="sync-preflight-files">

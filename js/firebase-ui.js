@@ -28,6 +28,7 @@ function describe(comparison) {
     '\n内容不同需要确认使用哪一份；原有云端历史会保留。';
 }
 function render(view) {
+  globalThis.PocketSyncWizard?.refresh();
   if (newStartReport && newStartReport.uid !== view.user?.uid) newStartReport = null;
   newStartControls(view);
   if (activeActions.has(get('firebase-new-start'))) get('firebase-new-start-status').textContent = view.status === '正在备份' ? '正在上传当前本机数据并读回校验…' : view.status === '正在验证旧写入保护' ? '正在验证服务端拒绝旧设备写入…' : get('firebase-new-start-status').textContent;
@@ -87,6 +88,7 @@ async function connect() {
         if (token !== authEpoch) return;
         await currentSync.setUser(next);
       } catch (error) { status.textContent = '账号同步检查失败：' + error.message; }
+      finally { if (token === authEpoch) globalThis.PocketSyncWizard?.refresh(); }
     });
     render(engine.view());
     return service;
@@ -242,6 +244,7 @@ function modeControls() {
     node.disabled = local || disabledBeforeLocal.get(node);
   }
   if (local) status.textContent = '本地数据模式，不参与同步。不初始化 Firebase，不读取或上传正式云端数据。';
+  globalThis.PocketSyncWizard?.refresh();
 }
 async function stopCloud() {
   if (connecting) { try { await connecting; } catch (_) {} }
