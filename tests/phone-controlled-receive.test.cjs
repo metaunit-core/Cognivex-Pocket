@@ -176,9 +176,48 @@ function validators(device) {
       await assert.rejects(sync.inspectActivation(role), /缺少本机已完成/);
       device.store.set('pocket-sync-bootstrap-v1', stableOperation);
       const savedModel = device.store.get(keys[2]);
-      device.store.set(keys[2], JSON.stringify({ changedBeforeEnable: true }));
-      await assert.rejects(sync.inspectActivation(role), /学习数据或交接记录已变化/);
+      device.store.set(keys[2], JSON.stringify({ changedBeforeEnable: true, privateAnswer: 'must-not-appear-in-activation-report' }));
+      await assert.rejects(sync.inspectActivation(role), error => {
+        assert.match(error.message, /学习数据或交接记录已变化/);
+        const item = error.activationReport.coreKeys.find(entry => entry.key === keys[2]);
+        assert.equal(item.localEqualsCloud, false); assert.equal(item.cloudEqualsAuthority, true);
+        assert.ok(item.localCloudFields.length); assert.match(item.hashes.local, /^[a-f0-9]{64}$/);
+        assert.equal(JSON.stringify(error.activationReport).includes('must-not-appear-in-activation-report'), false);
+        return true;
+      });
       savedModel === undefined ? device.store.delete(keys[2]) : device.store.set(keys[2], savedModel);
+      for (const changedKey of [keys[0], keys[1]]) {
+        const original = device.store.get(changedKey);
+        device.store.set(changedKey, changedKey === keys[0] ? original + ' ' : JSON.stringify({ changedListening: true }));
+        await assert.rejects(sync.inspectActivation(role), error => {
+          const item = error.activationReport.coreKeys.find(entry => entry.key === changedKey);
+          assert.equal(item.localEqualsCloud, false);
+          if (changedKey === keys[0]) assert.match(item.localCloudFields[0], /序列化不同/);
+          return true;
+        });
+        original === undefined ? device.store.delete(changedKey) : device.store.set(changedKey, original);
+      }
+      const badAuthority = JSON.parse(stableOperation); badAuthority.authorityHash = '0'.repeat(64);
+      device.store.set('pocket-sync-bootstrap-v1', JSON.stringify(badAuthority));
+      await assert.rejects(sync.inspectActivation(role), error => error.activationReport.handoff.authorityHashMatches === false && error.activationReport.coreKeys.every(entry => entry.localEqualsCloud && entry.localEqualsAuthority));
+      const badReceipt = JSON.parse(stableOperation); badReceipt.uploadedHead.dataHash = '0'.repeat(64);
+      device.store.set('pocket-sync-bootstrap-v1', JSON.stringify(badReceipt));
+      await assert.rejects(sync.inspectActivation(role), error => {
+        if (role === 'phone') assert.match(error.message, /保护状态|历史交接凭据/);
+        else assert.ok(error.activationReport.cloud.receiptDifferences.includes('dataHash'));
+        return true;
+      });
+      device.store.set('pocket-sync-bootstrap-v1', stableOperation);
+      const originalRead = vault.read;
+      vault.read = async reference => {
+        const saved = await originalRead(reference);
+        device.store.set('pocket-sync-bootstrap-v1', JSON.stringify({ ...JSON.parse(stableOperation), isolatedConcurrentChange: true }));
+        return saved;
+      };
+      await assert.rejects(sync.inspectActivation(role), error => error.activationReport.handoff.operationUnchanged === false);
+      vault.read = originalRead;
+      device.store.set('pocket-sync-bootstrap-v1', stableOperation);
+      await assert.rejects(sync.activate({ ...preview, token: -1 }, { confirmed: true, phoneReceivedConfirmed: true }), /确认期间本机状态变化.*token/);
       vault.fail(true);
       await assert.rejects(sync.activate(preview, { confirmed: true, phoneReceivedConfirmed: true }), /quota/);
       vault.fail(false);

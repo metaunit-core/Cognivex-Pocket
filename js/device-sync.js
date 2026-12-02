@@ -10,6 +10,35 @@
   const project = backup => backup.entries.filter(entry => KEYS.includes(entry.key)).map(({ key, content }) => ({ key, content }));
   const text = values => JSON.stringify(KEYS.map(key => [key, values.find(entry => entry.key === key)?.content ?? null]));
   const write = values => values.forEach(({ key, content }) => content === null ? STORE.removeItem(key) : STORE.setItem(key, content));
+  function changedPaths(left, right, path = '$', result = []) {
+    if (result.length >= 40 || left === right) return result;
+    if (!left || !right || typeof left !== 'object' || typeof right !== 'object' || Array.isArray(left) !== Array.isArray(right)) { result.push(path); return result; }
+    if (Array.isArray(left) && left.length !== right.length) result.push(path + '.length');
+    for (const key of new Set([...Object.keys(left), ...Object.keys(right)])) {
+      if (result.length >= 40) break;
+      const next = (path + '[' + JSON.stringify(key) + ']').slice(0, 240);
+      if (!Object.hasOwn(left, key) || !Object.hasOwn(right, key)) result.push(next);
+      else changedPaths(left[key], right[key], next, result);
+    }
+    return result;
+  }
+  async function activationKeys(local, remote, authority) {
+    return Promise.all(KEYS.map(async key => {
+      const values = [local, remote, authority].map(backup => backup.entries.find(entry => entry.key === key)?.content ?? null);
+      const hashes = await Promise.all(values.map(content => global.PocketCloudBackup.sha(JSON.stringify([key, content]))));
+      const fields = (left, right) => {
+        if (left === right) return [];
+        try { const paths = changedPaths(JSON.parse(left), JSON.parse(right)); return paths.length ? paths : ['原文序列化不同，结构值相同；仍停止，不自动改写']; }
+        catch (_) { return ['原文不同，至少一方不是可解析 JSON']; }
+      };
+      return { key, localEqualsCloud: values[0] === values[1], localEqualsAuthority: values[0] === values[2], cloudEqualsAuthority: values[1] === values[2],
+        hashes: { local: hashes[0], cloud: hashes[1], authority: hashes[2] },
+        localCloudFields: fields(values[0], values[1]), localAuthorityFields: fields(values[0], values[2]) };
+    }));
+  }
+  function activationFailure(message, reasons, report) {
+    return Object.assign(Error(message + '\n具体条件：' + reasons.join('；')), { activationReport: report });
+  }
   function inspectRecovery() {
     try {
       const raw = STORE.getItem(JOURNAL);
@@ -59,7 +88,7 @@
       for (const key of ['pocket-local-reset-v1', 'pocket-offline-restore-pause-v1', 'pocket-fresh-start-v1', 'pocket-cloud-new-start-v1', 'pocket-cloud-restore-journal-v1', 'pocket-device-clear-journal-v1']) {
         if (!STORE.getItem(key)) continue;
         if (handedOff && receipt?.uid === uid && (key === 'pocket-local-reset-v1' || key === 'pocket-offline-restore-pause-v1' && receipt.kind === 'phone-receive-v1')) continue;
-        throw Error('本机存在恢复或重置保护状态，请先处理，未同步。');
+        throw Error('本机存在恢复或重置保护状态，请先处理，未同步。标记：' + key + '；历史交接凭据未通过原生校验或不适用于该标记。');
       }
     }
     function remember(remote, base, approval = readMeta()?.approval, rescueKey = readMeta()?.rescueKey) {
@@ -116,15 +145,41 @@
       const operationText = STORE.getItem('pocket-sync-bootstrap-v1');
       const operation = JSON.parse(operationText || 'null');
       const phase = role === 'ipad' ? 'uploaded' : 'received';
-      if (operation?.version !== 1 || operation.phase !== phase || operation.uid !== user?.uid || !operation.safety) throw Error('缺少本机已完成的受控上传或接收记录，未开启同步。');
+      const receiptIssues = [];
+      if (operation?.version !== 1) receiptIssues.push('version 不是 1 或记录不存在');
+      if (operation?.phase !== phase) receiptIssues.push('phase 不符合当前设备，需要 ' + phase);
+      if (operation?.uid !== user?.uid) receiptIssues.push('uid 与当前登录账号不一致');
+      if (!operation?.safety) receiptIssues.push('缺少安全副本索引');
+      if (receiptIssues.length) throw Error('缺少本机已完成的受控上传或接收记录，未开启同步：' + receiptIssues.join('；'));
       if (readMeta()) throw Error('本机已有同步基线，请使用首页实际同步状态，不重复开启。');
       const preserved = await vault.read(operation.safety);
       const plan = await global.PocketSyncPreflight.prepare(preserved.backups);
       const authority = await global.PocketSyncPreflight.review(plan, preserved.evidence);
       const current = await inspect();
       const expected = global.PocketSyncBootstrap.reference.receivedHead;
-      if (!expected || !Object.keys(expected).every(key => current.remote.head[key] === expected[key]) || !['uid', 'generation', 'revision', 'snapshotId', 'dataHash'].every(key => operation.uploadedHead?.[key] === current.remote.head[key])) throw Error('实时云端与已核验 revision 4 交接记录不一致，停止开启。');
-      if (current.localText !== current.remoteText || current.localText !== text(project(authority.backup)) || operation.authorityHash !== authority.hash || STORE.getItem('pocket-sync-bootstrap-v1') !== operationText) throw Error('学习数据或交接记录已变化，保留双方数据，不自动覆盖。');
+      const headFields = ['generation', 'revision', 'snapshotId', 'dataHash'];
+      const pinnedDifferences = expected ? headFields.filter(key => current.remote.head[key] !== expected[key]) : ['缺少已核验云端基线'];
+      const receiptDifferences = ['uid', ...headFields].filter(key => operation.uploadedHead?.[key] !== current.remote.head[key]);
+      const coreKeys = await activationKeys(current.local, current.remote.snapshot.backup, authority.backup);
+      const report = { stage: '自动同步开启前只读核对', role, coreKeys,
+        cloud: { revision: current.remote.head.revision, generation: current.remote.head.generation, snapshotId: current.remote.head.snapshotId, dataHash: current.remote.head.dataHash,
+          protocolVersion: current.remote.generation.protocolVersion, rulesVerified: current.remote.generation.rulesVerified, pinnedDifferences, receiptDifferences },
+        handoff: { phase: operation.phase, uidMatches: operation.uid === current.uid, safetyVerified: true, authorityHashMatches: operation.authorityHash === authority.hash,
+          operationUnchanged: STORE.getItem('pocket-sync-bootstrap-v1') === operationText, historicalProtectionComplete: global.PocketCloudBackup.resetHandoffComplete() },
+        counts: { ...current.counts, authority: global.PocketCloudBackup.summary(authority.backup).counts },
+        hashScopes: { entryHashes: '原生单键 SHA-256，比较三个学习键的完整原文', authorityHash: '历史协议的学习主状态及训练模型摘要', dataHash: '完整云端快照摘要，包含云端导航键；不拿本机导航变化判断学习变化' },
+        navigation: { excluded: true, changedKeys: ['pocket-last-view-v1', 'pocket-view-history-v1'].filter(key => current.local.entries.find(entry => entry.key === key)?.content !== current.remote.snapshot.backup.entries.find(entry => entry.key === key)?.content) } };
+      try {
+        const control = JSON.parse(STORE.getItem('pocket-cloud-control-v1') || 'null');
+        report.binding = control ? { ownerMatches: control.owner === current.uid, bound: control.bound === true, dirty: control.dirty, paused: !!control.pause,
+          revision: control.revision, generationMatches: control.generation === current.remote.head.generation, snapshotMatches: control.snapshotId === current.remote.head.snapshotId,
+          hashMatches: control.hash === current.remote.head.dataHash, note: 'dirty 或导航差异不单独作为学习数据变化；历史保护仍由原生 guard 校验' } : { present: false };
+      } catch (_) { report.binding = { parseFailed: true }; }
+      if (pinnedDifferences.length || receiptDifferences.length) throw activationFailure('实时云端与已核验 revision 4 交接记录不一致，停止开启。', [...pinnedDifferences.map(key => '云端基线.' + key), ...receiptDifferences.map(key => '交接凭据.uploadedHead.' + key)], report);
+      const reasons = coreKeys.flatMap(entry => [...(!entry.localEqualsCloud ? [entry.key + '：本机与云端原文不同'] : []), ...(!entry.localEqualsAuthority ? [entry.key + '：本机与权威副本原文不同'] : [])]);
+      if (!report.handoff.authorityHashMatches) reasons.push('交接凭据.authorityHash 与已验收副本摘要不同');
+      if (!report.handoff.operationUnchanged) reasons.push('pocket-sync-bootstrap-v1 在检查期间变化');
+      if (reasons.length) throw activationFailure('学习数据或交接记录已变化，保留双方数据，不自动覆盖。', reasons, report);
       const approval = await global.PocketSyncPreflight.approve(plan, { ...preserved.evidence, phoneReceptionConfirmed: true, phoneReceivedBackup: current.remote.snapshot.backup });
       return { ...current, role, operationText, approval };
     }
@@ -132,14 +187,21 @@
       if (!enabled || confirmation?.confirmed !== true || confirmation?.phoneReceivedConfirmed !== true) throw Error('自动同步尚未开放或未明确确认手机已完整接收。');
       if (hasInput()) throw Error('本机仍有未提交输入，请先完成输入。');
       const current = await inspectActivation(preview.role);
-      if (current.token !== preview.token || current.uid !== preview.uid || current.localText !== preview.localText || current.operationText !== preview.operationText) throw Error('确认期间本机状态变化，未开启同步。');
+      const previewChanges = ['token', 'uid', 'localText', 'operationText'].filter(key => current[key] !== preview[key]);
+      if (previewChanges.length) throw Error('确认期间本机状态变化，未开启同步：' + previewChanges.join('、'));
       const rescueKey = await rescue(current.remote, entries(), STORE.getItem(META));
       const isolate = options.exclusive || global.PocketDataDeletion?.exclusive;
       if (!isolate) throw Error('缺少本机安全隔离接口。');
       await isolate(async () => {
         guard(current.token, current.uid);
         const latest = await adapter.head(current.uid); guard(current.token, current.uid);
-        if (hasInput() || readMeta() || text(entries()) !== current.localText || STORE.getItem('pocket-sync-bootstrap-v1') !== current.operationText || !['uid', 'generation', 'revision', 'snapshotId', 'dataHash'].every(key => latest?.[key] === current.remote.head[key])) throw Error('开启期间数据或云端版本变化，未开启同步。');
+        const changes = [];
+        if (hasInput()) changes.push('存在未提交输入');
+        if (readMeta()) changes.push('已出现同步基线，禁止重复开启');
+        for (const entry of entries()) if (entry.content !== current.local.entries.find(value => value.key === entry.key)?.content) changes.push(entry.key + ' 在安全副本保存期间变化');
+        if (STORE.getItem('pocket-sync-bootstrap-v1') !== current.operationText) changes.push('交接记录在安全副本保存期间变化');
+        for (const key of ['uid', 'generation', 'revision', 'snapshotId', 'dataHash']) if (latest?.[key] !== current.remote.head[key]) changes.push('实时云端.' + key + ' 在开启期间变化');
+        if (changes.length) throw Error('开启期间数据或云端版本变化，未开启同步：' + changes.join('；'));
         remember(current.remote, current.localText, current.approval, rescueKey);
         if (readMeta()?.base !== current.localText) throw Error('同步基线读回失败，保持暂停。');
       });

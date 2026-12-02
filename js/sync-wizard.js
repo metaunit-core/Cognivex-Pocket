@@ -51,7 +51,7 @@
     const token = epoch;
     busy = true; refresh();
     try { await work(token); }
-    catch (error) { if (token === epoch) result.textContent = '已停止：' + error.message + ' 原副本和保护状态保留，请勿重复上传或清除保护标记。'; }
+    catch (error) { if (token === epoch) result.textContent = '已停止：' + error.message + ' 原副本和保护状态保留，请勿重复上传或清除保护标记。' + (error.activationReport ? '\n\n自动只读核对（仅字段路径、摘要及状态，不包含学习正文）：\n' + JSON.stringify(error.activationReport, null, 2) : ''); }
     finally { busy = false; refresh(); }
   }
   get('sync-wizard-review').addEventListener('click', () => action(async token => {
