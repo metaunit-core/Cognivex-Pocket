@@ -293,8 +293,8 @@
       try { global.PocketDataDeletion?.ensureReady(); } catch (_) { return; }
       timer = setTimer(() => { timer = null; return sync().catch(() => {}); }, delay);
     }
-    async function upload(captured, expected, token, uid, deleting = false, generation = null, uploadId = null, beforeCommit = () => {}) {
-      const guard = () => check(token, uid, deleting);
+    async function upload(captured, expected, token, uid, deleting = false, generation = null, uploadId = null, beforeCommit = () => {}, operationGuard = () => {}) {
+      const guard = () => { check(token, uid, deleting); operationGuard(); };
       const text = JSON.stringify(captured.backup);
       const bytes = new TextEncoder().encode(text).length;
       if (bytes > 32 * 1024 * 1024) throw Error('完整备份超过 32 MiB 安全上限，请导出并联系维护者升级。');
@@ -807,7 +807,7 @@
       if (!reusable) verifiedSyncSnapshot = {uid,id:head.snapshotId,revision:head.revision,generation:head.generation,dataHash:head.dataHash,serialized:JSON.stringify(snapshot)};
       return { uid, head, snapshot, generation };
     }
-    async function commitSync(backup, expected, authorizedLoss = false) {
+    async function commitSync(backup, expected, authorizedLoss = false, operationGuard = () => {}) {
       if (busy || !user) throw Error('备份正在执行或账号未就绪。');
       const uid = user.uid, token = epoch;
       const report = await backupAPI.verify(JSON.stringify(backup)); check(token, uid);
@@ -818,7 +818,7 @@
       const issues = losses(remote.snapshot.summary, captured.summary);
       if (issues.length && !authorizedLoss) throw Object.assign(Error(issues.join('；')), { conflict: true });
       busy = true;
-      try { return await upload(captured, expected.revision, token, uid, false, remote.generation.generation); }
+      try { operationGuard(); return await upload(captured, expected.revision, token, uid, false, remote.generation.generation, null, operationGuard, operationGuard); }
       finally { busy = false; }
     }
     async function completeResetHandoff(proof, expectedHead, safety, guard) {

@@ -74,6 +74,7 @@
   function create(options) {
     const transport = options.transport, adapter = options.adapter;
     const enabled = options.activationAllowed === true;
+    const manualOnly = options.manualOnly === true;
     const online = options.online || (() => global.navigator?.onLine !== false);
     const applyMemory = options.applyMemory;
     const hasInput = options.hasInput || (() => true);
@@ -115,7 +116,8 @@
     function remember(remote, base, approval = readMeta()?.approval, rescueKey = readMeta()?.rescueKey) {
       if (!approval?.phoneVerified) throw Error('缺少手机完整接收校验，禁止建立同步基线。');
       STORE.setItem(META, JSON.stringify({ version: 2, approval, rescueKey, uid: user.uid, generation: remote.head.generation,
-        revision: remote.head.revision, snapshotId: remote.head.snapshotId, base, conflict: false }));
+        revision: remote.head.revision, snapshotId: remote.head.snapshotId, base, conflict: false,
+        lastCloudSaveAt: readMeta()?.uid === user.uid ? readMeta()?.lastCloudSaveAt || null : null }));
     }
     async function rescue(remote, original, meta, conflictReport = null) {
       const local = await global.PocketLearningBackup.create();
@@ -357,24 +359,60 @@
         }
       });
     }
-    async function reconcile() {
+    async function reconcile(action = null) {
       if (!user || !enabled || disposed) return;
       const token = epoch, uid = user.uid;
       try {
         guard(token, uid);
         const meta = readMeta();
-        if (!meta || meta.uid !== uid) { publish('云端同步尚未初始化', '请先备份并检查两台设备和云端数据。'); return; }
-        if (!online()) { publish('离线学习，联网后自动同步。'); return; }
+        if (!meta || meta.uid !== uid) { if (action) throw Error('当前账号没有有效的既有同步绑定，未修改学习数据。'); publish('云端同步尚未初始化', '请先备份并检查两台设备和云端数据。'); return; }
+        if (!online()) { if (action) throw Error('网络不可用，请联网后重试。'); publish('离线学习，联网后自动同步。'); return; }
         publish('正在同步学习数据……');
         const remote = await transport.inspectSync(); guard(token, uid);
         if (remote.generation.protocolVersion !== 3 || remote.generation.rulesVerified !== true) throw Error('云端版本保护协议未通过验证，未应用或上传数据。');
-        if (remote.head.generation !== meta.generation || remote.head.revision < meta.revision) { await conflict(remote, '云端备份周期变化，禁止自动重新绑定。', token, uid); return; }
+        if (remote.head.generation !== meta.generation || remote.head.revision < meta.revision) { await conflict(remote, '云端备份周期变化，禁止自动重新绑定。', token, uid); if (action) throw Error('云端备份周期或版本异常，已保全双方数据，未继续。'); return; }
         const localText = text(entries()), remoteText = text(project(remote.snapshot.backup));
-        if (remote.head.revision === meta.revision && remote.head.snapshotId !== meta.snapshotId) { await conflict(remote, '相同版本出现不同快照，停止同步。', token, uid); return; }
+        if (remote.head.revision === meta.revision && remote.head.snapshotId !== meta.snapshotId) { await conflict(remote, '相同版本出现不同快照，停止同步。', token, uid); if (action) throw Error('相同版本出现不同快照，已停止。'); return; }
         const continuation = global.PocketLearningContinuation;
         const position = continuation ? await continuation.plan(localText, remote, meta) : null; guard(token, uid);
-        if (text(entries()) !== localText) { request(0); return; }
+        if (text(entries()) !== localText) { if (action) throw Error('核验期间本机学习数据发生变化，未执行存档，请重试。'); request(0); return; }
         const remoteChanged = remote.head.snapshotId !== meta.snapshotId || remote.head.revision !== meta.revision;
+        if (action) {
+          if (meta.conflict) { await conflict(remote, '已有冲突尚未处理，双方完整副本已保全；未上传或覆盖。', token, uid); throw Error('存在未解决的学习数据冲突，双方数据已保全，不能用手动存档绕过。'); }
+          if (action === 'save' && remoteChanged) { if (localText !== meta.base) await conflict(remote, '云端已有更新版本且本机也有修改，双方已保全，未上传。', token, uid); throw Error('云端版本已更新，请先从云端接续；若本机也有修改，保留双方后再处理。'); }
+          if (action === 'load' && localText !== meta.base && localText !== remoteText) {
+            if (remoteChanged) await conflict(remote, '本机有尚未上传的学习修改且云端也已变化，未用云端覆盖。', token, uid);
+            else await rescue(remote, entries(), STORE.getItem(META));
+            throw Error('本机有尚未上传的学习修改，已保全双方，请先保存；若云端也已变化，需要处理冲突。');
+          }
+          if (hasInput()) throw Error('存在未保存的输入，请在原页面保存后重试。');
+          if (action === 'load') {
+            if (localText !== meta.base) throw Error('本机有尚未确认的修改，未覆盖。');
+            await receive(remote, meta, token, uid, { ...position, conflict: false, retirePositionId: position?.pending?.id });
+            guard(token, uid);
+            const receivedMeta = readMeta(), savedAt = remote.head.updatedAt?.toMillis?.() || Date.parse(remote.snapshot.backup.exportedAt);
+            if (Number.isFinite(savedAt)) STORE.setItem(META, JSON.stringify({...receivedMeta, lastCloudSaveAt: savedAt}));
+            publish('云端接续成功。'); return;
+          }
+          if (position?.conflict) throw Error('学习位置的云端基线已变化，未覆盖，请先接续。');
+          const original = entries(), previous = STORE.getItem(META);
+          const rescueKey = await rescue(remote, original, previous); guard(token, uid);
+          if (text(entries()) !== localText || STORE.getItem(META) !== previous || hasInput()) throw Error('备份期间本机内容变化，未上传，请重试。');
+          const raw = entries();
+          const backup = await global.PocketLearningBackup.createFromEntries(global.PocketLearningBackup.KEYS.map(({key}) => ({key, content: KEYS.includes(key) ? raw.find(entry => entry.key === key).content : key === continuation?.SLOT && position?.outgoing ? position.outgoing : remote.snapshot.backup.entries.find(entry => entry.key === key)?.content ?? null})));
+          guard(token, uid);
+          const check = () => { guard(token, uid); if (text(entries()) !== localText || STORE.getItem(META) !== previous || hasInput()) throw Error('保存期间本机发生修改，保留数据，请重试。'); };
+          check();
+          const evidence = JSON.parse(STORE.getItem('pocket-sync-deletion-v1') || 'null');
+          const committed = await transport.commitSync(backup, remote.head, evidence?.before === meta.base && evidence?.after === localText, check);
+          check();
+          const verified = await transport.inspectSync(); check();
+          if (verified.head.snapshotId !== committed.id || text(project(verified.snapshot.backup)) !== localText || JSON.stringify(verified.snapshot.backup.entries) !== JSON.stringify(backup.entries)) throw Error('上传结果未能完整确认，原数据及安全副本保留，请重新核查。');
+          remember(verified, localText, meta.approval, rescueKey);
+          const savedMeta = readMeta(); STORE.setItem(META, JSON.stringify({...savedMeta, lastCloudSaveAt: verified.head.updatedAt?.toMillis?.() || Date.now()}));
+          if (position) continuation.acknowledge(position, remote.head, verified.head, uid);
+          publish('保存至云端成功。'); return;
+        }
         const positionOnly = !!position?.conflict && !!position.pending && localText===meta.base && remoteChanged && remote.head.revision>meta.revision;
         if(positionOnly){
           if(hasInput() || continuation.canReceive()===false){publish('正在同步学习数据……','只有尚未发布的本机页面位置；正在使用时保留原位置，稍后安全接续。');request(2000);return;}
@@ -413,6 +451,7 @@
         if (text(entries()) !== localText) { request(0); return; }
         publish('云端数据已同步。');
       } catch (error) {
+        if (action) { if (token === epoch && !disposed) publish('云端存档操作未完成', error.message); throw error; }
         if (token !== epoch || disposed) return;
         if (error.conflict) {
           try { const remote = await transport.inspectSync(); guard(token, uid); await conflict(remote, error.message, token, uid); }
@@ -426,6 +465,7 @@
       return running;
     }
     function request(delay = 250) {
+      if (manualOnly) return;
       if (!user || disposed || !enabled) return;
       const due = Date.now() + delay;
       if (timer !== null && scheduledAt <= due) return;
@@ -441,10 +481,12 @@
       user = next;
       if (!next) { publish('云端同步尚未初始化', '请登录同一账号。'); return; }
       if (!enabled) { publish('云端同步尚未初始化', '生产自动同步启用锁定；可先检查和导出备份。'); return; }
+      if (manualOnly) { const meta = readMeta(); publish(meta?.conflict ? '已有学习数据冲突，双方数据保留。' : '手动云端存档模式', '学习内容仍立即保存在本机；切换设备前请保存至云端。'); return; }
       unsubscribe = adapter.watchHead(next.uid, () => { if (epoch === token && user?.uid === next.uid) request(0); }, error => { if (epoch !== token) return; publish('同步失败，等待重试。', error.message); request(60000); });
       request(0);
     }
     const saved = global.PocketCloudSignal.subscribe(() => {
+      if (manualOnly) { publish('本机学习内容已保存', '尚未确认保存至云端，请点击保存至云端。'); return; }
       if (user && enabled && !disposed) {
         try {
           const meta = readMeta();
@@ -454,7 +496,14 @@
       }
       request();
     });
-    return Object.freeze({ view, inspect, initialize, inspectActivation, activate, setUser, retry: run, request,
+    async function archive(action) {
+      if (!['save','load'].includes(action) || !user || !enabled || disposed) throw Error('请先在云端模式登录原账号；本机数据未修改。');
+      if (running) throw Error('云端存档操作正在执行，请等待完成。');
+      const work = async () => { if (action === 'save') await global.PocketLearningContinuation?.capture({savedInput:true}); return reconcile(action); };
+      running = Promise.resolve().then(() => global.PocketLearningContinuation?.manual ? global.PocketLearningContinuation.manual(work) : work()).finally(() => { running = null; });
+      return running;
+    }
+    return Object.freeze({ view, inspect, initialize, inspectActivation, activate, setUser, archive, retry: manualOnly ? () => archive('load') : run, request,
       async dispose() { disposed = true; epoch++; user = null; clearTimer(timer); unsubscribe?.(); saved(); if (running) await running; } });
   }
   function savedDeletion(state, before) {

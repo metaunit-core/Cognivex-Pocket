@@ -73,6 +73,7 @@ async function connect() {
     service = await connectFirebase();
     engine = globalThis.PocketCloudBackup.createEngine({ adapter: service.adapter, onChange: render, passive: true });
     deviceSync = globalThis.PocketDeviceSync.create({ transport: engine, adapter: service.adapter,
+      manualOnly: true,
       activationAllowed: globalThis.PocketDeviceSync.PRODUCTION_ENABLED,
       hasInput: () => globalThis.PocketDeviceSyncUI?.hasInput() !== false,
       applyMemory: (value, options) => globalThis.PocketSyncMemory.apply(value, options),
@@ -260,6 +261,7 @@ async function stopCloud() {
   }
 }
 globalThis.PocketDeviceCloud = Object.freeze({
+  async archive(action) { await connect(); return deviceSync.archive(action); },
   requestSync(delay = 0) { deviceSync?.request(delay); },
   identity: () => { const user = engine?.view().user; return user ? { uid: user.uid } : null; },
   inspect: async () => { await connect(); return deviceSync.inspect(); },

@@ -11,7 +11,37 @@
   homeStatus.id = 'device-sync-status'; homeStatus.className = 'device-sync-status';
   homeStatus.setAttribute('role', 'status'); homeStatus.setAttribute('aria-live', 'polite');
   document.querySelector('.home-brand-header')?.after(homeStatus);
+  const archive = document.createElement('section');
+  archive.id = 'cloud-archive-actions'; archive.hidden = true;
+  archive.innerHTML = '<p id="cloud-archive-time"></p><div class="cloud-archive-grid"><button type="button" data-action="save"><strong>保存至云端</strong><span>上传本机完整状态</span></button><button type="button" data-action="load"><strong>从云端接续</strong><span>恢复最新完整状态</span></button></div><p id="cloud-archive-result" role="status" aria-live="polite"></p>';
+  homeStatus.after(archive);
+  let archiveBusy = false;
+  function archiveVisibility() {
+    const hidden = env.mode !== 'cloud-sync' || global.PocketNavigation?.current()?.page !== 'home';
+    if (archive.hidden !== hidden) archive.hidden = hidden;
+  }
+  new MutationObserver(archiveVisibility).observe(document.getElementById('pocket-main'), { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+  archive.addEventListener('click', async event => {
+    const button = event.target.closest('button[data-action]');
+    if (!button || archiveBusy) return;
+    archiveBusy = true;
+    const buttons = archive.querySelectorAll('button'); buttons.forEach(node => { node.disabled = true; });
+    get('cloud-archive-result').textContent = button.dataset.action === 'save' ? '正在保存完整学习状态并读回校验…' : '正在获取并校验完整学习状态…';
+    try {
+      await global.PocketDeviceCloud.archive(button.dataset.action);
+      get('cloud-archive-result').textContent = button.dataset.action === 'save' ? '保存成功，完整学习存档已读回校验。' : '接续成功，已恢复最新完整学习状态。';
+    } catch (error) { get('cloud-archive-result').textContent = '未完成：' + error.message + ' 原有学习数据已保留，可在排除原因后重试。'; }
+    finally { archiveBusy = false; buttons.forEach(node => { node.disabled = false; }); archiveVisibility(); updateArchiveTime(); }
+  });
+  function updateArchiveTime() {
+    try {
+      const meta = JSON.parse(env.requireStorage().getItem(global.PocketDeviceSync.META) || 'null');
+      const stamp = meta?.lastCloudSaveAt;
+      get('cloud-archive-time').textContent = '最近成功保存至云端：' + (stamp ? new Date(stamp).toLocaleString() : '本机暂无已核验的保存时间');
+    } catch (_) { get('cloud-archive-time').textContent = '最近成功保存时间暂不可读取'; }
+  }
   function render(view) {
+    archiveVisibility(); updateArchiveTime();
     homeStatus.textContent = env.mode === 'local-only' ? '本地数据模式，不参与同步。' : view.status;
     homeStatus.title = view.reason || '';
     if(view.conflictReport)get('device-sync-report').textContent='同步冲突自动只读核对（不含学习正文）：\n'+JSON.stringify(view.conflictReport,null,2)+'\n双方完整数据及共同基线已保全。真实学习差异未自动合并。';

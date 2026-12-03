@@ -95,7 +95,13 @@
     if (current?.sourceContext) return;
     const view = current?.page === 'output-sop' && ['operational','situations'].includes(current.level)
       ? { ...current, operational: global.PocketOutputSOP?.exportOperational(current.model) } : current;
-    const position = validView(view, JSON.parse(store.getItem('cognivex-pocket-state') || 'null'));
+    const learningState = JSON.parse(store.getItem('cognivex-pocket-state') || 'null');
+    let position = validView(view, learningState);
+    if (!position) {
+      const previous = read(KEY) || read(CONTROL);
+      const validated = previous?.uid === meta.uid && validView(previous.position?.view, learningState);
+      if (validated && JSON.stringify(validated) === JSON.stringify(previous.position)) position = validated;
+    }
     if (!position) return;
     const coreHash = await global.PocketCloudBackup.sha(original);
     const latest = read(global.PocketDeviceSync.META);
@@ -177,6 +183,7 @@
   }
   for (const name of ['click', 'input', 'change', 'keydown']) global.document?.addEventListener?.(name, event => {
     if (!event.isTrusted || applying || global.PocketEnvironment.mode !== 'cloud-sync') return;
+    if (event.target?.closest?.('#cloud-archive-actions')?.id === 'cloud-archive-actions') return;
     engaged = true;
     const target = event.target;
     if (target?.closest?.('#pocket-settings, #firebase-account')) return;
@@ -193,6 +200,7 @@
   global.document?.addEventListener?.('visibilitychange', () => { if (!global.document.hidden) foreground(); });
   global.addEventListener?.('online', () => { if (!engaged) eligible = true; global.PocketDeviceCloud?.requestSync?.(); });
   global.PocketLearningContinuation = Object.freeze({ SLOT, KEY, CONTROL, plan, acknowledge, accept, canReceive, capture, foreground, renderLocal,
+    async manual(work) { engaged = false; eligible = true; if (capturing) await capturing; return work(); },
     ready: () => capturing || Promise.resolve(),
     hasPending(uid) { if (read(KEY)?.uid !== uid) return false; const meta = read(global.PocketDeviceSync.META); return meta?.uid === uid && meta.conflict !== true; },
     renderIncoming(result, remote, uid) { if (!accept(result, remote, uid)) renderLocal(); },
