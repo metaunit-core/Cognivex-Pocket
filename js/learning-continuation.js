@@ -200,6 +200,11 @@
   global.document?.addEventListener?.('visibilitychange', () => { if (!global.document.hidden) foreground(); });
   global.addEventListener?.('online', () => { if (!engaged) eligible = true; global.PocketDeviceCloud?.requestSync?.(); });
   global.PocketLearningContinuation = Object.freeze({ SLOT, KEY, CONTROL, plan, acknowledge, accept, canReceive, capture, foreground, renderLocal,
+    async handoffPosition(backup,parent,id) {
+      const state=JSON.parse(backup.rawState),position=validView({page:'relearning'},state);
+      if (!position || !global.PocketRelearning.checkpoint(state)) throw Error('候选的iPad学习位置无效，未交接。');
+      return JSON.stringify({kind:KIND,version:1,id,coreHash:await global.PocketCloudBackup.sha(coreText(backup)),parent:headOf(parent),position});
+    },
     async manual(work) { engaged = false; eligible = true; if (capturing) await capturing; return work(); },
     ready: () => capturing || Promise.resolve(),
     hasPending(uid) { if (read(KEY)?.uid !== uid) return false; const meta = read(global.PocketDeviceSync.META); return meta?.uid === uid && meta.conflict !== true; },

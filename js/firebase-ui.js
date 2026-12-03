@@ -261,6 +261,7 @@ async function stopCloud() {
   }
 }
 globalThis.PocketDeviceCloud = Object.freeze({
+  async conflictHandoff(action,payload) { await connect(); return deviceSync.handoff(action,payload); },
   async archive(action) { await connect(); return deviceSync.archive(action); },
   requestSync(delay = 0) { deviceSync?.request(delay); },
   identity: () => { const user = engine?.view().user; return user ? { uid: user.uid } : null; },

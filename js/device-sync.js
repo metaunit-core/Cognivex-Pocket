@@ -497,13 +497,22 @@
       request();
     });
     async function archive(action) {
+      if (global.PocketConflictHandoff?.pending()) throw Error('本次一次性交接尚未完成，请在原交接入口重试；日常存档未覆盖任何数据。');
       if (!['save','load'].includes(action) || !user || !enabled || disposed) throw Error('请先在云端模式登录原账号；本机数据未修改。');
       if (running) throw Error('云端存档操作正在执行，请等待完成。');
       const work = async () => { if (action === 'save') await global.PocketLearningContinuation?.capture({savedInput:true}); return reconcile(action); };
       running = Promise.resolve().then(() => global.PocketLearningContinuation?.manual ? global.PocketLearningContinuation.manual(work) : work()).finally(() => { running = null; });
       return running;
     }
-    return Object.freeze({ view, inspect, initialize, inspectActivation, activate, setUser, archive, retry: manualOnly ? () => archive('load') : run, request,
+    const handoffController = global.PocketConflictHandoff?.create({transport,adapter,vault,readMeta,guard,online,hasInput,applyMemory,publish,project,
+      identity:()=>({uid:user?.uid,token:epoch}),exclusive:options.exclusive || global.PocketDataDeletion?.exclusive});
+    async function handoff(action,payload) {
+      if (!handoffController || running) throw Error('一次性交接尚未就绪或有操作正在执行。');
+      const work=()=>handoffController.execute(action,payload);
+      running=Promise.resolve().then(()=>global.PocketLearningContinuation?.manual ? global.PocketLearningContinuation.manual(work) : work()).finally(()=>{running=null;});
+      return running;
+    }
+    return Object.freeze({ view, inspect, initialize, inspectActivation, activate, setUser, archive, handoff, retry: manualOnly ? () => archive('load') : run, request,
       async dispose() { disposed = true; epoch++; user = null; clearTimer(timer); unsubscribe?.(); saved(); if (running) await running; } });
   }
   function savedDeletion(state, before) {
@@ -514,7 +523,7 @@
       STORE.setItem('pocket-sync-deletion-v1', JSON.stringify({ before: text(prior), after: text(entries()) }));
     } catch (_) {}
   }
-  global.PocketDeviceSync = Object.freeze({ create, KEYS, META, JOURNAL, REPAIR_JOURNAL, PRODUCTION_ENABLED, recoveryReady() { global.PocketSyncBootstrap?.recoveryReady(); if (recoveryError) throw Error(recoveryError); },
+  global.PocketDeviceSync = Object.freeze({ create, KEYS, META, JOURNAL, REPAIR_JOURNAL, PRODUCTION_ENABLED, recoveryReady() { global.PocketSyncBootstrap?.recoveryReady(); global.PocketConflictHandoff?.recoveryReady(); if (recoveryError) throw Error(recoveryError); },
     safetyReference() { const journal = JSON.parse(STORE.getItem(REPAIR_JOURNAL) || STORE.getItem(JOURNAL) || 'null'); return journal?.version === 2 ? journal.rescue : JSON.parse(STORE.getItem(META) || 'null')?.rescueKey || null; },
     invalidate() { const raw = STORE.getItem(META); if (raw) STORE.setItem(META, JSON.stringify({ ...JSON.parse(raw), conflict: true })); },
     authorizeDeletion: state => deletions.add(state), savedDeletion });

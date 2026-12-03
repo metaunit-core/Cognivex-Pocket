@@ -41,6 +41,7 @@
     } catch (_) { get('cloud-archive-time').textContent = '最近成功保存时间暂不可读取'; }
   }
   function render(view) {
+    global.PocketConflictHandoff?.refresh();
     archiveVisibility(); updateArchiveTime();
     homeStatus.textContent = env.mode === 'local-only' ? '本地数据模式，不参与同步。' : view.status;
     homeStatus.title = view.reason || '';
