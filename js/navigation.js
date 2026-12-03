@@ -97,7 +97,24 @@
     register: (page,handler) => {handlers[page]=handler;}
   };
   const home = document.getElementById('pocket-home-button');
-  home?.addEventListener('click', () => { hideTools(); handlers.home?.({page:'home'}); window.scrollTo?.(0,0); });
+  let returningHome = false;
+  home?.addEventListener('click', async () => {
+    if (returningHome) return;
+    returningHome = true;
+    try {
+      document.activeElement?.blur?.();
+      await new Promise(resolve => window.setTimeout(resolve,0));
+      if (globalThis.PocketDeviceSyncUI?.hasUnsubmitted()) {
+        window.alert('存在尚未提交的输入，请先在原页面保存。当前输入及学习数据均已保留。');
+        return;
+      }
+      const settings = document.getElementById('pocket-settings');
+      if (settings) settings.open = false;
+      document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close());
+      hideTools(); handlers.home?.({page:'home'}); window.scrollTo?.(0,0);
+      if (globalThis.PocketEnvironment.mode === 'cloud-sync') globalThis.PocketLearningContinuation?.foreground();
+    } finally { returningHome = false; }
+  });
   const back = document.getElementById('pocket-back-button');
   back?.addEventListener('click',goBack);
   function goBack() {

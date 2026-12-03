@@ -212,6 +212,15 @@
     },
     async manual(work) { engaged = false; eligible = true; if (capturing) await capturing; return work(); },
     ready: () => capturing || Promise.resolve(),
+    async archivePending(uid) {
+      if (capturing) await capturing;
+      const candidate=read(KEY),known=read(CONTROL);
+      if (candidate?.uid!==uid || candidate.version!==1) return false;
+      const raw=localText(),position=validView(candidate.position?.view,JSON.parse(store.getItem('cognivex-pocket-state') || 'null'));
+      if (!position || JSON.stringify(position)!==JSON.stringify(candidate.position) || candidate.coreHash!==await global.PocketCloudBackup.sha(raw)) return false;
+      if (localText()!==raw) return true;
+      return !(known?.uid===uid && known.coreHash===candidate.coreHash && JSON.stringify(known.position)===JSON.stringify(candidate.position));
+    },
     hasPending(uid) { if (read(KEY)?.uid !== uid) return false; const meta = read(global.PocketDeviceSync.META); return meta?.uid === uid && meta.conflict !== true; },
     renderIncoming(result, remote, uid) { if (!accept(result, remote, uid)) renderLocal(); },
     suspend(work) { const previous = applying; applying = true; try { return work(); } finally { applying = previous; } } });

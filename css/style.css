@@ -1608,6 +1608,8 @@ button.video-path-card { cursor:pointer; }
  .cloud-archive-grid button:hover { border-color: #a8c6f3; }
  .cloud-archive-grid button:active { background: #23405f; }
  .cloud-archive-grid button:focus-visible { outline: 2px solid #a8c6f3; outline-offset: 2px; }
+ .cloud-archive-grid button.cloud-archive-attention { background: #302719; border-color: #B89448; color: #EDC36C; }
+ .cloud-archive-grid button.cloud-archive-attention span { color: #EDC36C; }
  #device-sync-settings select { width: 100%; min-height: 44px; color: #f5f8ff; background: #142133; border: 1px solid #38536f; border-radius: 8px; padding: 8px; }
  #device-sync-report { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 13px; }
  #sync-preflight-result { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; max-width: 100%; }

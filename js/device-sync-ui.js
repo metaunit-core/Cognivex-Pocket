@@ -15,6 +15,19 @@
   archive.id = 'cloud-archive-actions'; archive.hidden = true;
   archive.innerHTML = '<p id="cloud-archive-time"></p><div class="cloud-archive-grid"><button type="button" data-action="save"><strong>保存至云端</strong><span>上传本机完整状态</span></button><button type="button" data-action="load"><strong>从云端接续</strong><span>恢复最新完整状态</span></button></div><p id="cloud-archive-result" role="status" aria-live="polite"></p>';
   homeStatus.after(archive);
+  const archiveHint = document.createElement('p');archiveHint.id='cloud-archive-reminder';archiveHint.setAttribute('role','status');
+  archive.append(archiveHint);
+  function archiveReminders(reminder = {unknown:true}) {
+    const save=archive.querySelector('[data-action="save"]'),load=archive.querySelector('[data-action="load"]');
+    for(const [button,active] of [[save,reminder.save],[load,reminder.load]]) {
+      button.classList.toggle('cloud-archive-attention',!!active);
+      button.classList.toggle('daily-review-attention',!!active);
+    }
+    save.querySelector('span').textContent=reminder.save?'有新进度尚未上传':'上传本机完整状态';
+    load.querySelector('span').textContent=reminder.load?'发现更新的云端存档':'恢复最新完整状态';
+    archiveHint.textContent=[reminder.save?'离开本设备前，请保存最新学习进度':'',reminder.load?'开始学习前，请接续最新云端进度':'',
+      reminder.conflict?'双方状态需核对，保留现有冲突保护，请勿覆盖':'',reminder.unknown?'云端状态待核验':''].filter(Boolean).join('；');
+  }
   let archiveBusy = false;
   function archiveVisibility() {
     const hidden = env.mode !== 'cloud-sync';
@@ -43,6 +56,7 @@
   function render(view) {
     global.PocketConflictHandoff?.refresh();
     archiveVisibility(); updateArchiveTime();
+    archiveReminders(view.archiveReminder);
     homeStatus.textContent = env.mode === 'local-only' ? '本地数据模式，不参与同步。' : view.status;
     homeStatus.title = view.reason || '';
     if(view.conflictReport)get('device-sync-report').textContent='同步冲突自动只读核对（不含学习正文）：\n'+JSON.stringify(view.conflictReport,null,2)+'\n双方完整数据及共同基线已保全。真实学习差异未自动合并。';
