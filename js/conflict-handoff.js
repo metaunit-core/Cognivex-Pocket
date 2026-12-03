@@ -69,7 +69,56 @@
       if (copy.kind !== ID || copy.uid !== identity.uid || copy.role !== operation.role || await sha(copy.originalText) !== reference[operation.role]) throw Error('交接来源安全副本不匹配，已停止。');
       await verified(copy.local); await verified(copy.remote);
       if (core(copy.local) !== copy.originalText) throw Error('交接原文副本不一致。');
+      if (operation.phoneTaskSafety) {
+        const saved = await api.vault.read(operation.phoneTaskSafety);
+        if (operation.role !== 'phone' || saved.kind !== ID+'-phone-task' || saved.uid !== identity.uid || !same(saved.source,operation.safety)) throw Error('手机重学安全副本来源不符，已停止。');
+        await verified(saved.copy.local);
+        if (core(saved.copy.local) !== saved.copy.originalText || !phoneTaskOnly(copy,saved.copy)) throw Error('手机安全副本存在非本次重学差异，已停止。');
+        return saved.copy;
+      }
       return copy;
+    }
+    function phoneTaskOnly(before,after) {
+      const previous = JSON.parse(before.local.rawState), actual = JSON.parse(after.local.rawState);
+      const pairs = value => JSON.parse(value.originalText);
+      if (pairs(before).some(([key,value]) => key !== 'cognivex-pocket-state' && pairs(after).find(entry=>entry[0]===key)?.[1] !== value)) return false;
+      if (!global.PocketRelearning || !global.PocketReviewAdmission) return false;
+      const expected = JSON.parse(before.local.rawState), batch = actual.relearning;
+      if (!batch || !Array.isArray(batch.queue)) return false;
+      if (!same(expected.relearning,batch)) {
+        if (!Number.isFinite(batch.startedAt) || batch.queue.length !== 1 || typeof batch.id !== 'string' || batch.id === previous.relearning?.id) return false;
+        delete expected.relearning;
+        global.PocketRelearning.start(expected,batch.queue.map(item=>item.materialId),batch.startedAt);
+        const generated = expected.relearning, generatedId = generated.id;
+        generated.id=batch.id;
+        generated.queue.forEach(item=>{item.taskId=item.taskId.replace(generatedId+':',batch.id+':');});
+        const run = global.PocketExecutor.getCurrentGroup(generated.engine).run;
+        const actualRun = global.PocketExecutor.getCurrentGroup(batch.engine).run;
+        if (!Number.isFinite(actualRun?.startedAt) || actualRun.startedAt < batch.startedAt) return false;
+        run.startedAt=actualRun.startedAt;
+      }
+      const equal = () => JSON.stringify(expected) === JSON.stringify(actual);
+      if (equal()) return JSON.stringify(previous) !== JSON.stringify(actual);
+      global.PocketReviewAdmission.trackEntry(expected,'selected');
+      return equal() && JSON.stringify(previous) !== JSON.stringify(actual);
+    }
+    async function phoneTaskCopy(remote,operation,copy) {
+      if (local() === copy.originalText) return {operation,copy};
+      if (operation.phoneTaskSafety) throw Error('安全副本建立后本机再次变化，保留全部数据并停止。');
+      const expected = local(), originalMeta = store().getItem(global.PocketDeviceSync.META);
+      const localBackup = await global.PocketLearningBackup.create();await verified(localBackup);
+      const current = {...copy,local:localBackup,originalText:expected,originalMeta,
+        originalView:global.PocketNavigation?.current() || {page:'home'},
+        originalContinuation:continuation() ? [continuation().KEY,continuation().CONTROL].map(key=>({key,content:store().getItem(key)})) : []};
+      if (core(localBackup) !== expected || !phoneTaskOnly(copy,current)) throw Error('手机出现本次重学点击以外的学习数据变化，未覆盖，请保留当前数据。');
+      const record = {...current,version:1,kind:ID+'-phone-task',uid:operation.uid,source:operation.safety,copy:current};
+      const phoneTaskSafety = await api.vault.save(record);
+      if (!same(await api.vault.read(phoneTaskSafety),record)) throw Error('手机当前完整安全副本读回失败，未继续。');
+      const latest = await api.adapter.head(operation.uid);
+      ready();
+      if (local() !== expected || store().getItem(global.PocketDeviceSync.META) !== originalMeta || !same(read(),operation) || !same(headOf(latest),headOf(remote.head))) throw Error('手机保全期间学习数据或云端版本变化，原数据保留。');
+      operation={...operation,phoneTaskSafety};journal(operation);
+      return {operation,copy:current};
     }
     async function recover(operation) {
       const copy = await readCopy(operation), targetRecord = await api.vault.read(operation.targetReference);
@@ -137,7 +186,7 @@
           api.applyMemory(JSON.parse(incoming.rawState),{deferNavigation:true});
           if (continuation()) continuation().renderIncoming({...positions,conflict:false},remote,identity.uid);
           if (local() !== core(incoming)) throw Error('接续后的学习原文不一致。');
-          const next = {...JSON.parse(expectedMeta),base:core(incoming),generation:remote.head.generation,revision:remote.head.revision,snapshotId:remote.head.snapshotId,conflict:false,rescueKey:operation.safety};
+          const next = {...JSON.parse(expectedMeta),base:core(incoming),generation:remote.head.generation,revision:remote.head.revision,snapshotId:remote.head.snapshotId,conflict:false,rescueKey:operation.phoneTaskSafety || operation.safety};
           delete next.conflictReport;
           store().setItem(global.PocketDeviceSync.META,JSON.stringify(next));
           if (store().getItem(global.PocketDeviceSync.META) !== JSON.stringify(next)) throw Error('交接基线读回失败。');
@@ -213,9 +262,10 @@
       }
       if (action === 'phone') {
         if (operation?.role !== 'phone') throw Error('手机需要先完成本次只读核对，原记录保留。');
-        const copy = await readCopy(operation);
+        let copy = await readCopy(operation);
         const envelope = JSON.parse(remote.snapshot.backup.entries.find(entry=>entry.key===continuation().SLOT)?.content || 'null');
         if (remote.head.revision !== reference.revision+1 || await sha(core(remote.snapshot.backup)) !== reference.candidate || envelope?.id !== ID || !same(envelope.parent,{generation:reference.generation,revision:reference.revision,snapshotId:operation.proof.head.snapshotId})) throw Error('云端不是本次已验证交接版本，手机未接续。');
+        ({operation,copy}=await phoneTaskCopy(remote,operation,copy));
         return apply(remote,{...operation,phase:'verified',head:headOf(remote.head)},copy);
       }
       throw Error('交接操作无效。');

@@ -60,10 +60,44 @@ const sha=text=>createHash('sha256').update(text).digest('hex');
   assert.equal(await app.core(tablet.page),expectedCore);
   assert.equal(await tablet.page.evaluate(()=>PocketNavigation.current().page),'relearning');
   assert.equal(await tablet.page.evaluate(()=>PocketRelearning.checkpoint(PocketStorage.loadState()).batchId),JSON.parse(candidate.rawState).relearning.id);
+  const phoneExtra=await phone.page.evaluate(()=>{
+   const state=PocketStorage.loadState();
+   const next=PocketStorage.updateState(state,value=>{
+    delete value.relearning;
+    PocketRelearning.start(value,[value.materials.find(item=>item.groups.length).id]);
+    PocketReviewAdmission.trackEntry(value,'selected');
+   });
+   PocketSyncMemory.apply(next);
+   return localStorage.getItem('cognivex-pocket-state');
+  });
+  assert.equal((await app.core(phone.page))!==beforePhone,true);
+  const retained=await phone.page.evaluate(async()=>{
+   const raw=localStorage.getItem('cognivex-pocket-state');
+   localStorage.setItem('cognivex-pocket-state',JSON.stringify({...JSON.parse(raw),newPhoneNote:'must retain'}));
+   try{await PocketDeviceCloud.conflictHandoff('phone',{confirmed:true});return '';}catch(error){return error.message;}
+   finally{localStorage.setItem('cognivex-pocket-state',raw);}
+  });
+  assert.match(retained,/重学点击以外/);assert.equal(app.cloud.stats.commits,1);
+  const rollback=await phone.page.evaluate(async()=>{
+   const memory=PocketSyncMemory;let once=true;
+   globalThis.PocketSyncMemory={...memory,apply(...args){if(once){once=false;throw Error('isolated phone apply failed');}return memory.apply(...args);}};
+   try{await PocketDeviceCloud.conflictHandoff('phone',{confirmed:true});return '';}catch(error){return error.message;}
+   finally{globalThis.PocketSyncMemory=memory;}
+  });
+  assert.match(rollback,/isolated phone apply failed/);
+  assert.equal(await phone.page.evaluate(()=>localStorage.getItem('cognivex-pocket-state'))===phoneExtra,true);
+  assert.equal(app.cloud.stats.commits,1);
+  await phone.page.reload({waitUntil:'networkidle'});await phone.page.evaluate(()=>__auth({uid:'A'}));
   await openControls(phone.page);await phone.page.locator('[data-handoff="phone"]').click();
   await phone.page.waitForFunction(()=>PocketConflictHandoff.complete());
   assert.ok(alerts.some(message=>message.includes('本次交接完成，revision 9 已完整核验')));
   assert.equal(await app.core(phone.page),expectedCore);assert.equal(await markers(tablet.page),tabletMarkers);assert.equal(await markers(phone.page),phoneMarkers);
+  assert.equal(app.cloud.stats.commits,1);
+  assert.equal(await phone.page.evaluate(async()=>{
+   const operation=JSON.parse(localStorage.getItem(PocketConflictHandoff.KEY));
+   const saved=await PocketSyncVault.read(operation.phoneTaskSafety);
+   return saved.copy.local.rawState;
+  }),phoneExtra);
   assert.equal(await phone.page.evaluate(()=>PocketCloudBackup.resetHandoffComplete()),true);
   for(const device of [tablet,phone]){
    await device.page.evaluate(()=>PocketDeviceSyncUI.render({status:'交接完成'}));
