@@ -6,6 +6,7 @@
   const read = key => { try { return JSON.parse(store.getItem(key) || 'null'); } catch (_) { return null; } };
   const fields = ['page', 'view', 'model', 'level', 'stage', 'method', 'outputPage', 'learningMode', 'videoId', 'subject', 'focusGroup', 'questionList'];
   let engaged = false, eligible = true, blurred = false, applying = false, captureEpoch = 0, captureError = '', capturing = null;
+  let lastInteraction = null;
   const coreText = backup => JSON.stringify(global.PocketDeviceSync.KEYS.map(key => [key, backup.entries.find(entry => entry.key === key)?.content ?? null]));
   const localText = () => JSON.stringify(global.PocketDeviceSync.KEYS.map(key => [key, store.getItem(key)]));
   const sameHead = (left, right) => !!left && !!right && ['generation', 'revision', 'snapshotId'].every(key => left[key] === right[key]);
@@ -185,6 +186,7 @@
     if (!event.isTrusted || applying || global.PocketEnvironment.mode !== 'cloud-sync') return;
     if (event.target?.closest?.('#cloud-archive-actions')?.id === 'cloud-archive-actions') return;
     engaged = true;
+    lastInteraction = {event:name,tag:event.target?.tagName || null,id:event.target?.id || null};
     const target = event.target;
     if (target?.closest?.('#pocket-settings, #firebase-account')) return;
     const savedInput = ['input','change'].includes(name), before = savedInput ? localText() : null;
@@ -200,6 +202,9 @@
   global.document?.addEventListener?.('visibilitychange', () => { if (!global.document.hidden) foreground(); });
   global.addEventListener?.('online', () => { if (!engaged) eligible = true; global.PocketDeviceCloud?.requestSync?.(); });
   global.PocketLearningContinuation = Object.freeze({ SLOT, KEY, CONTROL, plan, acknowledge, accept, canReceive, capture, foreground, renderLocal,
+    receiveDiagnostics() { return {engaged,hidden:!!global.document?.hidden,
+      openWindows:[...(global.document?.querySelectorAll?.('dialog[open], #pocket-settings[open]') || [])].map(node=>({tag:node.tagName,id:node.id || null})),
+      lastInteraction,capturing:!!capturing}; },
     async handoffPosition(backup,parent,id) {
       const state=JSON.parse(backup.rawState),position=validView({page:'relearning'},state);
       if (!position || !global.PocketRelearning.checkpoint(state)) throw Error('候选的iPad学习位置无效，未交接。');

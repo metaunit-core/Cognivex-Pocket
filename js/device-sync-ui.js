@@ -180,6 +180,12 @@
     for (const node of pending) if (!node.isConnected) pending.delete(node);
     return pending.size > 0;
   }
-  global.PocketDeviceSyncUI = Object.freeze({ render, hasUnsubmitted, hasInput() { return hasUnsubmitted() || editable(document.activeElement); } });
+  global.PocketDeviceSyncUI = Object.freeze({ render, hasUnsubmitted,
+    inputDiagnostics() {
+      const describe = node => ({tag:node.tagName,id:node.id || null,type:node.type || null});
+      return {pending:[...pending].filter(node=>node.isConnected).map(describe),
+        focused:editable(document.activeElement) ? describe(document.activeElement) : null};
+    },
+    hasInput() { return hasUnsubmitted() || editable(document.activeElement); } });
   render({ status: env.mode === 'cloud-sync' ? '云端同步尚未初始化' : '本地数据模式，不参与同步。' });
 })(globalThis);

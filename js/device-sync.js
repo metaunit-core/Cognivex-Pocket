@@ -337,7 +337,26 @@
       if (!isolate || !applyMemory) throw Error('缺少安全隔离或内存更新接口，未应用远端数据。');
       await isolate(() => {
         guard(token, uid);
-        if (hasInput() || global.PocketLearningContinuation?.canReceive() === false || text(entries()) !== meta.base || STORE.getItem(META) !== previous || originalContinuation.some(entry=>STORE.getItem(entry.key)!==entry.content)) throw Error('本机存在输入、新修改或正在学习，稍后重试。');
+        if (hasInput() || global.PocketLearningContinuation?.canReceive() === false || text(entries()) !== meta.base || STORE.getItem(META) !== previous || originalContinuation.some(entry=>STORE.getItem(entry.key)!==entry.content)) {
+          const reasons = [], current = entries(), rawMeta = STORE.getItem(META);
+          if (hasInput()) reasons.push('输入保护：'+JSON.stringify(global.PocketDeviceSyncUI?.inputDiagnostics?.() || {active:true}));
+          if (continuation?.canReceive() === false) reasons.push('页面保护：'+JSON.stringify(continuation.receiveDiagnostics?.() || {blocked:true}));
+          if (text(current) !== meta.base) {
+            let baseline = [];
+            try { baseline = JSON.parse(meta.base); } catch (_) {}
+            reasons.push('学习原文与同步基线不同：'+current.filter(entry=>baseline.find(item=>item[0]===entry.key)?.[1]!==entry.content).map(entry=>entry.key).join('、'));
+          }
+          if (rawMeta !== previous) {
+            try {
+              const before = JSON.parse(previous), after = JSON.parse(rawMeta);
+              const fields = [...new Set([...Object.keys(before || {}),...Object.keys(after || {})])].filter(key=>JSON.stringify(before?.[key])!==JSON.stringify(after?.[key]));
+              reasons.push('绑定元数据在核验期间变化：'+META+'；字段：'+(fields.join('、') || '原文格式'));
+            } catch (_) { reasons.push('绑定元数据在核验期间变化：'+META+'；记录不可解析'); }
+          }
+          const changedPosition = originalContinuation.filter(entry=>STORE.getItem(entry.key)!==entry.content);
+          if (changedPosition.length) reasons.push('学习位置在核验期间变化：'+changedPosition.map(entry=>entry.key).join('、'));
+          throw Error('本机存在输入、新修改或正在学习，稍后重试。具体条件：'+reasons.join('；')+'。云端快照已核验，本地恢复尚未开始；未覆盖学习数据。');
+        }
         const journal = JSON.stringify({ version: 2, rescue: rescueKey, uid });
         STORE.setItem(JOURNAL, journal);
         if (STORE.getItem(JOURNAL) !== journal) throw Error('同步恢复日志写入失败。');
