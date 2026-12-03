@@ -65,7 +65,7 @@ const local=device=>JSON.stringify(device.context.PocketDeviceSync.KEYS.map(key=
  const result=await tablet.sync.handoff('ipad',{confirmed:true});assert.equal(result.complete,true);assert.equal(result.revision,9);assert.equal(cloud.stats.commits,initialCommits+1);
  const candidate=JSON.parse(candidateText);assert.equal(local(tablet),core(tablet.context,candidate));
  const phoneRaw=phone.store.get('cognivex-pocket-state');phone.store.set('cognivex-pocket-state',JSON.stringify({...JSON.parse(phoneRaw),newPhoneNote:'keep'}));
- await assert.rejects(phone.sync.handoff('phone',{confirmed:true}),/变化/);assert.notEqual(local(phone),originalPhone);phone.store.set('cognivex-pocket-state',phoneRaw);
+ await assert.rejects(phone.sync.handoff('phone',{confirmed:true}),/不一致/);assert.notEqual(local(phone),originalPhone);phone.store.set('cognivex-pocket-state',phoneRaw);
  phone.fail(phone.context.PocketDeviceSync.META);await assert.rejects(phone.sync.handoff('phone',{confirmed:true}),/Quota/);assert.equal(local(phone),originalPhone);
  assert.equal((await phone.sync.handoff('phone',{confirmed:true})).complete,true);assert.equal(local(phone),local(tablet));
  for(const target of [tablet,phone]){assert.equal(target.context.PocketConflictHandoff.complete(),true);await assert.rejects(target.sync.handoff('phone',{confirmed:true}),/已经完成/);}

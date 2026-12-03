@@ -10,6 +10,7 @@
     candidate: '8d16836ca9be1548cc916a1882169207409fa3fb3f9935848352e6bb4732afaa',
     file: 'd71cd9297308ef177a045c7f03d03d8eb9ada0bca0f1343b27872377695d7e5b'
   });
+  const approvedPhoneCompletion = '3352186ee812b2606e97bae2caffc80655ad8a065214a0ede900279ab311f69d';
   const store = () => global.PocketEnvironment.requireStorage();
   const read = () => JSON.parse(store().getItem(KEY) || 'null');
   const headOf = head => Object.fromEntries(['uid','generation','revision','snapshotId','dataHash'].map(key => [key,head[key]]));
@@ -73,10 +74,13 @@
         const saved = await api.vault.read(operation.phoneTaskSafety);
         if (operation.role !== 'phone' || saved.kind !== ID+'-phone-task' || saved.uid !== identity.uid || !same(saved.source,operation.safety)) throw Error('手机重学安全副本来源不符，已停止。');
         await verified(saved.copy.local);
-        if (core(saved.copy.local) !== saved.copy.originalText || !phoneTaskOnly(copy,saved.copy)) throw Error('手机安全副本存在非本次重学差异，已停止。');
+        if (core(saved.copy.local) !== saved.copy.originalText || !(await acceptedPhoneCopy(copy,saved.copy))) throw Error('手机安全副本存在非本次重学差异，已停止。');
         return saved.copy;
       }
       return copy;
+    }
+    async function acceptedPhoneCopy(before,after) {
+      return await sha(before.originalText) === reference.phone && await sha(after.originalText) === approvedPhoneCompletion || phoneTaskOnly(before,after);
     }
     function phoneTaskOnly(before,after) {
       const previous = JSON.parse(before.local.rawState), actual = JSON.parse(after.local.rawState);
@@ -103,15 +107,19 @@
       return equal() && JSON.stringify(previous) !== JSON.stringify(actual);
     }
     async function phoneTaskCopy(remote,operation,copy) {
-      if (local() === copy.originalText) return {operation,copy};
-      if (operation.phoneTaskSafety) throw Error('安全副本建立后本机再次变化，保留全部数据并停止。');
+      if (local() === copy.originalText && store().getItem(global.PocketDeviceSync.META) === copy.originalMeta) return {operation,copy};
+      const source = await api.vault.read(operation.safety);
       const expected = local(), originalMeta = store().getItem(global.PocketDeviceSync.META);
+      const oldBinding = JSON.parse(source.originalMeta), binding = JSON.parse(originalMeta);
+      const bindingFields = ['version','uid','generation','revision','snapshotId','base','approval'];
+      const changed = bindingFields.filter(key=>!same(oldBinding?.[key],binding?.[key]));
+      if (changed.length) throw Error('手机绑定凭据变化：'+changed.join('、')+'；未覆盖。');
       const localBackup = await global.PocketLearningBackup.create();await verified(localBackup);
       const current = {...copy,local:localBackup,originalText:expected,originalMeta,
         originalView:global.PocketNavigation?.current() || {page:'home'},
         originalContinuation:continuation() ? [continuation().KEY,continuation().CONTROL].map(key=>({key,content:store().getItem(key)})) : []};
-      if (core(localBackup) !== expected || !phoneTaskOnly(copy,current)) throw Error('手机出现本次重学点击以外的学习数据变化，未覆盖，请保留当前数据。');
-      const record = {...current,version:1,kind:ID+'-phone-task',uid:operation.uid,source:operation.safety,copy:current};
+      if (core(localBackup) !== expected || !(await acceptedPhoneCopy(source,current))) throw Error('手机数据与本次已授权舍弃的重学状态不一致，未覆盖，请保留当前数据。');
+      const record = {...current,version:1,kind:ID+'-phone-task',uid:operation.uid,source:operation.safety,previousSafety:operation.phoneTaskSafety || null,copy:current};
       const phoneTaskSafety = await api.vault.save(record);
       if (!same(await api.vault.read(phoneTaskSafety),record)) throw Error('手机当前完整安全副本读回失败，未继续。');
       const latest = await api.adapter.head(operation.uid);

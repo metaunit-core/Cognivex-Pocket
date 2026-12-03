@@ -60,16 +60,14 @@ const sha=text=>createHash('sha256').update(text).digest('hex');
   assert.equal(await app.core(tablet.page),expectedCore);
   assert.equal(await tablet.page.evaluate(()=>PocketNavigation.current().page),'relearning');
   assert.equal(await tablet.page.evaluate(()=>PocketRelearning.checkpoint(PocketStorage.loadState()).batchId),JSON.parse(candidate.rawState).relearning.id);
-  const phoneExtra=await phone.page.evaluate(()=>{
-   const state=PocketStorage.loadState();
-   const next=PocketStorage.updateState(state,value=>{
-    delete value.relearning;
-    PocketRelearning.start(value,[value.materials.find(item=>item.groups.length).id]);
-    PocketReviewAdmission.trackEntry(value,'selected');
-   });
-   PocketSyncMemory.apply(next);
+  const latestPhone=JSON.parse(fs.readFileSync(process.env.POCKET_HANDOFF_PHONE_CURRENT,'utf8'));
+  const phoneExtra=await phone.page.evaluate(backup=>{
+   localStorage.setItem('cognivex-pocket-state',backup.rawState);
+   PocketSyncMemory.apply(JSON.parse(backup.rawState));
+   const key=PocketDeviceSync.META,meta=JSON.parse(localStorage.getItem(key));
+   localStorage.setItem(key,JSON.stringify({...meta,conflictReport:{reason:'updated conflict diagnostics'}}));
    return localStorage.getItem('cognivex-pocket-state');
-  });
+  },latestPhone);
   assert.equal((await app.core(phone.page))!==beforePhone,true);
   const retained=await phone.page.evaluate(async()=>{
    const raw=localStorage.getItem('cognivex-pocket-state');
@@ -77,7 +75,14 @@ const sha=text=>createHash('sha256').update(text).digest('hex');
    try{await PocketDeviceCloud.conflictHandoff('phone',{confirmed:true});return '';}catch(error){return error.message;}
    finally{localStorage.setItem('cognivex-pocket-state',raw);}
   });
-  assert.match(retained,/重学点击以外/);assert.equal(app.cloud.stats.commits,1);
+  assert.match(retained,/已授权舍弃的重学状态不一致/);assert.equal(app.cloud.stats.commits,1);
+  const bindingRejection=await phone.page.evaluate(async()=>{
+   const key=PocketDeviceSync.META,raw=localStorage.getItem(key),meta=JSON.parse(raw);
+   localStorage.setItem(key,JSON.stringify({...meta,base:meta.base+' '}));
+   try{await PocketDeviceCloud.conflictHandoff('phone',{confirmed:true});return '';}catch(error){return error.message;}
+   finally{localStorage.setItem(key,raw);}
+  });
+  assert.match(bindingRejection,/绑定凭据变化：base/);
   const rollback=await phone.page.evaluate(async()=>{
    const memory=PocketSyncMemory;let once=true;
    globalThis.PocketSyncMemory={...memory,apply(...args){if(once){once=false;throw Error('isolated phone apply failed');}return memory.apply(...args);}};
