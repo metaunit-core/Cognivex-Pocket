@@ -17,7 +17,7 @@
   homeStatus.after(archive);
   let archiveBusy = false;
   function archiveVisibility() {
-    const hidden = env.mode !== 'cloud-sync' || global.PocketNavigation?.current()?.page !== 'home';
+    const hidden = env.mode !== 'cloud-sync';
     if (archive.hidden !== hidden) archive.hidden = hidden;
   }
   new MutationObserver(archiveVisibility).observe(document.getElementById('pocket-main'), { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
