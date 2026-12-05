@@ -39,6 +39,9 @@
   function habitsIcon(name) {
     const paths = {
       cloud: 'M6 18a4 4 0 1 1 0-8 6 6 0 0 1 11.5-1A4.5 4.5 0 0 1 18 18Z',
+      chevron: 'm9 5 7 7-7 7',
+      tick: 'm5 12 4 4L19 6',
+      graduation: 'm2 9 10-5 10 5-10 5Zm4 2v6c4 3 8 3 12 0v-6m4-2v8',
       book: 'M12 5c-3-2-6-2-10-1v15c4-1 7-1 10 1 3-2 6-2 10-1V4c-4-1-7-1-10 1Zm0 0v15',
       library: 'M3 3v18m5-18v18m5-18v18m3-17 5 16M2 21h20',
       file: 'M14 2H5v20h14V7Zm0 0v5h5M8 12h8m-8 4h8',
@@ -207,6 +210,7 @@
         <section class="habits-schedule-step"><h3>02 · 电子化沉淀</h3><h4>收集重点题目和心得笔记</h4><p>将值得反复重做的重点题目拍照，并将解题心得、总结笔记统一整理到平板电子进步本中。</p><p>优先收集处于能力边界区、值得反复训练的题目，不盲目收集所有题目。</p></section>
         <div class="habits-flow-arrow">${habitsIcon('down')}</div>
         <section class="habits-schedule-step"><h3>03 · 后续安排</h3><h4>再去工作（灵活变动）</h4><p>完成上述纸质资料的学习及电子化沉淀后，再根据实际情况灵活安排工作与学习。</p></section>
+        <section class="habits-nus-direction"><h3>${habitsIcon('graduation')}长期学习方向 · NUS CS</h3><p>进入 NUS CS 后，每学会一门专业知识，就思考它能够解决 Cognivex 的什么问题。</p></section>
         <section class="habits-schedule-insight"><h3>一句话心得</h3><p>先消化纸质资料，再将重点题目和心得沉淀为可随身携带、反复学习的电子资源，灵活安排工作与学习。</p></section>
       </section>
       <section class="habits-card habits-normal">
@@ -326,6 +330,39 @@
       <section class="training-goal"><h2>最终看 3 件事</h2><p>01 · 会做的题<br>能不能又快又准？</p><p>02 · 第一次见到的题<br>能不能在高考规定时间和环境下稳定拿分？</p><p>03 · 达标—能力链模型<br>能不能越来越准确地定位断点，并指导下一步训练？</p></section>
       <p class="training-cycle">检测<br>↓<br>找断点<br>↓<br>专题突破<br>↓<br>再检测</p><button id="training-breakthrough" type="button">返回分组阶段 → 专题突破</button><button id="training-detection-overview" class="practice-back" type="button">← 返回学习训练总纲</button>
     </section>`;
+  const habits=get('training-learning-habits');
+  const habitsGraphic=name=>{const holder=document.createElement('span');holder.innerHTML=habitsIcon(name);return holder.firstElementChild;};
+  habits.querySelectorAll('.habits-schedule-step')[1].lastElementChild.classList.add('habits-priority');
+  const normalSteps=habits.querySelectorAll('.habits-checklist > li');
+  normalSteps.forEach((step,index)=>{
+    if(index===normalSteps.length-1)return;
+    const arrow=document.createElement('li');arrow.className='habits-check-arrow';arrow.setAttribute('aria-hidden','true');arrow.append(habitsGraphic('down'));step.after(arrow);
+  });
+  habits.querySelector('.habits-power').prepend(habitsGraphic('battery'));
+  habits.querySelector('.habits-stable').append(habitsGraphic('tick'));
+  const flow=habits.querySelector('.habits-flow'),choice=flow.querySelectorAll('.habits-step')[2];
+  choice.classList.add('habits-choice');choice.querySelector('.habits-step-content').append(flow.querySelector('.habits-media'));
+  const principles=habits.querySelectorAll('.habits-region')[0];principles.classList.add('habits-card','habits-principles');
+  const notebook=principles.querySelectorAll('.habits-card')[1];notebook.classList.replace('habits-gold','habits-blue');
+  const merge=notebook.querySelector('.habits-flow-arrow');merge.classList.add('habits-merge');merge.replaceChildren(habitsGraphic('down'),habitsGraphic('down'));
+  habits.querySelector('.habits-insight').classList.add('habits-gold');
+  function habitsFold(section,header,expanded,key,caption=null){
+    const heading=document.createElement('h2');heading.className='habits-fold-heading';
+    const button=document.createElement('button');button.type='button';button.className='habits-fold-toggle';button.setAttribute('aria-expanded',String(expanded));button.setAttribute('aria-controls','habits-fold-'+key);
+    const label=document.createElement('span');label.className='habits-fold-title';label.append(...(header.tagName==='H2'?header:header.querySelector('h2')).childNodes);button.append(label);
+    const badge=header.tagName==='H2'?null:header.querySelector('span');if(badge){badge.classList.add('habits-fold-badge');button.append(badge);}
+    if(caption){const subtitle=document.createElement('span');subtitle.className='habits-fold-caption';subtitle.append(...caption.childNodes);button.append(subtitle);caption.remove();}
+    button.append(habitsGraphic('chevron'));heading.append(button);header.replaceWith(heading);
+    const body=document.createElement('div');body.id='habits-fold-'+key;body.className='habits-fold-body';body.hidden=!expanded;
+    body.append(...Array.from(section.childNodes).filter(child=>child!==heading));section.append(body);section.classList.add('habits-fold');
+    button.addEventListener('click',()=>{body.hidden=!body.hidden;button.setAttribute('aria-expanded',String(!body.hidden));});
+  }
+  const schedule=habits.querySelector('.habits-schedule'),normal=habits.querySelector('.habits-normal'),index=habits.querySelectorAll('.habits-region')[1];
+  habitsFold(schedule,schedule.querySelector('h2'),false,'schedule',schedule.querySelector(':scope > p'));
+  habitsFold(normal,normal.querySelector('.habits-normal-label'),false,'normal');
+  habitsFold(flow,flow.querySelector('h2'),false,'power');
+  habitsFold(principles,principles.querySelector('h2'),false,'principles');
+  habitsFold(index,index.querySelector('h2'),false,'materials');
   get('active-recall-template').value=recallTemplate;
   const outputGuideBody=document.createElement('div');outputGuideBody.className='training-system-explanation';
   const outputExplanation=Array.from(get('training-overview').querySelectorAll('.training-system-part')).find(section=>section.querySelector('h2')?.textContent==='二、OUTPUT｜明确怎么练').cloneNode(true);
@@ -369,6 +406,7 @@
   });
   function show(name) {
     if (!['overview','model','prompt','detection','output-guide','external-information','active-recall','recall-template','learning-habits'].includes(name)) return false;
+    if(name==='learning-habits')habits.querySelectorAll('.habits-fold-toggle').forEach(button=>{button.setAttribute('aria-expanded','false');get(button.getAttribute('aria-controls')).hidden=true;});
     if (name === 'prompt') {
       const draft = values();
       generated = template.replace(/\{(当前状态|目的|母链|子链|已有资料)\}/g,(_,label) => draft[fields[labels.indexOf(label)]]);

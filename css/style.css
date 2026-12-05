@@ -1475,6 +1475,9 @@ body:has(#environment-banner:not([hidden])) main { padding-top: 24px; }
 #training-learning-habits .habits-schedule-step h4 { margin:0 0 8px; font-size:16px; color:#F5F7FC; }
 #training-learning-habits .habits-schedule-step p + p { margin-top:8px; }
 #training-learning-habits .habits-schedule-insight { margin-top:12px; padding-top:12px; border-top:1px solid #59482D; }
+#training-learning-habits .habits-nus-direction { margin-top:12px; padding:12px; border:1px solid #526F93; border-radius:12px; background:#1B2635; }
+#training-learning-habits .habits-nus-direction h3 { display:flex; align-items:center; gap:8px; margin:0 0 8px; font-size:15px; color:#B9D3F5; }
+#training-learning-habits .habits-nus-direction h3 svg { flex:none; color:inherit; }
 #training-learning-habits .habits-gold h3, #training-learning-habits .habits-gold svg, #training-learning-habits .habits-priority { color: #EDC36C; }
 #training-learning-habits .habits-gold-muted { color: #D8C39C; }
 #training-learning-habits .habits-priority { padding: 8px; border-radius: 8px; background: #413521; color: #EDC36C; font-weight: 700; }
@@ -1499,6 +1502,64 @@ body:has(#environment-banner:not([hidden])) main { padding-top: 24px; }
 #training-learning-habits .habits-region > .habits-card + .habits-card { margin-top: 12px; }
 #training-learning-habits .habits-insight { margin-top: 12px; border-color: #40516A; }
 #training-learning-habits .habits-insight h3 { color: #B9D3F5; }
+#training-learning-habits .habits-fold { margin-top:12px; padding:0; }
+#training-learning-habits .habits-fold > .habits-fold-heading { display:block; margin:0; }
+#training-learning-habits .habits-fold-toggle { display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:6px 8px; width:100%; min-height:52px; margin:0; padding:12px; border:0; border-radius:12px; background:transparent; color:#B9D3F5; font:inherit; text-align:left; }
+#training-learning-habits .habits-fold-toggle:hover { background:#FFFFFF06; }
+#training-learning-habits .habits-fold-toggle:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+#training-learning-habits .habits-fold-title { display:flex; align-items:center; gap:8px; min-width:0; font-size:16px; font-weight:700; }
+#training-learning-habits .habits-fold-title svg { flex:none; width:20px; height:20px; color:inherit; }
+#training-learning-habits .habits-fold-toggle > svg { grid-column:3; grid-row:1; width:18px; height:18px; color:inherit; }
+#training-learning-habits .habits-fold-toggle[aria-expanded="true"] > svg { transform:rotate(90deg); }
+#training-learning-habits .habits-fold-caption { grid-column:1 / 3; font-size:12px; font-weight:400; color:#D8C39C; }
+#training-learning-habits .habits-fold-badge { font-size:12px; white-space:nowrap; }
+#training-learning-habits .habits-fold-body { min-width:0; padding:0 12px 12px; }
+#training-learning-habits :is(.habits-schedule,.habits-flow) > .habits-fold-heading button { color:#EDC36C; }
+#training-learning-habits .habits-normal .habits-fold-body > h3 { margin:0 0 10px; font-size:18px; }
+#training-learning-habits .habits-checklist { gap:4px; margin:0; }
+#training-learning-habits .habits-checklist li > span { border-radius:50%; background:#3C587A; color:#D7E8FF; }
+#training-learning-habits .habits-check-arrow { justify-content:center; height:18px; color:#9DBBE3; }
+#training-learning-habits .habits-check-arrow svg { width:16px; height:16px; color:inherit; }
+#training-learning-habits .habits-power { gap:8px; margin-top:12px; padding:10px 12px; border:1px solid #59482D; border-radius:10px; background:#211C14; font-weight:600; }
+#training-learning-habits .habits-flow { background:#302719; }
+#training-learning-habits .habits-flow .habits-step { padding:12px; border-radius:10px; background:#413521; }
+#training-learning-habits .habits-flow .habits-step-number { width:30px; height:30px; font-size:15px; }
+#training-learning-habits .habits-flow .habits-step { grid-template-columns:30px minmax(0,1fr); gap:8px; }
+#training-learning-habits .habits-flow .habits-step h3 { font-size:16px; }
+#training-learning-habits .habits-actions { background:#302719; }
+#training-learning-habits .habits-flow .habits-gold-muted { padding:8px; border-left:2px solid #D5AE5B; color:#EDC36C; font-weight:600; }
+#training-learning-habits .habits-priority { background:#302719; }
+#training-learning-habits .habits-stable,#training-learning-habits .habits-stable svg { color:#65C8A2; }
+#training-learning-habits .habits-flow .habits-choice,#training-learning-habits .habits-blue { background:#1B2635; border:1px solid #526F93; }
+#training-learning-habits .habits-choice h3,#training-learning-habits .habits-blue h3,#training-learning-habits .habits-blue svg { color:#B9D3F5; }
+#training-learning-habits .habits-choice .habits-step-number { background:#3C587A; color:#D7E8FF; }
+#training-learning-habits .habits-pair { align-items:stretch; }
+#training-learning-habits .habits-subcard { padding:10px; }
+#training-learning-habits .habits-blue .habits-subcard { background:#263546; }
+#training-learning-habits .habits-merge { justify-content:space-around; padding:6px 0; }
+#training-learning-habits .habits-merge svg:first-child { transform:rotate(-40deg); }
+#training-learning-habits .habits-merge svg:last-child { transform:rotate(40deg); }
+#training-learning-habits .habits-principles { background:#21252F; border-color:#414754; }
+#training-learning-habits .habits-fold-body > .habits-card + .habits-card { margin-top:12px; }
+#training-learning-habits .habits-materials { gap:8px; padding:0; border:0; background:transparent; }
+#training-learning-habits .habits-materials .habits-material { padding:10px; border:1px solid #414754; border-radius:10px; background:#21252F; }
+#training-learning-habits .habits-insight.habits-gold { background:#302719; border-color:#B89448; }
+#training-learning-habits .habits-insight.habits-gold h3,#training-learning-habits .habits-insight.habits-gold svg { color:#EDC36C; }
+#training-learning-habits .habits-nus-direction h3,#training-learning-habits .habits-nus-direction svg { color:#B9D3F5; }
+#training-learning-habits .habits-fold { box-sizing:border-box; border:1px solid #414754; border-radius:12px; background:#21252F; }
+#training-learning-habits :is(.habits-schedule,.habits-flow).habits-fold { border-color:#B89448; }
+#training-learning-habits .habits-normal.habits-fold { border-color:#526F93; }
+#training-learning-habits .habits-fold-toggle > svg { transform:rotate(90deg); }
+#training-learning-habits .habits-fold-toggle[aria-expanded="true"] > svg { transform:rotate(270deg); }
+#training-learning-habits .habits-schedule-step { padding:12px 0; border-radius:0; background:transparent; }
+#training-learning-habits .habits-schedule-step:first-of-type { margin-top:0; }
+#training-learning-habits .habits-schedule .habits-flow-arrow::before,#training-learning-habits .habits-schedule .habits-flow-arrow::after { content:''; flex:1; border-top:1px solid #414754; }
+#training-learning-habits .habits-checklist { padding:0; background:transparent; }
+#training-learning-habits .habits-flow .habits-step { padding:12px 0; border:0; border-radius:0; background:transparent; }
+#training-learning-habits .habits-actions { padding:8px 0; background:transparent; }
+#training-learning-habits .habits-media .habits-subcard,#training-learning-habits .habits-blue .habits-subcard { background:transparent; }
+#training-learning-habits .habits-materials .habits-material { border:0; border-bottom:1px solid #414754; border-radius:0; background:transparent; }
+#training-learning-habits .habits-materials .habits-material:last-child { border-bottom:0; }
 #focus-review-entry :is(#focus-review-home-button,#selected-review-entry,#daily-reverse-review-entry) { display: flex; flex-wrap: nowrap; gap: 6px; }
 :is(#focus-review-home-button,#selected-review-entry,#daily-reverse-review-entry) .focus-review-entry-title { white-space: nowrap; min-width: 0; }
 :is(#focus-review-home-button,#selected-review-entry,#daily-reverse-review-entry) .focus-review-entry-count { flex: 0 0 auto; margin-left: auto; padding: 1px 7px; border: 1px solid #A98A4C; border-radius: 999px; background: #302719; color: #E8BF62; font-size: 12px; line-height: 1.6; white-space: nowrap; }
