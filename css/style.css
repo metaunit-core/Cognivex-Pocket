@@ -1468,6 +1468,13 @@ body:has(#environment-banner:not([hidden])) main { padding-top: 24px; }
 #training-learning-habits .habits-step-divider svg { justify-self: center; color: #EDC36C; }
 #training-learning-habits .habits-step-divider hr { width: 100%; margin: 0; }
 #training-learning-habits .habits-gold { border-color: #B89448; background: #302719; }
+#training-learning-habits .habits-schedule > h2 { margin:0 0 6px; color:#EDC36C; }
+#training-learning-habits .habits-schedule-step { min-width:0; padding:12px; border-radius:8px; background:#413521; }
+#training-learning-habits .habits-schedule-step:first-of-type { margin-top:12px; }
+#training-learning-habits .habits-schedule-step h3 { margin:0 0 8px; font-size:15px; }
+#training-learning-habits .habits-schedule-step h4 { margin:0 0 8px; font-size:16px; color:#F5F7FC; }
+#training-learning-habits .habits-schedule-step p + p { margin-top:8px; }
+#training-learning-habits .habits-schedule-insight { margin-top:12px; padding-top:12px; border-top:1px solid #59482D; }
 #training-learning-habits .habits-gold h3, #training-learning-habits .habits-gold svg, #training-learning-habits .habits-priority { color: #EDC36C; }
 #training-learning-habits .habits-gold-muted { color: #D8C39C; }
 #training-learning-habits .habits-priority { padding: 8px; border-radius: 8px; background: #413521; color: #EDC36C; font-weight: 700; }
@@ -1528,6 +1535,27 @@ button.video-path-card { cursor:pointer; }
 .video-path-card svg,.video-path-arrow svg { width:24px; height:24px; flex-shrink:0; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
 .video-path-gold { background:#302719; border-color:#B89448; }
 .video-path-gold .video-path-heading { color:#EDC36C; }
+.video-boundary-toggle { display:block; width:100%; min-width:0; padding:0; border:0; border-radius:6px; background:transparent; color:inherit; text-align:left; cursor:pointer; }
+.video-boundary-toggle > .video-path-muted { display:block; margin-top:6px; font-size:13px; font-weight:400; line-height:1.6; white-space:normal; }
+.video-boundary-toggle:hover,.video-boundary-toggle:active { background:transparent; }
+.video-boundary-toggle:focus-visible { outline:2px solid #EDC36C; outline-offset:4px; }
+.video-boundary-toggle[aria-expanded="true"] svg { transform:rotate(90deg); }
+.video-boundary-body { min-width:0; }
+.video-boundary-body h3 { margin:12px 0 6px; font-size:15px; color:#EDC36C; }
+.video-boundary-body p,.video-boundary-body li { margin:6px 0; line-height:1.7; }
+.video-boundary-body ul { margin:6px 0; padding-left:20px; }
+.video-boundary-takeaway { margin-top:12px; padding:10px 12px; background:#413521; border-radius:8px; }
+.video-boundary-takeaway h3 { margin-top:0; }
+.video-boundary-figure { width:100%; max-width:680px; margin:12px auto; }
+.video-boundary-preview { display:block; width:100%; min-width:0; padding:0; overflow:hidden; border:1px solid #B89448; border-radius:12px; background:#FFF; cursor:zoom-in; }
+.video-boundary-preview:hover,.video-boundary-preview:active { background:#FFF; border-color:#EDC36C; }
+.video-boundary-preview:focus-visible { outline:2px solid #EDC36C; outline-offset:3px; }
+.video-boundary-preview img { display:block; width:100%; height:auto; }
+.video-boundary-figure figcaption { margin-top:8px; text-align:center; color:#EDC36C; font-size:12px; line-height:1.6; }
+.video-boundary-viewer { width:min(960px,calc(100vw - 32px)); max-height:90dvh; box-sizing:border-box; margin:auto; padding:12px; overflow:auto; border:1px solid #B89448; border-radius:12px; background:#302719; color:#F5F7FC; }
+.video-boundary-viewer::backdrop { background:#040810B3; }
+.video-boundary-viewer img { display:block; width:100%; height:auto; max-height:72dvh; object-fit:contain; border-radius:8px; background:#FFF; }
+.video-boundary-viewer > button { display:block; width:100%; min-height:44px; margin:12px 0 0; }
 .video-path-muted { display:block; color:#A7B9CF; font-size:14px; line-height:1.6; }
 .video-path-gold .video-path-muted { color:#D8C39C; }
 .video-path-sub { display:block; padding:10px 12px; border-radius:8px; background:#263546; color:#F5F7FC; font-weight:600; }

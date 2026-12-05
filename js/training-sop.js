@@ -200,6 +200,15 @@
     </section>
     <section id="training-learning-habits" aria-labelledby="training-learning-habits-title" hidden>
       <header class="habits-header"><button id="learning-habits-back" type="button" aria-label="返回首页">${habitsIcon('back')}</button><h1 id="training-learning-habits-title" tabindex="-1">学习方式与习惯</h1></header>
+      <section class="habits-card habits-gold habits-schedule">
+        <h2>阶段性学习安排</h2><p class="habits-gold-muted">根据实际情况灵活变动</p>
+        <section class="habits-schedule-step"><h3>01 · 优先完成</h3><h4>刷完柜子里的纸质题目</h4><p>按照原有学习机制进行分组、训练和内化。</p></section>
+        <div class="habits-flow-arrow">${habitsIcon('down')}</div>
+        <section class="habits-schedule-step"><h3>02 · 电子化沉淀</h3><h4>收集重点题目和心得笔记</h4><p>将值得反复重做的重点题目拍照，并将解题心得、总结笔记统一整理到平板电子进步本中。</p><p>优先收集处于能力边界区、值得反复训练的题目，不盲目收集所有题目。</p></section>
+        <div class="habits-flow-arrow">${habitsIcon('down')}</div>
+        <section class="habits-schedule-step"><h3>03 · 后续安排</h3><h4>再去工作（灵活变动）</h4><p>完成上述纸质资料的学习及电子化沉淀后，再根据实际情况灵活安排工作与学习。</p></section>
+        <section class="habits-schedule-insight"><h3>一句话心得</h3><p>先消化纸质资料，再将重点题目和心得沉淀为可随身携带、反复学习的电子资源，灵活安排工作与学习。</p></section>
+      </section>
       <section class="habits-card habits-normal">
         <div class="habits-normal-label"><h2>${habitsIcon('tablet')}正常学习</h2><span>优先执行</span></div>
         <h3>平板＋2026网课讲义</h3>
