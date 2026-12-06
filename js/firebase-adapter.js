@@ -1,7 +1,7 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/firebase-adapter.js", "2026.12.06-archive-diag.1-1a6f92d2df35", "ead7bf09f1bc8b9cbdc44cb80881843b60cb7b7af7e75b2cefc338a533206c26");
+globalThis.PocketBuild?.register("js/firebase-adapter.js", "2026.12.06-archive-diag.1-28afe25d2fd8", "ead7bf09f1bc8b9cbdc44cb80881843b60cb7b7af7e75b2cefc338a533206c26");
 // Browser-only official modular SDK; tests inject an isolated adapter instead.
-import { firebaseConfig, SDK_VERSION } from './firebase-config.js?v=2026.12.06-archive-diag.1-1a6f92d2df35';
+import { firebaseConfig, SDK_VERSION } from './firebase-config.js?v=2026.12.06-archive-diag.1-28afe25d2fd8';
 
 export async function connectFirebase() {
   if (globalThis.PocketEnvironment?.firebaseAllowed !== true) throw Error('测试环境或环境配置未就绪：禁止连接 Firebase。');

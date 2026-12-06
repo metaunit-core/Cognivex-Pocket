@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/quick-material.js", "2026.12.06-archive-diag.1-1a6f92d2df35", "70bc04a0987bfb63c98d873b859daf3815ffe1f52e5b3c3ed173d80832bc8590");
+globalThis.PocketBuild?.register("js/quick-material.js", "2026.12.06-archive-diag.1-28afe25d2fd8", "70bc04a0987bfb63c98d873b859daf3815ffe1f52e5b3c3ed173d80832bc8590");
 (function (global) {
   'use strict';
   let api, page, generation = 0;

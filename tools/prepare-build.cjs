@@ -5,8 +5,13 @@ const hash = text => crypto.createHash('sha256').update(text).digest('hex');
 const normalize = text => text.replace(/\r\n/g, '\n');
 const read = file => normalize(fs.readFileSync(path.join(root, file), 'utf8'));
 const modulePattern = /(from\s+['"])(\.\/?[^'"?]+\.js)(?:\?v=[^'"]*)?(['"])/g;
+const registrationPattern = /^[\t ]*(?:\/\* pocket-build \*\/\n[\t ]*)?globalThis\.PocketBuild\?\.register\([^\n]*\);[\t ]*(?:\n|$)/gm;
 function clean(file, text) {
-  if (file.endsWith('.js')) return text.replace(/^\/\* pocket-build \*\/\nglobalThis\.PocketBuild\?\.register\([^\n]*\);\n/, '').replace(modulePattern, '$1$2$3');
+  if (file.endsWith('.js')) {
+    const source = text.replace(registrationPattern, '');
+    if (/PocketBuild\s*\?\.\s*register\s*\(|\/\* pocket-build \*\//.test(source)) throw Error('Unrecognized build registration: ' + file);
+    return source.replace(modulePattern, '$1$2$3');
+  }
   return text.replace(/\n\/\* pocket-build-css \*\/[\s\S]*$/, '');
 }
 const html = read('index.html');
@@ -33,7 +38,8 @@ outputs.set('index.html', normalizedHtml.replace(/((?:src|href)="(?:js|css)\/[^"
 outputs.set('js/build-runtime.js', template.replace('__POCKET_BUILD_CONFIG__', JSON.stringify({ id, scripts })));
 const changed = [...outputs].filter(([file, output]) => !fs.existsSync(path.join(root, file)) || read(file) !== output);
 if (process.argv.includes('--check')) {
-  if (changed.length) { console.error('Build assets are stale: ' + changed.map(([file]) => file).join(', ')); process.exitCode = 1; }
+  const invalidRegistrations = [...assets].filter(([file]) => file.endsWith('.js') && [...read(file).matchAll(registrationPattern)].length !== 1).map(([file]) => file);
+  if (changed.length || invalidRegistrations.length) { console.error('Build assets are stale: ' + changed.map(([file]) => file).join(', ') + (invalidRegistrations.length ? '; invalid registration count: ' + invalidRegistrations.join(', ') : '')); process.exitCode = 1; }
   else console.log('PASS coherent generated build: ' + id);
 } else {
   for (const [file, output] of changed) fs.writeFileSync(path.join(root, file), output, 'utf8');
