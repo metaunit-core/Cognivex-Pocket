@@ -1,3 +1,5 @@
+/* pocket-build */
+globalThis.PocketBuild?.register("js/device-local-clear-ui.js", "2026.12.06-archive-diag.1-5d887774065a", "a9dabec2369860e26684705fb0197127c7eb1cac7cf6eb5da9fcfd57bc4b140b");
 (function (global) {
   'use strict';
   const get = id => global.document.getElementById(id);

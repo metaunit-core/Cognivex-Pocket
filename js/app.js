@@ -1,3 +1,5 @@
+/* pocket-build */
+globalThis.PocketBuild?.register("js/app.js", "2026.12.06-archive-diag.1-5d887774065a", "0fe9049c2b3c84d55d33ce6debab33486c9f6a368dc221a87891ca7ca8e0fcbd");
 (function () {
   'use strict';
   const storage = window.PocketStorage;
@@ -7,6 +9,7 @@
   const executor = window.PocketExecutor;
   const normalizeExternalUri = window.PocketExternalLinks.normalizeUri;
   let state = storage.loadState();
+  window.PocketLearningMemoryEvidence = Object.freeze({ snapshot: () => JSON.parse(JSON.stringify(state)) });
   window.PocketVideoLearningUI?.attach({get:()=>state,save:change=>{state=storage.updateState(state,change);}});
   window.PocketReviewUI.attachVideoState({get:()=>state,save:change=>{state=storage.updateState(state,change);}});
   window.PocketFocusReviewUI?.attach({ get: () => state, save: change => { state = storage.updateState(state, change); refreshDailyReviewAttention(); } });

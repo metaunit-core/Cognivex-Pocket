@@ -1,4 +1,8 @@
-import { connectFirebase } from './firebase-adapter.js';
+/* pocket-build */
+globalThis.PocketBuild?.register("js/firebase-ui.js", "2026.12.06-archive-diag.1-5d887774065a", "8f0c0fe428f79e47a5d2a898d72af97308ad8406d3092398d591bbf27e7a9a5b");
+import { connectFirebase } from './firebase-adapter.js?v=2026.12.06-archive-diag.1-5d887774065a';
+/* pocket-build */
+globalThis.PocketBuild?.register("js/firebase-ui.js", "2026.12.06-archive-diag.1-a0ddaffb707c", "bff626a4e9917a16bf058db46e295cc1e6a72e91a4f45054d5dfe94ae4ee6ca0");
   const pocketLocalStore = globalThis.PocketEnvironment.requireStorage();
 
 const get = id => document.getElementById(id);
@@ -266,6 +270,15 @@ globalThis.PocketDeviceCloud = Object.freeze({
   async acceptedCloudRecovery(confirmed) { await connect(); return deviceSync.acceptedCloudRecovery(confirmed); },
   requestSync(delay = 0) { deviceSync?.request(delay); },
   identity: () => { const user = engine?.view().user; return user ? { uid: user.uid } : null; },
+  async readTransactionCloud({ metadataOnly = false } = {}) {
+    if (globalThis.PocketEnvironment.mode !== 'cloud-sync') throw Object.assign(Error('IndependentLocalMode'), { code: 'EVIDENCE_LOCAL_ONLY' });
+    globalThis.PocketEnvironment.assertFirebaseAllowed();
+    const uid = engine?.view().user?.uid;
+    if (!uid || !service) throw Object.assign(Error('AccountNotReady'), { code: 'EVIDENCE_NOT_LOGGED_IN' });
+    const result = metadataOnly ? { uid, ...Object.fromEntries(await Promise.all(['head', 'generation'].map(async key => [key, await service.adapter[key](uid)]))) } : await engine.inspectSync({ fresh: true, cache: false });
+    if (engine?.view().user?.uid !== uid || globalThis.PocketEnvironment.mode !== 'cloud-sync') throw Error('AccountChangedDuringEvidenceRead');
+    return result;
+  },
   inspect: async () => { await connect(); return deviceSync.inspect(); },
   inspectInitializationCloud: async () => {
     globalThis.PocketEnvironment.assertFirebaseAllowed();

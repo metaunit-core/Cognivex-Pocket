@@ -1,3 +1,5 @@
+/* pocket-build */
+globalThis.PocketBuild?.register("js/navigation.js", "2026.12.06-archive-diag.1-5d887774065a", "b1b73f5fc9556bb1b989de01ae21a515253b79e376c884e706242330ecb26d75");
 (function () {
   'use strict';
   const pocketLocalStore = globalThis.PocketEnvironment.requireStorage();

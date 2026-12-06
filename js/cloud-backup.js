@@ -1,3 +1,5 @@
+/* pocket-build */
+globalThis.PocketBuild?.register("js/cloud-backup.js", "2026.12.06-archive-diag.1-5d887774065a", "790ec6c96302ac0669101d9da8ff658e6563eab13cf9e987a979b7bfce6d55f7");
 (function (global) {
   'use strict';
   const pocketLocalStore = globalThis.PocketEnvironment.requireStorage();
@@ -795,16 +797,16 @@
         finally { busy = false; }
       });
     }
-    async function inspectSync() {
+    async function inspectSync(options = {}) {
       if (!user || busy) throw Error('账号未就绪或备份正在执行。');
       const uid = user.uid, token = epoch;
       const [head, generation] = await Promise.all([adapter.head(uid), cycle(uid)]); check(token, uid);
       const cached = verifiedSyncSnapshot;
-      const reusable = head && cached && cached.uid === uid && cached.id === head.snapshotId &&
+      const reusable = !options.fresh && head && cached && cached.uid === uid && cached.id === head.snapshotId &&
         cached.revision === head.revision && cached.generation === head.generation && cached.dataHash === head.dataHash;
       const snapshot = head ? reusable ? JSON.parse(cached.serialized) : await readSnapshot(uid, head.snapshotId) : null; check(token, uid);
       if (!head || !generation || head.uid !== uid || head.dataHash !== snapshot.manifest.dataHash || head.revision !== snapshot.manifest.revision || head.generation !== generation.generation || snapshot.manifest.generation !== generation.generation || generation.lastRevision !== head.revision) throw Error('需要先通过原有备份功能建立并验证云端基线。');
-      if (!reusable) verifiedSyncSnapshot = {uid,id:head.snapshotId,revision:head.revision,generation:head.generation,dataHash:head.dataHash,serialized:JSON.stringify(snapshot)};
+      if (!reusable && options.cache !== false) verifiedSyncSnapshot = {uid,id:head.snapshotId,revision:head.revision,generation:head.generation,dataHash:head.dataHash,serialized:JSON.stringify(snapshot)};
       return { uid, head, snapshot, generation };
     }
     async function commitSync(backup, expected, authorizedLoss = false, operationGuard = () => {}) {

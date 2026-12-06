@@ -1,3 +1,5 @@
+/* pocket-build */
+globalThis.PocketBuild?.register("js/sync-diagnostics.js", "2026.12.06-archive-diag.1-5d887774065a", "f80d41d9273366e3e39bc311e583ec641faa1f70bb2b82182ae67df58811b30e");
 (function (global) {
   'use strict';
   const markerKeys = ['pocket-local-reset-v1', 'pocket-offline-restore-pause-v1', 'pocket-fresh-start-v1', 'pocket-cloud-new-start-v1', 'pocket-device-sync-journal-v1', 'pocket-cloud-restore-journal-v1', 'pocket-device-clear-journal-v1', 'pocket-sync-bootstrap-v1', 'pocket-reset-handoff-v1', 'pocket-device-sync-v1'];

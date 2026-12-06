@@ -1,3 +1,5 @@
+/* pocket-build */
+globalThis.PocketBuild?.register("js/practice-readiness.js", "2026.12.06-archive-diag.1-5d887774065a", "7bac401f4570fca3253675445e32eb290d888cf09a23eb27324422dbe6812b51");
 (function () {
   'use strict';
   // Temporary presentation only. Never accesses Pocket state, sessions or storage.

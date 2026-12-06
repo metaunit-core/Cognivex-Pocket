@@ -1,3 +1,5 @@
+/* pocket-build */
+globalThis.PocketBuild?.register("js/output-operational-data.js", "2026.12.06-archive-diag.1-5d887774065a", "ac40a56bbcf6e33162fc6cd84ffcd3dc89c534cff498390d0802b8277b379286");
 (function () {
   'use strict';
   // Independent static guidance; no learning records or original OUTPUT content.
