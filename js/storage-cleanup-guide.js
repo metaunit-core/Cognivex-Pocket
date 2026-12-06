@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/storage-cleanup-guide.js", "2026.12.06-archive-diag.1-13b077937742", "30b35749806cc53470db256432835432c11571620f706a47a4b7961d4c31cd08");
+globalThis.PocketBuild?.register("js/storage-cleanup-guide.js", "2026.12.06-archive-diag.1-c6e95c1b9ae8", "30b35749806cc53470db256432835432c11571620f706a47a4b7961d4c31cd08");
 (function (global) {
   'use strict';
   let page;

@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/device-sync.js", "2026.12.06-archive-diag.1-13b077937742", "3722b95b9a0909143f8abec16b1163ad696b34d11b0b5634fd9c238cfbbb1e9c");
+globalThis.PocketBuild?.register("js/device-sync.js", "2026.12.06-archive-diag.1-c6e95c1b9ae8", "75b7029aecd25e182032c2228a5c7ff0c12649b277aea304fc8abcc11864aea6");
 (function (global) {
   'use strict';
   const STORE = global.PocketEnvironment.requireStorage();
@@ -63,6 +63,8 @@ globalThis.PocketBuild?.register("js/device-sync.js", "2026.12.06-archive-diag.1
   }
   function inspectRecovery() {
     try {
+      const finish = JSON.parse(STORE.getItem('pocket-current-receive-finish-v1') || 'null');
+      if (finish && finish.value?.phase !== 'complete') recoveryError = '本次受控事务收尾尚未完成，原数据及副本保留，请从原接续入口重新核验。';
       const raw = STORE.getItem(REPAIR_JOURNAL) || STORE.getItem(JOURNAL);
       if (!raw) return;
       const value = JSON.parse(raw);
@@ -84,6 +86,7 @@ globalThis.PocketBuild?.register("js/device-sync.js", "2026.12.06-archive-diag.1
     const setTimer = options.setTimeout || global.setTimeout.bind(global), clearTimer = options.clearTimeout || global.clearTimeout.bind(global);
     let user = null, epoch = 0, unsubscribe = null, timer = null, running = null, rerun = false, disposed = false;
     let scheduledAt = 0;
+    let activeReceiveJournal = null;
     let archiveHead = null, archiveChecked = false, archiveChecking = null, archiveCheckedAt = 0;
     let archiveReminder = {save:false,load:false,unknown:true,conflict:false};
     let state = { status: '云端同步尚未初始化', reason: '' };
@@ -148,7 +151,7 @@ globalThis.PocketBuild?.register("js/device-sync.js", "2026.12.06-archive-diag.1
       global.PocketCloudSignal?.ensureReady();
       if (disposed || epoch !== token || user?.uid !== uid) throw Error('同步会话已取消。');
       if (recoveryError) throw Error(recoveryError);
-      const handedOff = global.PocketCloudBackup.resetHandoffComplete();
+      const handedOff = global.PocketCloudBackup.resetHandoffComplete(activeReceiveJournal);
       const receipt = JSON.parse(STORE.getItem('pocket-reset-handoff-v1') || 'null');
       for (const key of ['pocket-local-reset-v1', 'pocket-offline-restore-pause-v1', 'pocket-fresh-start-v1', 'pocket-cloud-new-start-v1', 'pocket-cloud-restore-journal-v1', 'pocket-device-clear-journal-v1']) {
         if (!STORE.getItem(key)) continue;
@@ -406,6 +409,7 @@ globalThis.PocketBuild?.register("js/device-sync.js", "2026.12.06-archive-diag.1
         const journal = JSON.stringify({ version: 2, rescue: rescueKey, uid });
         STORE.setItem(JOURNAL, journal);
         if (STORE.getItem(JOURNAL) !== journal) throw Error('同步恢复日志写入失败。');
+        activeReceiveJournal = journal;
         const incoming = project(remote.snapshot.backup);
         try {
           write(incoming);
@@ -432,7 +436,7 @@ globalThis.PocketBuild?.register("js/device-sync.js", "2026.12.06-archive-diag.1
           try { write(original); write(originalContinuation); if (previous === null) STORE.removeItem(META); else STORE.setItem(META, previous); if (global.CustomEvent) global.dispatchEvent?.(new global.CustomEvent('pocket-sync-applied')); applyMemory(JSON.parse(original[0].content), {deferNavigation:!!continuation}); if (continuation) continuation.renderLocal(originalView); STORE.removeItem(JOURNAL); }
           catch (rollback) { recoveryError = '同步回滚未完成，请保留日志并重新打开：' + rollback.message; }
           throw error;
-        }
+        } finally { activeReceiveJournal = null; }
       });
     }
     async function acceptedCloudRecovery(confirmed = false) {
@@ -608,6 +612,22 @@ globalThis.PocketBuild?.register("js/device-sync.js", "2026.12.06-archive-diag.1
       request();
     });
     async function archive(action) {
+      if (action === 'load' && global.PocketCurrentReceiveFinish?.pending()) {
+        if (!manualOnly || running || !user || !enabled || disposed || !online()) throw Error('账号、网络或存档操作未就绪，未执行事务收尾。');
+        const token = epoch, uid = user.uid;
+        const work = () => global.PocketCurrentReceiveFinish.run({ uid, vault,
+          active: () => !disposed && token === epoch && user?.uid === uid,
+          readRemote: () => transport.inspectSync({fresh:true,cache:false}),
+          readHead: () => adapter.head(uid), readGeneration: () => adapter.generation(uid),
+          bind: (remote, base, reference) => remember(remote, base, readMeta()?.approval, reference),
+          release: () => { recoveryError = ''; },
+          protect: () => { recoveryError = '本次受控事务收尾未完成，数据及副本保留，请从原接续入口重新核验。'; },
+          applyMemory });
+        running = Promise.resolve().then(() => global.PocketLearningContinuation.manual(work)).then(async result => {
+          await checkArchiveReminder(true); publish('云端接续成功，原事务已安全完成。'); return result;
+        }).finally(() => { running = null; });
+        return running;
+      }
       if (global.PocketConflictHandoff?.pending()) throw Error('本次一次性交接尚未完成，请在原交接入口重试；日常存档未覆盖任何数据。');
       if (!['save','load'].includes(action) || !user || !enabled || disposed) throw Error('请先在云端模式登录原账号；本机数据未修改。');
       if (running) throw Error('云端存档操作正在执行，请等待完成。');

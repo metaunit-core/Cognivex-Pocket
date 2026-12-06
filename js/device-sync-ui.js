@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-diag.1-13b077937742", "4d0da53e4cf4016fe607b33c0be769c85fbeebf3d9346c61477367e95057cbae");
+globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-diag.1-c6e95c1b9ae8", "a83dae186aea8015c09379db3dc74920a8b60f6456bb77e456388ebfa058e518");
 (function (global) {
   'use strict';
   const get = id => document.getElementById(id);
@@ -227,4 +227,6 @@ globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-dia
     },
     hasInput() { return hasUnsubmitted() || editable(document.activeElement); } });
   render({ status: env.mode === 'cloud-sync' ? '云端同步尚未初始化' : '本地数据模式，不参与同步。' });
+  const initialAccount = global.PocketDeviceCloud?.accountStatus?.();
+  if (initialAccount) { accountState = initialAccount.state; accountReason = initialAccount.reason; accountControls(); }
 })(globalThis);

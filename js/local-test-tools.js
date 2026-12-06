@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/local-test-tools.js", "2026.12.06-archive-diag.1-13b077937742", "44aac427ccd9aff704a9b235850ae4547509cd0c24e7061a809774a85005aa07");
+globalThis.PocketBuild?.register("js/local-test-tools.js", "2026.12.06-archive-diag.1-c6e95c1b9ae8", "44aac427ccd9aff704a9b235850ae4547509cd0c24e7061a809774a85005aa07");
 (function (global) {
   'use strict';
   const PREFIX = 'pocket-development-v1:';

@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/sync-preflight.js", "2026.12.06-archive-diag.1-13b077937742", "5dc5c2d837fcb1177e4430cf11712d3f53d6201e456edaf03bef0766f30784b8");
+globalThis.PocketBuild?.register("js/sync-preflight.js", "2026.12.06-archive-diag.1-c6e95c1b9ae8", "5dc5c2d837fcb1177e4430cf11712d3f53d6201e456edaf03bef0766f30784b8");
 (function (global) {
   'use strict';
   const roles = Object.freeze(['ipad', 'phone', 'cloud']);

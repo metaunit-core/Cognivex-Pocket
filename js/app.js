@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/app.js", "2026.12.06-archive-diag.1-13b077937742", "0fe9049c2b3c84d55d33ce6debab33486c9f6a368dc221a87891ca7ca8e0fcbd");
+globalThis.PocketBuild?.register("js/app.js", "2026.12.06-archive-diag.1-c6e95c1b9ae8", "fb2fbd7e9e7b158d6dff4fb75292f9bf15e4d85797528901f10c34a1a4927922");
 (function () {
   'use strict';
   const storage = window.PocketStorage;
@@ -1286,6 +1286,20 @@ globalThis.PocketBuild?.register("js/app.js", "2026.12.06-archive-diag.1-13b0779
   window.PocketNavigation?.register('learned-content',showLearnedContent);
   window.PocketNavigation?.register('daily-review', view => { dailyView = true; homeView = false; learnedView = false; outputViewKey = ''; dailyOutputRestore = view.outputPage || ''; render(); });
   window.PocketNavigation?.register('new-material-locked',()=>{dailyView=false;newMaterialLocked=true;learnedView=false;homeView=false;render();});
+  let postLoadListenersInstalled = false;
+  window.PocketSyncMemory = Object.freeze({ acceptVerifiedRead(raw) { state = storage.resumeVerifiedRead(raw); installPostLoadListeners(); showMessage(''); }, apply(incoming, options = {}) {
+    const scroll = window.scrollY;
+    state = JSON.parse(JSON.stringify(incoming));
+    newMaterialForm = null; draftPage = null; outputViewKey = ''; dailyOutputRestore = '';
+    if (options.deferNavigation === true) {
+      const active = state.activeSessionType === 'material-review' ? state.materialReviewSession : state.currentSession;
+      window.PocketNavigation?.setContext({type:state.activeSessionType || 'learning',materialId:active?.materialId || null,
+        step:active?.currentStep || null,group:active?.currentGroupIndex ?? null,run:active?.currentRunIndex ?? null});
+      return;
+    }
+    if (window.PocketNavigation?.refresh) window.PocketNavigation.refresh(render); else render();
+    window.scrollTo?.(0, scroll);
+  } });
   // 第一阶段测试 session 没有正式资料，保留其 ID，转成可恢复的新资料草稿。
   const legacy = getActiveSession();
   if (legacy && !legacy.draft && !state.materials.some(item => item.id === legacy.materialId)) {
@@ -1316,6 +1330,10 @@ globalThis.PocketBuild?.register("js/app.js", "2026.12.06-archive-diag.1-13b0779
       !commit(next => window.PocketMaterialReview.advanceQueue(next), false)) return;
   render();
   showMessage(storage.getNotice());
+  installPostLoadListeners();
+  function installPostLoadListeners() {
+  if (postLoadListenersInstalled) return;
+  postLoadListenersInstalled = true;
   window.addEventListener?.('pocket-local-test-cleared', () => {
     window.PocketLocalTestTools.assertAllowed();
     window.PocketNavigation.resetLocalTest();
@@ -1326,23 +1344,11 @@ globalThis.PocketBuild?.register("js/app.js", "2026.12.06-archive-diag.1-13b0779
   });
   // Daily review gates creation only; page restore/focus must preserve the current task.
   window.addEventListener?.('focus', refreshDailyReviewAttention);
-  window.PocketSyncMemory = Object.freeze({ apply(incoming, options = {}) {
-    const scroll = window.scrollY;
-    state = JSON.parse(JSON.stringify(incoming));
-    newMaterialForm = null; draftPage = null; outputViewKey = ''; dailyOutputRestore = '';
-    if (options.deferNavigation === true) {
-      const active = state.activeSessionType === 'material-review' ? state.materialReviewSession : state.currentSession;
-      window.PocketNavigation?.setContext({type:state.activeSessionType || 'learning',materialId:active?.materialId || null,
-        step:active?.currentStep || null,group:active?.currentGroupIndex ?? null,run:active?.currentRunIndex ?? null});
-      return;
-    }
-    if (window.PocketNavigation?.refresh) window.PocketNavigation.refresh(render); else render();
-    window.scrollTo?.(0, scroll);
-  } });
   window.addEventListener?.('pageshow', refreshDailyReviewAttention);
   document.addEventListener?.('visibilitychange', refreshDailyReviewAttention);
   window.addEventListener?.('pocket-daily-test-date-change', () => {
     if (dailyView || learnedView || newMaterialLocked) render();
     else renderGlobalReview();
   });
+  }
 })();

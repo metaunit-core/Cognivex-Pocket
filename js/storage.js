@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/storage.js", "2026.12.06-archive-diag.1-13b077937742", "86167bb563f54789181301d24be7bfb3a4545167b6347e1b727bff8bdfebf898");
+globalThis.PocketBuild?.register("js/storage.js", "2026.12.06-archive-diag.1-c6e95c1b9ae8", "594307fb4d293dbfe2d72e837741af8c38726efbca98e8a312a3e74c47d90e1e");
 (function (global) {
   'use strict';
   const pocketLocalStore = globalThis.PocketEnvironment.requireStorage();
@@ -131,6 +131,16 @@ globalThis.PocketBuild?.register("js/storage.js", "2026.12.06-archive-diag.1-13b
   }
 
   global.PocketStorage = Object.freeze({
+    resumeVerifiedRead(raw) {
+      global.PocketDeviceSync?.recoveryReady();
+      global.PocketCloudSignal?.ensureReady();
+      if (typeof raw !== 'string' || pocketLocalStore.getItem(KEY) !== raw) throw Error('受控读取的数据已变化，保持保护。');
+      const verified = validate(JSON.parse(raw));
+      global.PocketCloudSignal?.verifiedRead(raw);
+      readBlocked = false;
+      notice = '';
+      return verified;
+    },
     KEY, getInitialState, loadState, saveState, updateState, resetState, renameMaterial, updateMaterialMetadata, readMaterialSummary, updateMaterialSummary,
     getNotice: () => notice,
     // 保留第一版模块名称，兼容已有调用。

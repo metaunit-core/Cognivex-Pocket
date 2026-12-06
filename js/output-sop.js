@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/output-sop.js", "2026.12.06-archive-diag.1-13b077937742", "9e03cb6c6326bc20091d75cbc27384508cf834c4489c1621af470a72f5c06f75");
+globalThis.PocketBuild?.register("js/output-sop.js", "2026.12.06-archive-diag.1-c6e95c1b9ae8", "9e03cb6c6326bc20091d75cbc27384508cf834c4489c1621af470a72f5c06f75");
 (function () {
   'use strict';
   // View-only navigation: no learning storage, executor or scheduler calls.

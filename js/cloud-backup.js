@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/cloud-backup.js", "2026.12.06-archive-diag.1-13b077937742", "790ec6c96302ac0669101d9da8ff658e6563eab13cf9e987a979b7bfce6d55f7");
+globalThis.PocketBuild?.register("js/cloud-backup.js", "2026.12.06-archive-diag.1-c6e95c1b9ae8", "c0c769a5071019ca106f87aa0b26aebb421b2fa7f59f8330ad2ef6a0f820390a");
 (function (global) {
   'use strict';
   const pocketLocalStore = globalThis.PocketEnvironment.requireStorage();
@@ -27,18 +27,18 @@ globalThis.PocketBuild?.register("js/cloud-backup.js", "2026.12.06-archive-diag.
     const status = typeof value?.status === 'string' ? value.status : typeof value?.phase === 'string' ? value.phase : '无法确认';
     return { key, status: status.slice(0, 80), historical: reasons.length === 0, reasons, uidState: value?.uid === null ? '未绑定（null）' : value?.uid === undefined ? '未记录' : value.uid === uid ? '当前账号' : '不一致或异常' };
   }
-  function preservedPhoneMarkers(markers, uid, completed = false) {
+  function preservedPhoneMarkers(markers, uid, completed = false, activeSyncJournal = null) {
     if (!markers || Array.isArray(markers) || Object.keys(markers).length !== PHONE_PROTECTION_KEYS.length || !PHONE_PROTECTION_KEYS.every(key => Object.hasOwn(markers, key) && (markers[key] === null || typeof markers[key] === 'string'))) return false;
-    return markers[RESET_HANDOFF] === null && PHONE_PROTECTION_KEYS.every(key => key === RESET_HANDOFF && completed || markers[key] === pocketLocalStore.getItem(key) && (markers[key] === null || historicalProtection(key, markers[key], uid).historical)) && [LOCAL_RESET, OFFLINE_PAUSE].some(key => markers[key] !== null);
+    return markers[RESET_HANDOFF] === null && PHONE_PROTECTION_KEYS.every(key => key === RESET_HANDOFF && completed || key === 'pocket-device-sync-journal-v1' && markers[key] === null && typeof activeSyncJournal === 'string' && pocketLocalStore.getItem(key) === activeSyncJournal || markers[key] === pocketLocalStore.getItem(key) && (markers[key] === null || historicalProtection(key, markers[key], uid).historical)) && [LOCAL_RESET, OFFLINE_PAUSE].some(key => markers[key] !== null);
   }
-  function resetHandoffComplete() {
+  function resetHandoffComplete(activeSyncJournal = null) {
     try {
       const handoff = JSON.parse(pocketLocalStore.getItem(RESET_HANDOFF) || 'null');
       const journal = JSON.parse(pocketLocalStore.getItem('pocket-sync-bootstrap-v1') || 'null');
       const meta = JSON.parse(pocketLocalStore.getItem(CONTROL) || 'null');
       const original = JSON.parse(pocketLocalStore.getItem(LOCAL_RESET) || 'null');
       const phone = handoff?.kind === 'phone-receive-v1';
-      const historical = phone ? preservedPhoneMarkers(handoff.originalMarkers, handoff.uid, true) : original?.version === 1 && original.status === 'complete' && handoff?.originalMarker === pocketLocalStore.getItem(LOCAL_RESET);
+      const historical = phone ? preservedPhoneMarkers(handoff.originalMarkers, handoff.uid, true, activeSyncJournal) : original?.version === 1 && original.status === 'complete' && handoff?.originalMarker === pocketLocalStore.getItem(LOCAL_RESET);
       return historical && handoff?.version === 1 && handoff.status === 'complete' && handoff.head?.revision === 4 && handoff.originalMarker === pocketLocalStore.getItem(LOCAL_RESET) &&
         handoff.head.uid === handoff.uid && handoff.safety?.kind === 'indexeddb' && /^[a-f0-9]{64}$/.test(handoff.safety.checksum || '') &&
         journal?.phase === (phone ? 'received' : 'uploaded') && (!phone || journal.phoneProtectionHandoff?.length > 0) && journal.uid === handoff.uid && journal.safety?.id === handoff.safety?.id && journal.safety?.checksum === handoff.safety?.checksum &&
@@ -105,6 +105,12 @@ globalThis.PocketBuild?.register("js/cloud-backup.js", "2026.12.06-archive-diag.
       notify();
     },
     failed(error) { localStatus = '保存失败：' + error.message; notify(); },
+    verifiedRead(raw) {
+      signal.ensureReady();
+      if (pocketLocalStore.getItem(DATA_KEYS[0]) !== raw) throw Error('核验读取期间本机数据变化。');
+      localStatus = '已保存';
+      global.PocketBackupSafety?.render();
+    },
     ensureReady() { global.PocketDeviceSync?.recoveryReady(); if (newStartMarker()) throw Error('重新开始云端备份尚未完成，本机数据保留，请在高级管理中重试。'); if (freshStartMarker()) throw Error('清空同步尚未完成，请重试清空或安全取消；原数据已保留保护。'); global.PocketDataDeletion?.ensureReady(); if (recoveryError) throw Error(recoveryError); if (offlinePause()?.status === 'restoring') throw Error('JSON 恢复未完成，学习写入已暂停，请刷新处理恢复日志。'); },
     localStatus: () => recoveryError || localStatus,
     subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },
