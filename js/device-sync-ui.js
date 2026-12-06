@@ -43,7 +43,18 @@
     try {
       await global.PocketDeviceCloud.archive(button.dataset.action);
       get('cloud-archive-result').textContent = button.dataset.action === 'save' ? '保存成功，完整学习存档已读回校验。' : '接续成功，已恢复最新完整学习状态。';
-    } catch (error) { get('cloud-archive-result').textContent = '未完成：' + error.message + ' 原有学习数据已保留，可在排除原因后重试。'; }
+    } catch (error) {
+      get('cloud-archive-result').textContent = '未完成：' + error.message + ' 原有学习数据已保留，可在排除原因后重试。';
+      if (button.dataset.action === 'load' && error.message.includes('存在未解决的学习数据冲突')) {
+        try {
+          await global.PocketDeviceCloud.acceptedCloudRecovery(false);
+          if (global.confirm('本次已核验的 iPad／云端存档将作为正式学习状态。手机当前完整学习数据及视频学习位置将先保存并核验为独立安全副本，再接续云端 revision 14。是否确认？')) {
+            await global.PocketDeviceCloud.acceptedCloudRecovery(true);
+            get('cloud-archive-result').textContent = '接续成功，本次冲突已完成受控交接；手机原存档及学习位置已保存在同步安全副本中。';
+          }
+        } catch (recovery) { get('cloud-archive-result').textContent = '未完成：' + recovery.message + ' 原数据及保护记录已保留。'; }
+      }
+    }
     finally { archiveBusy = false; buttons.forEach(node => { node.disabled = false; }); archiveVisibility(); updateArchiveTime(); }
   });
   function updateArchiveTime() {

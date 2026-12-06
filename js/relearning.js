@@ -243,7 +243,7 @@
     viewKey='';
     try{const savedCheckpoint=checkpoint(api.get());if(savedCheckpoint)viewKey=JSON.stringify(savedCheckpoint);}catch(_){/* Render reports the preserved, blocked checkpoint. */}
     outputView=saved.outputPage || '';
-    render();return true;
+    render();global.PocketNavigation.remember({page:'relearning',outputPage:outputView});return true;
   }
   global.PocketRelearning = Object.freeze({count,pending,ordered,start,current,checkpoint,transition,metrics,cancel,removeMaterials,open,attach:value=>{api=value;}});
   global.PocketNavigation?.register('relearning',open);
