@@ -9,7 +9,7 @@ async function scenario(local=false) {
   const state=()=>({user:current,status:'待备份',bound:true,localStatus:'已保存'});
   const context={console,URL,Blob,document:{getElementById:node,querySelectorAll:()=>[],addEventListener(){},body:{append(){}}},navigator:{},
     setTimeout(fn){const id=++clock;timers.set(id,fn);return id;},clearTimeout:id=>timers.delete(id),addEventListener(){},
-    PocketEnvironment:{get mode(){return mode;},get firebaseAllowed(){return mode==='cloud-sync';},requireStorage:()=>({getItem:()=>null}),assertFirebaseAllowed(){assert.equal(mode,'cloud-sync');}},
+    PocketEnvironment:{get mode(){return mode;},get firebaseAllowed(){return mode==='cloud-sync';},setMode(value){mode=value;},requireStorage:()=>({getItem:()=>null}),assertFirebaseAllowed(){assert.equal(mode,'cloud-sync');}},
     PocketDeviceSyncUI:{render(){},setAccountState:(...values)=>accountEvents.push(values)},
     PocketCloudBackup:{createEngine:()=>({view:state,async setUser(user){current=user;},dispose(){}})},
     PocketDeviceSync:{PRODUCTION_ENABLED:false,create:()=>({async setUser(user){if(user&&guard)throw Error('unfinished journal protected');},async dispose(){},request(){},async archive(){return 'verified';}})},
@@ -23,6 +23,11 @@ async function scenario(local=false) {
   assert.equal(test.node('pocket-settings').open,false);test.node('pocket-settings').open=true;
   await test.observe({uid:'isolated-user'});assert.equal(test.accountEvents.at(-1)[0],'signed-in');assert.equal(test.node('pocket-settings').open,true);
   assert.equal(await test.context.PocketDeviceCloud.archive('load'),'verified');assert.equal(test.timers.size,0);
+  await test.context.PocketDeviceCloud.setMode('local-only');
+  assert.equal(test.accountEvents.at(-1)[0],'local');
+  assert.equal(test.connects,1);
+  await test.context.PocketDeviceCloud.setMode('cloud-sync');
+  await test.observe({uid:'isolated-user'});assert.equal(test.accountEvents.at(-1)[0],'signed-in');
   test=await scenario();await test.observe(null);assert.equal(test.accountEvents.at(-1)[0],'signed-out');assert.equal(test.node('pocket-settings').open,false);await assert.rejects(test.context.PocketDeviceCloud.archive('load'),/尚未登录/);
   test=await scenario();for(const timer of [...test.timers.values()])timer();assert.equal(test.accountEvents.at(-1)[0],'error');assert.match(test.node('firebase-backup-status').textContent,/超时/);
   await test.context.PocketDeviceCloud.retryAccount();assert.equal(test.connects,2);await test.observe({uid:'isolated-user'});assert.equal(test.accountEvents.at(-1)[0],'signed-in');

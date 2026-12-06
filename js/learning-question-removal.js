@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/learning-question-removal.js", "2026.12.06-archive-diag.1-60931b4c6072", "b9f4acda4d9af7a6c9199d378f663d5dec4d9146ac5bbf76fb28e198509a47eb");
+globalThis.PocketBuild?.register("js/learning-question-removal.js", "2026.12.06-archive-diag.1-13b077937742", "b9f4acda4d9af7a6c9199d378f663d5dec4d9146ac5bbf76fb28e198509a47eb");
 (function(global) {
   'use strict';
   let api, page, generation=0;

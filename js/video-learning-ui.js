@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-diag.1-60931b4c6072", "35a45c5e27dc8290323c6f4da2d682ad6dd5f38307333284df11093156273482");
+globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-diag.1-13b077937742", "35a45c5e27dc8290323c6f4da2d682ad6dd5f38307333284df11093156273482");
 (function (global) {
   'use strict';
   const model=global.PocketVideoLearning;

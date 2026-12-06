@@ -1,6 +1,6 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/firebase-ui.js", "2026.12.06-archive-diag.1-60931b4c6072", "b49d5f61a140f640c53121dadabf94b43515a61e5a3e70a5461e84522abc69db");
-import { connectFirebase } from './firebase-adapter.js?v=2026.12.06-archive-diag.1-60931b4c6072';
+globalThis.PocketBuild?.register("js/firebase-ui.js", "2026.12.06-archive-diag.1-13b077937742", "7a46c414c68956872d5b2241b2d30aec63f2a6fec6f06543807006b0e807ba31");
+import { connectFirebase } from './firebase-adapter.js?v=2026.12.06-archive-diag.1-13b077937742';
   const pocketLocalStore = globalThis.PocketEnvironment.requireStorage();
 
 const get = id => document.getElementById(id);
@@ -290,8 +290,7 @@ async function stopCloud() {
   const previous = service; service = null;
   if (previous) sdkConnection = null;
   if (previous) {
-    try { await previous.logout(); }
-    finally { await previous.dispose?.(); }
+    await previous.dispose?.();
   }
 }
 globalThis.PocketDeviceCloud = Object.freeze({
