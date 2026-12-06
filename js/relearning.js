@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/relearning.js", "2026.12.06-archive-diag.1-738ec3aaba85", "9a85e5c8cc32a5b905c943f799b360de27d156699de7103f8f251ee9ba807393");
+globalThis.PocketBuild?.register("js/relearning.js", "2026.12.06-archive-diag.1-2a56e762dadf", "33bc60d3681bc3df63adf63bbba92764cb4f6cdb010ac3de9505069458085024");
 (function (global) {
   'use strict';
   const clone = value => JSON.parse(JSON.stringify(value));
@@ -27,6 +27,7 @@ globalThis.PocketBuild?.register("js/relearning.js", "2026.12.06-archive-diag.1-
       ...(group.id ? { id:group.id } : {}), start:group.start, end:group.end,
       ...(group.questionRange !== undefined ? {questionRange:group.questionRange} : {}),
       ...(group.questionsInactive === true ? {questionsInactive:true} : {}),
+      ...(group.questionSources !== undefined ? {questionSources:clone(group.questionSources)} : {}),
       videoCompleted:false, outputCompleted:false, executionCompleted:false,
       latestAccuracyPercent:null, latestAccuracyRatio:null, latestDurationMinutes:null, runs:[]
     }));
@@ -213,9 +214,10 @@ globalThis.PocketBuild?.register("js/relearning.js", "2026.12.06-archive-diag.1-
     if (!active) { page.append(end); return; }
     const {batch,session,group,source} = active;
     const expected = checkpoint(state);
-    page.append(el('p',`本轮资料 ${batch.index+1}/${batch.queue.length} · ${source.subject} · ${source.title}`,'material-title'),
+    const identities = global.PocketGrouping.learningIdentity(active.material,group);
+    page.append(el('p',`本轮资料 ${batch.index+1}/${batch.queue.length} · ${source.subject} · ${identities.map(item=>item.title).join(' / ') || source.title}`,'material-title'),
       el('p',`${batch.phase==='reverse' ? '资料间倒序复习' : session.mode === 'review' ? '组间复习' : '分组学习'}｜第${session.currentGroupIndex+1}/${active.material.groups.length}组`,'assignment-title'),
-      el('p',`题目：${group.questionRange || (group.start === group.end ? group.start : group.start+'-'+group.end)}`,'question-range'));
+      el('p',`题目：${identities.map(item=>(identities.length>1 ? item.title+'：' : '')+item.range).join('；')}`,'question-range'));
     const metricArea = el('div');
     global.PocketReviewUI.metrics(metricArea,{values:group,status:message,idPrefix:'relearning-',save:(field,value,ratio)=>{
       api.save(next=>metrics(next,expected,field,value,ratio));

@@ -26,6 +26,7 @@ function boot({ store = new Map(), clock = { now: new Date(2026, 9, 18, 9).getTi
   const body = new Element('body'); body.append(...Object.values(nodes));
   const all = () => [...new Set(walk(body))];
   const document = { body, hidden: false, readyState: 'loading', createElement: tag => new Element(tag), createElementNS: (_, tag) => new Element(tag),
+    createTextNode(text) {const node=new Element('#text');node.textContent=String(text);return node;},
     getElementById: id => nodes[id] || all().find(node => node.id === id),
     addEventListener(name, fn) { (listeners[name] ||= []).push(fn); }, querySelectorAll: selector => all().filter(n => selector === 'details[id]' && n.tag === 'details' && n.id) };
   class TestDate extends Date { constructor(...args) { super(...(args.length ? args : [clock.now])); } static now() { return clock.now; } }

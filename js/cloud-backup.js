@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/cloud-backup.js", "2026.12.06-archive-diag.1-738ec3aaba85", "c0c769a5071019ca106f87aa0b26aebb421b2fa7f59f8330ad2ef6a0f820390a");
+globalThis.PocketBuild?.register("js/cloud-backup.js", "2026.12.06-archive-diag.1-2a56e762dadf", "ecd572759862d1b1da7772e07af38a17f9afbe5f5e4061485af7fb1e663e3fe6");
 (function (global) {
   'use strict';
   const pocketLocalStore = globalThis.PocketEnvironment.requireStorage();
@@ -73,10 +73,11 @@ globalThis.PocketBuild?.register("js/cloud-backup.js", "2026.12.06-archive-diag.
   function writeEntries(entries) {
     if (!Array.isArray(entries) || entries.length !== DATA_KEYS.length || entries.some((entry, i) =>
         entry.key !== DATA_KEYS[i] || !(entry.content === null || typeof entry.content === 'string'))) throw Error('恢复键清单异常。');
-    for (const entry of entries) {
+    const apply = () => { for (const entry of entries) {
       if (entry.content === null) pocketLocalStore.removeItem(entry.key);
       else pocketLocalStore.setItem(entry.key, entry.content);
-    }
+    } };
+    if (global.PocketCloudSession) global.PocketCloudSession.restore(apply); else apply();
   }
   function recoverPending() {
     try {

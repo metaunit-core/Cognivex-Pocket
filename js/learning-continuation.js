@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/learning-continuation.js", "2026.12.06-archive-diag.1-738ec3aaba85", "edee00787ec77d7960a4c0b3fcbe529c57671de58db1756ee87dd13f0dd1df62");
+globalThis.PocketBuild?.register("js/learning-continuation.js", "2026.12.06-archive-diag.1-2a56e762dadf", "0fbac655220c1320d1e9b599888174817406d98ed9d14529e8263cbcffab0e25");
 (function (global) {
   'use strict';
   const store = global.PocketEnvironment.requireStorage();
@@ -113,6 +113,7 @@ globalThis.PocketBuild?.register("js/learning-continuation.js", "2026.12.06-arch
     const previous = read(KEY), known = read(CONTROL);
     const equal = value => value?.uid === meta.uid && value.coreHash === coreHash && JSON.stringify(value.position) === JSON.stringify(position);
     if (equal(previous) || (!previous && equal(known))) { captureError = ''; return; }
+    global.PocketCloudSession?.assertWrite(KEY);
     global.PocketCloudSignal.ensureReady();
     if (view?.operational) global.PocketNavigation.remember(view);
     const serialized = JSON.stringify({ version: 1, uid: meta.uid, id: global.crypto.randomUUID(), base: headOf(latest), coreHash, position });
@@ -176,7 +177,7 @@ globalThis.PocketBuild?.register("js/learning-continuation.js", "2026.12.06-arch
     } finally { applying = false; }
   }
   function foreground() { engaged = false; eligible = true; global.PocketDeviceCloud?.requestSync?.(); }
-  function failed(error) { captureError = '学习位置保存失败，学习数据仍保留在本机：' + error.message; global.PocketDeviceCloud?.requestSync?.(); }
+  function failed(error) { if (error.code === 'CLOUD_SESSION_LOCKED') return; captureError = '学习位置保存失败，学习数据仍保留在本机：' + error.message; global.PocketDeviceCloud?.requestSync?.(); }
   function renderLocal(view = global.PocketNavigation.current()) {
     const state = JSON.parse(store.getItem('cognivex-pocket-state'));
     const position = validView(view, state);
@@ -186,6 +187,7 @@ globalThis.PocketBuild?.register("js/learning-continuation.js", "2026.12.06-arch
   }
   for (const name of ['click', 'input', 'change', 'keydown']) global.document?.addEventListener?.(name, event => {
     if (!event.isTrusted || applying || global.PocketEnvironment.mode !== 'cloud-sync') return;
+    if (event.target?.closest?.('#cloud-session-dialog, #pocket-exit-button')) return;
     if (event.target?.closest?.('#cloud-archive-actions')?.id === 'cloud-archive-actions') return;
     engaged = true;
     lastInteraction = {event:name,tag:event.target?.tagName || null,id:event.target?.id || null};

@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/learning-backup.js", "2026.12.06-archive-diag.1-738ec3aaba85", "90c932b6e50effd747600194e78fb388e5ff5991f2186b95f9927a836c3200b8");
+globalThis.PocketBuild?.register("js/learning-backup.js", "2026.12.06-archive-diag.1-2a56e762dadf", "e973d5fb996705dfb481c1c260cb79f932b76dc95416b8e97919c9aadb11c6e1");
 (function (global) {
   'use strict';
   const pocketLocalStore = globalThis.PocketEnvironment.requireStorage();
@@ -50,6 +50,7 @@ globalThis.PocketBuild?.register("js/learning-backup.js", "2026.12.06-archive-di
       result.issues.push('学习断点格式异常。');
     }
     const ids = new Set();
+    try { global.PocketGrouping?.validateSourceState?.(state); } catch (error) { result.issues.push(error.message); }
     if(state.videoLearning!==undefined){
       try{if(!global.PocketVideoLearning)throw Error('当前版本无法校验独立视频学习记录。');global.PocketVideoLearning.records(state);}
       catch(error){result.issues.push(error.message);}

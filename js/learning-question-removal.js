@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/learning-question-removal.js", "2026.12.06-archive-diag.1-738ec3aaba85", "b9f4acda4d9af7a6c9199d378f663d5dec4d9146ac5bbf76fb28e198509a47eb");
+globalThis.PocketBuild?.register("js/learning-question-removal.js", "2026.12.06-archive-diag.1-2a56e762dadf", "31360d0a8eb291237bd1d14179adbb0150602a53a4f1a2bbac15adbcd82da87d");
 (function(global) {
   'use strict';
   let api, page, generation=0;
@@ -146,7 +146,7 @@ globalThis.PocketBuild?.register("js/learning-question-removal.js", "2026.12.06-
         all.forEach(entry=>{
           const choice=node('label','','focus-number-choice'), input=node('input');input.type='checkbox';input.setAttribute('data-question-key',entry.key);input.setAttribute('data-question-number',String(entry.number));input.setAttribute('data-group-index',String(entry.groupIndex));
           input.addEventListener('change',()=>{if(input.checked)picked.add(entry.key);else picked.delete(entry.key);confirm.hidden=true;confirmation++;refreshCount();});
-          choice.append(input,node('span',`第${entry.number}题${counts.get(entry.number)>1 ? `（原第${entry.groupIndex+1}组）` : ''}`));choices.append(choice);
+          choice.append(input,node('span',global.PocketGrouping.displayRange(material,material.groups[entry.groupIndex],[entry.number])+`（第${entry.groupIndex+1}组）`));choices.append(choice);
         });
       }catch(error){status.textContent=error.message;}
     }
@@ -155,7 +155,7 @@ globalThis.PocketBuild?.register("js/learning-question-removal.js", "2026.12.06-
       if(busy||!picked.size)return;
       const material=api.get().materials.find(material=>material.id===select.value);if(!material)return;
       const selected=[...picked], token=++confirmation, materialId=material.id;
-      const numbers=entries(material).filter(entry=>picked.has(entry.key)).map(entry=>`第${entry.number}题（第${entry.groupIndex+1}组）`);
+      const numbers=entries(material).filter(entry=>picked.has(entry.key)).map(entry=>global.PocketGrouping.displayRange(material,material.groups[entry.groupIndex],[entry.number])+`（第${entry.groupIndex+1}组）`);
       confirm.replaceChildren(node('p','确定将以下题目从当前学习资料中移除吗？'),node('p',`${material.subject} · ${material.title}`),node('p',numbers.join('、')));
       const cancel=node('button','取消','secondary'), yes=node('button','确认移除');cancel.type=yes.type='button';yes.id='confirm-remove-learning-questions';
       cancel.addEventListener('click',()=>{confirm.hidden=true;confirmation++;});

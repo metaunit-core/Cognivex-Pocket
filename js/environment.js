@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/environment.js", "2026.12.06-archive-diag.1-738ec3aaba85", "7445f0aec7254c8aacb54363bd58443e8954454d77e0045558e5ab1a101b1150");
+globalThis.PocketBuild?.register("js/environment.js", "2026.12.06-archive-diag.1-2a56e762dadf", "d5a31eadd30dcd165e689605845104a3950f087c2f98e974e2148577c8024a67");
 (function (global) {
   'use strict';
   const BLOCKED = '安全阻断：环境初始化失败，已停止学习存储与 Firebase。请检查页面文件后重新加载。';
@@ -22,6 +22,11 @@ globalThis.PocketBuild?.register("js/environment.js", "2026.12.06-archive-diag.1
     function ready() {
       if (!initialized || global.PocketEnvironment !== environment || !Object.isFrozen(environment)) throw Error(BLOCKED);
     }
+    function learningWrite(key) {
+      if (!['cognivex-pocket-state','pocket-training-sop-model-v1','pocket-listening-start-v1'].includes(String(key)) || mode() !== 'cloud-sync') return;
+      if (!global.PocketCloudSession) throw Error('云端学习版本门禁尚未加载，禁止写入；本机数据保留。');
+      global.PocketCloudSession.assertWrite(String(key));
+    }
     const keys = () => Array.from({ length: native.length }, (_, i) => native.key(i)).filter(key => key?.startsWith(prefix));
     const storage = isTest ? Object.freeze({
       get length() { ready(); return keys().length; },
@@ -30,7 +35,22 @@ globalThis.PocketBuild?.register("js/environment.js", "2026.12.06-archive-diag.1
       setItem(key, value) { ready(); native.setItem(prefix + String(key), String(value)); },
       removeItem(key) { ready(); native.removeItem(prefix + String(key)); },
       clear() { ready(); keys().forEach(key => native.removeItem(key)); }
-    }) : native;
+    }) : Object.freeze({
+      get length() { ready(); return native.length; },
+      key(index) { ready(); return native.key(index); },
+      getItem(key) { ready(); return native.getItem(key); },
+      setItem(key, value) {
+        ready();
+        if (native.getItem(String(key)) !== String(value)) learningWrite(key);
+        native.setItem(String(key), String(value));
+      },
+      removeItem(key) {
+        ready();
+        if (native.getItem(String(key)) !== null) learningWrite(key);
+        native.removeItem(String(key));
+      },
+      clear() { throw Error('禁止批量清除正式学习存储。'); }
+    });
     const modeKey = prefix + 'pocket-device-mode-v1';
     const mode = () => {
       if (!official) return 'local-only';

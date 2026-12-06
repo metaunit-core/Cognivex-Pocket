@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/review-ui.js", "2026.12.06-archive-diag.1-738ec3aaba85", "7b75ba5e46803aac07d806fc3d1dae0fb39d41277ab03265920b328a11cb99de");
+globalThis.PocketBuild?.register("js/review-ui.js", "2026.12.06-archive-diag.1-2a56e762dadf", "9a31f7782f55e51c99ca2c9686e12af6e020392ff760f3eb6023c91ddc5bf33f");
 (function (global) {
   'use strict';
   let videoPage, videoSources=[], videoStateApi;
@@ -52,6 +52,11 @@ globalThis.PocketBuild?.register("js/review-ui.js", "2026.12.06-archive-diag.1-7
     if (text) node.textContent = text;
     if (className) node.className = className;
     return node;
+  }
+  function questionSources(container, material, group, numbers) {
+    try {
+      for (const line of global.PocketGrouping.sourceLines(material,group,numbers)) container.append(element('p',line,'question-source-note'));
+    } catch (error) { container.append(element('p',error.message,'field-error')); }
   }
   function createPaperRules() {
     const card=element('details','','paper-study-rules'),summary=element('summary'),body=element('div','','paper-study-rules-body');
@@ -335,6 +340,6 @@ step('4、边看边速记（一个字：快！）', [['优先检查课前问题�
     }
     return inputs;
   }
-  global.PocketReviewUI = Object.freeze({ output, metrics, videoIntroduction, videoFurtherStages, videoProgress, firstStageSteps, createPaperRules, attachVideoState:api=>{videoStateApi=api;} });
+  global.PocketReviewUI = Object.freeze({ output, metrics, questionSources, videoIntroduction, videoFurtherStages, videoProgress, firstStageSteps, createPaperRules, attachVideoState:api=>{videoStateApi=api;} });
   document.getElementById('paper-study-home')?.append(createPaperRules());
 })(globalThis);

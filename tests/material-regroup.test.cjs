@@ -39,7 +39,9 @@ for (const [total,size,count,last] of [[30,10,3,[21,30]],[30,5,6,[26,30]],[31,10
 }
 {
   const {app,model} = runtime(), before = JSON.stringify(app.state()); detail(app);
-  assert.ok(app.content().some(node=>node.textContent.includes('最新题目总数：30')));
+  const statistics=app.content().find(node=>node.className==='grouping-ui-statistics');
+  assert.equal(statistics.children[0].children[0].textContent,'最新题目总数：');
+  assert.equal(statistics.children[0].children[1].textContent,'30');
   const input=app.document.getElementById('review-group-size'); input.value='0';input.fire('input');
   assert.equal(app.button('确认重新分组').disabled,true);
   input.value='5';input.fire('input');assert.equal(app.button('确认重新分组').disabled,false);

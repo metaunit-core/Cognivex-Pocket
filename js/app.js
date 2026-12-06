@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/app.js", "2026.12.06-archive-diag.1-738ec3aaba85", "fb2fbd7e9e7b158d6dff4fb75292f9bf15e4d85797528901f10c34a1a4927922");
+globalThis.PocketBuild?.register("js/app.js", "2026.12.06-archive-diag.1-2a56e762dadf", "2295a977679c2af3e534ad514f299a82b1e0a7888c51a83ad5e4cc1b558a1b01");
 (function () {
   'use strict';
   const storage = window.PocketStorage;
@@ -387,13 +387,36 @@ globalThis.PocketBuild?.register("js/app.js", "2026.12.06-archive-diag.1-738ec3a
     area.append(list, add, editor);
     return area;
   }
+  function groupingVisualIcon(pathData) {
+    const icon = document.createElementNS('http://www.w3.org/2000/svg','svg'), path = document.createElementNS('http://www.w3.org/2000/svg','path');
+    icon.setAttribute('viewBox','0 0 24 24'); icon.setAttribute('aria-hidden','true'); icon.setAttribute('focusable','false');
+    path.setAttribute('d',pathData); icon.append(path); return icon;
+  }
+  function groupingVisualTitle(text) {
+    const title = element('h3','','grouping-ui-title'), icon = element('span','','grouping-ui-title-icon');
+    icon.append(groupingVisualIcon('m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5'));
+    title.append(icon,element('span',text)); return title;
+  }
+  function groupingPreviewRow(index,range) {
+    const row = element('li'); row.append(element('span',`第${index+1}组：`,'grouping-ui-group-number'),element('span',range,'grouping-ui-group-range')); return row;
+  }
   function renderGrouping(session, target = content, title = heading) {
     title.textContent = '分组设置';
-    target.append(element('p', '根据当前资料的题目难度和自己的能力，确定当前讲义每组处理多少道题。'));
-    target.append(element('p', '在自由笔记里面设置空白、答案、分组图层，在分组图层每组最后一道题处标注好划分，然后回到空白图层做题，对完答案就清空空白页面的内容，分组图层要显示并且不动。'));
+    target.append(groupingVisualTitle('题目分组'));
+    const guide = element('details','','grouping-ui-guide'), guideTitle = element('summary');
+    guideTitle.append(groupingVisualIcon('M12 7c-3-3-7-3-10-2v15c3-1 7-1 10 2m0-15c3-3 7-3 10-2v15c-3-1-7-1-10 2V7'),element('span','分组学习指引'));
+    const guideBody = element('div','','grouping-ui-guide-body');
+    [['01','确定分组大小','根据当前资料的题目难度和自己的能力，确定当前讲义每组处理多少道题。'],
+      ['02','设置笔记图层','在自由笔记里面设置空白、答案、分组图层，在分组图层每组最后一道题处标注好划分，然后回到空白图层做题，对完答案就清空空白页面的内容，分组图层要显示并且不动。']].forEach(([number,label,text])=>{
+      const step = element('section','','grouping-ui-guide-step'), stepTitle = element('h4');
+      stepTitle.append(element('span',number,'grouping-ui-step-number'),element('span',label));step.append(stepTitle,element('p',text));guideBody.append(step);
+    });
+    const layers = element('div','','grouping-ui-layers');['空白图层','答案图层','分组图层'].forEach(text=>layers.append(element('span',text)));
+    guideBody.append(layers);guide.append(guideTitle,guideBody);target.append(guide);
     const draft = session.draft;
-    target.append(element('p', `${draft.subject} · ${draft.title}`));
-    const form = element('form');
+    const materialInfo = element('div','','grouping-ui-info');
+    materialInfo.append(element('p',draft.subject,'grouping-ui-info-label'),element('p',draft.title,'grouping-ui-material-title'));target.append(materialInfo);
+    const form = element('form','','grouping-ui-form');
     form.noValidate = true;
     const range = field(form, 'question-range', '题号范围', draft.questionRange, '例如：1-30');
     const size = field(form, 'group-size', '每组题数', draft.groupSize, '例如：5', true);
@@ -412,8 +435,8 @@ globalThis.PocketBuild?.register("js/app.js", "2026.12.06-archive-diag.1-738ec3a
       button.disabled = !!result.error;
       if (!result.error) {
         preview.append(element('p', `共 ${result.groups.length} 组`));
-        const list = element('ul', '', 'group-list');
-        result.groups.forEach((group, index) => list.append(element('li', `第${index + 1}组：${rangeText(group)}`)));
+        const list = element('ul', '', 'group-list grouping-ui-preview');
+        result.groups.forEach((group, index) => list.append(groupingPreviewRow(index,rangeText(group))));
         preview.append(list);
       }
       if (save) {
@@ -531,7 +554,7 @@ globalThis.PocketBuild?.register("js/app.js", "2026.12.06-archive-diag.1-738ec3a
     if (session.currentStep === 'materialComplete') {
       content.append(element('h3', '✓ 当前资料完成', 'completion-title'),
         element('p', material.subject, 'subject-label'), trackName(element('p', '', 'material-title'), material, m => m.title),
-        element('p', `题目：${material.questionRange}`, 'completion-note'), element('p', `共${material.groups.length}组`, 'completion-note'),
+        element('p', `题目：${material.groups.map(group=>window.PocketGrouping.displayRange(material,group)).join('；')}`, 'completion-note'), element('p', `共${material.groups.length}组`, 'completion-note'),
         element('p', '所有分组学习已完成', 'completion-note'), element('p', '已自动保存为学习历史', 'completion-note'));
       const button = element('button', '开始下一份资料');
       button.type = 'button';
@@ -560,12 +583,13 @@ globalThis.PocketBuild?.register("js/app.js", "2026.12.06-archive-diag.1-738ec3a
       content.append(element('p', '当前执行记录未保存，请刷新重试。'));
       return;
     }
-    [['学科', material.subject], ['资料', material.title],
+    const identities = window.PocketGrouping.learningIdentity(material,group);
+    [['学科', material.subject], ['资料', identities.map(item=>item.title).join(' / ') || material.title],
       ['当前', `${isDailyReview ? '每日正序复习' : isMaterialReview ? '整条资料复习' : session.mode === 'review' ? '复习' : '新学'}｜第${number}/${material.groups.length}组`],
-      ['题目', rangeText(group)]].forEach(([label, value]) => {
+      ['题目', identities.length > 1 ? identities.map(item=>`${item.title}：${item.range}`).join('；') : identities[0]?.range || rangeText(group)]].forEach(([label, value]) => {
       const classes = { '学科': 'subject-label', '资料': 'material-title', '当前': 'assignment-title', '题目': 'question-range' };
       const valueNode = element('dd', value, classes[label]);
-      if (label === '资料') trackName(valueNode, material, m => m.title);
+      if (label === '资料' && group.questionSources === undefined) trackName(valueNode, material, m => m.title);
       details.append(element('dt', label, 'visually-hidden'), valueNode);
     });
     const outputLayout=session.currentStep==='output' ? element('section','','output-task-layout') : null;
@@ -581,8 +605,8 @@ globalThis.PocketBuild?.register("js/app.js", "2026.12.06-archive-diag.1-738ec3a
     const metrics = element('div', '', 'group-latest-metrics');
     if(group.questionRemovalHistory?.length) {
       const history=[];
-      if(group.latestAccuracyQuestionRange && group.latestAccuracyQuestionRange!==group.questionRange)history.push(`原正确率对应题号：${group.latestAccuracyQuestionRange}`);
-      if(group.latestDurationQuestionRange && group.latestDurationQuestionRange!==group.questionRange)history.push(`原用时对应题号：${group.latestDurationQuestionRange}`);
+      if(group.latestAccuracyQuestionRange && group.latestAccuracyQuestionRange!==group.questionRange)history.push(`原正确率对应题号：${window.PocketGrouping.displaySavedRange(material,group,group.latestAccuracyQuestionRange)}`);
+      if(group.latestDurationQuestionRange && group.latestDurationQuestionRange!==group.questionRange)history.push(`原用时对应题号：${window.PocketGrouping.displaySavedRange(material,group,group.latestDurationQuestionRange)}`);
       if(history.length)metrics.append(element('p',history.join('；')+'。重新填写将保存为当前有效题号的成绩。','data-management-help'));
     }
     window.PocketReviewUI.metrics(metrics, { values: group, status: keyStatus, save: (field, value, ratio) => {
@@ -652,7 +676,7 @@ globalThis.PocketBuild?.register("js/app.js", "2026.12.06-archive-diag.1-738ec3a
         complete: () => actionButton('输出达标 → 下一步', 'outputDone')
       });
     } else if (session.currentStep === 'groupComplete') {
-      task.append(element('h3', `第${number}组本轮完成`, 'completion-title'), element('p', `题目 ${rangeText(group)}`, 'completion-note'),
+      task.append(element('h3', `第${number}组本轮完成`, 'completion-title'), element('p', `题目 ${window.PocketGrouping.displayRange(material,group)}`, 'completion-note'),
         element('p', `输出 ${run.outputCompleted ? '✓' : '未完成'}`, 'completion-check'));
       const button = actionButton('继续', 'continue');
       task.append(button);
@@ -856,9 +880,12 @@ globalThis.PocketBuild?.register("js/app.js", "2026.12.06-archive-diag.1-738ec3a
     startButton.hidden = true;
     window.PocketNavigation?.remember({ page: 'learned-content' });
     content.append(trackName(element('h3'), material, m => `${m.subject} · ${m.title}`));
-    content.append(element('p',`题号范围：${material.questionRange}`));
+    content.append(element('p',`题号范围：${material.groups.some(group=>group.questionSources) ? material.groups.map(group=>window.PocketGrouping.displayRange(material,group)).join('；') : material.questionRange}`));
     const list = element('ul', '', 'group-list');
-    material.groups.forEach((group, index) => list.append(element('li', `第${index + 1}组：${rangeText(group)} · ${group.executionCompleted ? '已学习' : '未学习'}`)));
+    material.groups.forEach((group, index) => {
+      const item = element('li', `第${index + 1}组：${window.PocketGrouping.displayRange(material,group)} · ${group.executionCompleted ? '已学习' : '未学习'}`);
+      list.append(item);
+    });
     content.append(list);
     const change = element('button', '更改资料', 'secondary'); change.type = 'button';
     const area = element('div');
@@ -896,13 +923,48 @@ globalThis.PocketBuild?.register("js/app.js", "2026.12.06-archive-diag.1-738ec3a
         appendPanel.hidden = !appendPanel.hidden;
         appendEntry.setAttribute('aria-expanded', String(!appendPanel.hidden));
       });
-      appendPanel.append(element('h3', '追加题目与分组'),
-        element('p', `当前最后一组：第${material.groups.length}组 · ${rangeText(material.groups[material.groups.length - 1])}`));
+      const appendIcon = pathData => {
+        const icon = document.createElementNS('http://www.w3.org/2000/svg','svg'), path = document.createElementNS('http://www.w3.org/2000/svg','path');
+        icon.setAttribute('viewBox','0 0 24 24'); icon.setAttribute('aria-hidden','true'); icon.setAttribute('focusable','false');
+        path.setAttribute('d',pathData); icon.append(path); return icon;
+      };
+      const appendTitle = element('h3','','append-panel-title'), titleIcon = element('span','','append-panel-icon');
+      titleIcon.append(appendIcon('m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5'));
+      appendTitle.append(titleIcon,element('span','追加题目与分组'));
+      const lastGroupInfo = element('div','','append-last-group'), lastGroupLabel = element('p','','append-last-group-label');
+      lastGroupLabel.append(appendIcon('M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1'),element('span','当前最后一组'));
+      const lastGroupRow = element('div','','append-last-group-row'), lastGroupRange = element('div','','append-last-group-range');
+      lastGroupRange.append(element('span','题号','append-last-group-range-label'),element('span',window.PocketGrouping.displayRange(material,material.groups[material.groups.length - 1])));
+      lastGroupRow.append(element('strong',`第${material.groups.length}组`,'append-last-group-number'),lastGroupRange);
+      lastGroupInfo.append(lastGroupLabel,lastGroupRow); appendPanel.append(appendTitle,lastGroupInfo);
       const form = element('form'); form.noValidate = true;
+      const sourceLabel = element('p','资料来源','append-source-label'), sourceChoice = element('input');
+      sourceChoice.id = 'append-source-choice';
+      sourceChoice.type = 'hidden'; sourceChoice.value = 'existing';
+      sourceLabel.id = 'append-source-label';
+      const sourceButtons = element('div','','append-source-options');
+      sourceButtons.setAttribute('role','group'); sourceButtons.setAttribute('aria-labelledby',sourceLabel.id);
+      const sourceOptions = [['existing','沿用原资料','M12 7c-3-3-7-3-10-2v15c3-1 7-1 10 2m0-15c3-3 7-3 10-2v15c-3-1-7-1-10 2V7'],
+        ['new','填写新资料名称','M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6Zm0 0v6h6M12 12v6m-3-3h6']].map(([value,title,pathData])=>{
+        const option = element('button','','append-source-option'); option.type = 'button';
+        const icon = document.createElementNS('http://www.w3.org/2000/svg','svg'), path = document.createElementNS('http://www.w3.org/2000/svg','path');
+        icon.setAttribute('viewBox','0 0 24 24'); icon.setAttribute('aria-hidden','true'); icon.setAttribute('focusable','false'); path.setAttribute('d',pathData); icon.append(path);
+        const check = element('span','✓','append-source-check'); check.setAttribute('aria-hidden','true');
+        option.setAttribute('aria-pressed',String(value === sourceChoice.value)); option.append(icon,element('span',title),check);
+        sourceButtons.append(option); return {value,option};
+      });
+      form.append(sourceLabel,sourceChoice,sourceButtons);
+      const sourceFields = element('div'); sourceFields.hidden = true;
+      const sourceTitle = field(sourceFields,'append-source-title','新资料名称','','请输入本次追加题目的资料名称');
+      const originalRange = field(sourceFields,'append-original-range','原资料实际题号范围','','例如：1-6 或 1-3, 7-9');
+      sourceFields.append(element('p','直接填写原资料上的题号，后台自动编号；不同来源可以使用相同题号。','data-management-help'));
+      form.append(sourceFields);
+      const hasSources = material.groups.some(group=>group.questionSources);
       const range = field(form, 'append-question-range', '新增题号', '', '例如：16-20, 23, 25-30');
+      const rangeCaption = form.children[form.children.length-2];
       const size = field(form, 'append-group-size', '每组题数', material.groupSize || 5, '例如：5', true);
       const regroupEntry = element('button', '改分组情况', 'secondary material-action-regroup'); regroupEntry.type = 'button';
-      const regroupPanel = element('section'); regroupPanel.id = 'review-regroup-panel'; regroupPanel.hidden = true;
+      const regroupPanel = element('section','','grouping-ui-regroup'); regroupPanel.id = 'review-regroup-panel'; regroupPanel.hidden = true;
       regroupEntry.setAttribute('aria-controls', regroupPanel.id); regroupEntry.setAttribute('aria-expanded', 'false');
       regroupEntry.addEventListener('click', () => {
         regroupPanel.hidden = !regroupPanel.hidden;
@@ -913,19 +975,28 @@ globalThis.PocketBuild?.register("js/app.js", "2026.12.06-archive-diag.1-738ec3a
         try {
           const layoutId = window.PocketGrouping.reviewId(current);
           const planned = window.PocketGrouping.reviewMaterial(current, layoutId);
-          regroupPanel.append(element('h3', '改分组情况'), element('p', `当前资料：${current.title}`),
-            element('p', `最新题目总数：${window.PocketGrouping.materialNumbers(current).length}；当前复习分组数量：${planned.groups.filter(group => group.questionsInactive !== true).length}`),
-            element('p', '只改变今后的复习分组，原学习分组、完成状态和历史记录保留。'));
+          const info = element('div','','grouping-ui-info'), statistics = element('div','','grouping-ui-statistics');
+          info.append(element('p','当前资料','grouping-ui-info-label'),element('p',current.title,'grouping-ui-material-title'));
+          [['最新题目总数',window.PocketGrouping.materialNumbers(current).length],['当前复习分组数量',planned.groups.filter(group => group.questionsInactive !== true).length]].forEach(([label,value])=>{
+            const statistic = element('div');statistic.append(element('span',label+'：','grouping-ui-info-label'),element('strong',String(value)));statistics.append(statistic);
+          });
+          info.append(statistics);
+          const protection = element('p','','grouping-ui-protection');
+          protection.append(groupingVisualIcon('M12 3 3 7v5c0 5 9 10 9 10s9-5 9-10V7l-9-4Zm-4 9 3 3 5-6'),element('span','只改变今后的复习分组，原学习分组、完成状态和历史记录保留。'));
+          regroupPanel.append(groupingVisualTitle('改分组情况'),info,protection);
           const newSize = field(regroupPanel, 'review-group-size', '新的每组题数', current.reviewGrouping?.layouts.find(layout => layout.id === layoutId)?.groupSize || current.groupSize || 5, '例如：5', true);
-          const estimate = element('p'), ranges = element('ul', '', 'group-list'), notice = element('p', '', 'field-error'); notice.setAttribute('role', 'alert');
+          const estimate = element('p','','grouping-ui-estimate'), ranges = element('ul', '', 'group-list grouping-ui-preview'), notice = element('p', '', 'field-error grouping-ui-notice'); notice.setAttribute('role', 'alert');
           const confirm = element('button', '确认重新分组'); confirm.type = 'button';
           const cancelRegroup = element('button', '取消', 'secondary'); cancelRegroup.type = 'button';
           const refresh = () => {
             ranges.replaceChildren(); estimate.textContent = ''; confirm.disabled = true;
             try {
-              const groups = window.PocketGrouping.previewRegroup(current, newSize.value);
-              estimate.textContent = `预计新分组数量：${groups.length}`;
-              groups.forEach((group, index) => ranges.append(element('li', `第${index + 1}组：${rangeText(group)}`)));
+              const groups = window.PocketGrouping.previewRegroupSources(current, newSize.value);
+              estimate.append(element('span','预计新分组数量：'),element('strong',String(groups.length)));
+              groups.forEach((group, index) => {
+                const item = groupingPreviewRow(index,window.PocketGrouping.displayRange(current,group));
+                ranges.append(item);
+              });
               window.PocketGrouping.assertRegroupAvailable(state, id);
               notice.textContent = ''; confirm.disabled = false;
             } catch (failure) { notice.textContent = failure.message; }
@@ -942,7 +1013,7 @@ globalThis.PocketBuild?.register("js/app.js", "2026.12.06-archive-diag.1-738ec3a
             } catch (failure) { notice.textContent = failure.message; }
           });
           regroupPanel.append(estimate, ranges, notice, confirm, cancelRegroup); refresh();
-        } catch (failure) { regroupPanel.append(element('p', failure.message, 'field-error')); }
+        } catch (failure) { regroupPanel.append(element('p', failure.message, 'field-error grouping-ui-notice')); }
       });
       const error = element('p', '', 'field-error'); error.setAttribute('role', 'alert');
       const preview = element('ul', '', 'group-list');
@@ -952,16 +1023,28 @@ globalThis.PocketBuild?.register("js/app.js", "2026.12.06-archive-diag.1-738ec3a
       const update = () => {
         preview.replaceChildren();
         try {
-          const groups = window.PocketGrouping.previewAppend(material, range.value, size.value);
-          groups.forEach((group, index) => preview.append(element('li', `第${material.groups.length + index + 1}组：${rangeText(group)}`)));
+          const options = sourceChoice.value === 'new' ? window.PocketGrouping.actualAppend(material,originalRange.value,size.value,sourceTitle.value) : hasSources ? window.PocketGrouping.actualAppend(material,range.value,size.value,material.title,'material:'+material.id) : {range:range.value,source:undefined};
+          const groups = window.PocketGrouping.previewAppendSources(material, options.range, size.value,options.source);
+          groups.forEach((group, index) => {
+            const item = element('li', `第${material.groups.length + index + 1}组${group.questionSources ? '' : '：'+rangeText(group)}`);
+            window.PocketReviewUI.questionSources(item,material,group); preview.append(item);
+          });
           error.textContent = ''; save.disabled = false; return true;
         } catch (failure) { error.textContent = failure.message; save.disabled = true; return false; }
       };
       range.addEventListener('input', update); size.addEventListener('input', update);
+      const changeSource = () => {
+        sourceFields.hidden = sourceChoice.value !== 'new';range.hidden = sourceChoice.value === 'new';rangeCaption.hidden = range.hidden;
+        sourceOptions.forEach(({value,option})=>option.setAttribute('aria-pressed',String(value === sourceChoice.value)));
+        update();
+      };
+      sourceChoice.addEventListener('change',changeSource);
+      sourceOptions.forEach(({value,option})=>option.addEventListener('click',()=>{sourceChoice.value=value;changeSource();}));
+      sourceTitle.addEventListener('input', update); originalRange.addEventListener('input', update);
       form.addEventListener('submit', event => {
         event.preventDefault(); if (save.disabled || !update()) return;
         try {
-          state = storage.updateState(state, next => window.PocketGrouping.appendToMaterial(next, id, range.value, size.value));
+          state = storage.updateState(state, next => sourceChoice.value === 'new' ? window.PocketGrouping.appendActual(next,id,originalRange.value,size.value,sourceTitle.value) : hasSources ? window.PocketGrouping.appendActual(next,id,range.value,size.value,material.title,'material:'+material.id) : window.PocketGrouping.appendToMaterial(next, id, range.value, size.value));
           dailyView = false; learnedView = false; homeView = false; sourceContext = null; newMaterialLocked = false; newMaterialForm = null;
           render(); showMessage('新增分组已保存，继续原有学习流程。');
         } catch (failure) { error.textContent = failure.message; }

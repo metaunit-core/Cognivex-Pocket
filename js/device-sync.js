@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/device-sync.js", "2026.12.06-archive-diag.1-738ec3aaba85", "75b7029aecd25e182032c2228a5c7ff0c12649b277aea304fc8abcc11864aea6");
+globalThis.PocketBuild?.register("js/device-sync.js", "2026.12.06-archive-diag.1-2a56e762dadf", "d645c3f8258fdc75f3406fbe164dc13f29a33ba0248a0735abc66dd185634a1d");
 (function (global) {
   'use strict';
   const STORE = global.PocketEnvironment.requireStorage();
@@ -12,7 +12,10 @@ globalThis.PocketBuild?.register("js/device-sync.js", "2026.12.06-archive-diag.1
   const entries = () => KEYS.map(key => ({ key, content: STORE.getItem(key) }));
   const project = backup => backup.entries.filter(entry => KEYS.includes(entry.key)).map(({ key, content }) => ({ key, content }));
   const text = values => JSON.stringify(KEYS.map(key => [key, values.find(entry => entry.key === key)?.content ?? null]));
-  const write = values => values.forEach(({ key, content }) => content === null ? STORE.removeItem(key) : STORE.setItem(key, content));
+  const write = values => {
+    const apply = () => values.forEach(({ key, content }) => content === null ? STORE.removeItem(key) : STORE.setItem(key, content));
+    if (global.PocketCloudSession) global.PocketCloudSession.restore(apply); else apply();
+  };
   function changedPaths(left, right, path = '$', result = []) {
     if (result.length >= 40 || left === right) return result;
     if (!left || !right || typeof left !== 'object' || typeof right !== 'object' || Array.isArray(left) !== Array.isArray(right)) { result.push(path); return result; }

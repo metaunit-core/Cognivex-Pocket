@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/learning-archive.js", "2026.12.06-archive-diag.1-738ec3aaba85", "f326a88ab40b4c71443bc9c5b724cc38cf061142fc66f2106103f1d61c6929bb");
+globalThis.PocketBuild?.register("js/learning-archive.js", "2026.12.06-archive-diag.1-2a56e762dadf", "69387c6fc9d905bf3f00a5a97a52fd5d89b0d1d748cb439449e19ad8dc97647a");
 (function (global) {
   'use strict';
   const pocketLocalStore = globalThis.PocketEnvironment.requireStorage();
@@ -99,7 +99,8 @@ globalThis.PocketBuild?.register("js/learning-archive.js", "2026.12.06-archive-d
         return match && question.number>=Number(match[1]) && question.number<=Number(match[2]??match[1]);
       }))index=-1;
     }
-    return { subject: material?.subject || question.subjectName || '来源不可用', title: material?.title || question.materialTitle || '来源不可用', index };
+    const actual = global.PocketGrouping?.questionIdentity?.(material,question);
+    return { subject: material?.subject || question.subjectName || '来源不可用', title: actual?.title || material?.title || question.materialTitle || '来源不可用', number:actual?.originalNumber ?? question.number, sourceId:actual?.sourceId || question.materialId, index };
   }
   function focusArchive(lines, state) {
     lines.push('', '## 二、重点复习系统学习数据', '');
@@ -117,8 +118,9 @@ globalThis.PocketBuild?.register("js/learning-archive.js", "2026.12.06-archive-d
       const subjects = [...new Set(sources.map(source => source.subject))];
       const materials = new Map();
       members.forEach((question, index) => {
-        if (!materials.has(question.materialId)) materials.set(question.materialId, { title: sources[index].title, numbers: new Set() });
-        materials.get(question.materialId).numbers.add(question.number);
+        const source = sources[index];
+        if (!materials.has(source.sourceId)) materials.set(source.sourceId, { title: source.title, numbers: new Set() });
+        materials.get(source.sourceId).numbers.add(source.number);
       });
       const grades = recordedGrades(group.runs || [], true);
       lines.push('', `### 重点 Group ${text(group.number)}`, '', `> **学科：${subjects.map(text).join('、')}**`, '',
@@ -150,7 +152,8 @@ globalThis.PocketBuild?.register("js/learning-archive.js", "2026.12.06-archive-d
     function add(materialId,groupKey,number,subject,title,source) {
       if(typeof materialId!=='string' || !materialId || !Number.isSafeInteger(number) || number<0)return;
       const key=JSON.stringify([materialId,groupKey,number]);
-      if(!rows.has(key))rows.set(key,{subject,title,number,sources:new Set()});
+      const actual = global.PocketGrouping?.questionIdentity?.(materials.find(item=>item.id===materialId),{groupKey,number});
+      if(!rows.has(key))rows.set(key,{subject,title:actual?.title || title,number:actual?.originalNumber ?? number,sources:new Set()});
       rows.get(key).sources.add(source);
     }
     for(const material of materials)for(const [index,group] of material.groups.entries()) {
@@ -216,15 +219,15 @@ globalThis.PocketBuild?.register("js/learning-archive.js", "2026.12.06-archive-d
         lines.push('| 组别 | 题号范围 | 最新正确率 | 最新用时 | 本组重点题目 |',
           '| --- | --- | --- | --- | --- |');
         groups.forEach((group, index) => {
-          const range = group.questionsInactive===true ? '无有效题目（历史 Group）' : typeof group.questionRange === 'string' && group.questionRange.trim() ? group.questionRange :
+          const range = group.questionsInactive===true ? '无有效题目（历史 Group）' : group.questionSources ? global.PocketGrouping.displayRange(material,group) : typeof group.questionRange === 'string' && group.questionRange.trim() ? group.questionRange :
             present(group.start) && present(group.end) ? group.start === group.end ? String(group.start) : `${group.start}-${group.end}` : '未填写';
-          const notes = typeof group.keyQuestions === 'string' && group.keyQuestions !== '' ? text(group.keyQuestions) : '未填写';
+          const notes = typeof group.keyQuestions === 'string' && group.keyQuestions !== '' ? text(global.PocketGrouping?.displayNotes ? global.PocketGrouping.displayNotes(material,group,group.keyQuestions) : group.keyQuestions) : '未填写';
           const grades = materialGrades(state, material, group, index);
           const gradeText=(grade,unit='')=>{
             if(!grade)return '未填写';
             const original=grade.questionRange || group.questionRemovalHistory?.[0]?.range;
             const historical=group.questionRemovalHistory?.length && original!==group.questionRange;
-            return text(grade.value)+unit+(historical ? `（历史成绩，题号：${text(original || '移除前组合')}）` : '');
+            return text(grade.value)+unit+(historical ? `（历史成绩，题号：${text(original && group.questionSources ? global.PocketGrouping.displaySavedRange(material,group,original) : original || '移除前组合')}）` : '');
           };
           lines.push(`| 第${index + 1}组 | ${text(range)} | ${gradeText(grades.accuracy)} | ${gradeText(grades.duration,'分钟')} | ${notes} |`);
         });
@@ -233,11 +236,19 @@ globalThis.PocketBuild?.register("js/learning-archive.js", "2026.12.06-archive-d
             '| 复习组别 | 题号范围 | 最新正确率 | 最新用时 |', '| --- | --- | --- | --- |');
           layout.groups.forEach((group, index) => {
             const grades = materialGrades(state, material, group, index);
-            const score = (grade, range, unit = '') => grade ? text(grade.value) + unit + (range ? `（题号：${text(range)}）` : '') : '未填写';
-            lines.push(`| 第${index + 1}组 | ${text(group.questionRange || `${group.start}-${group.end}`)} | ${score(grades.accuracy,group.latestAccuracyQuestionRange)} | ${score(grades.duration,group.latestDurationQuestionRange,'分钟')} |`);
+            const score = (grade, range, unit = '') => grade ? text(grade.value) + unit + (range ? `（题号：${text(group.questionSources ? global.PocketGrouping.displaySavedRange(material,group,range) : range)}）` : '') : '未填写';
+            lines.push(`| 第${index + 1}组 | ${text(group.questionSources ? global.PocketGrouping.displayRange(material,group) : group.questionRange || `${group.start}-${group.end}`)} | ${score(grades.accuracy,group.latestAccuracyQuestionRange)} | ${score(grades.duration,group.latestDurationQuestionRange,'分钟')} |`);
           });
         }
         lines.push('');
+        for (const [index,group] of material.groups.entries()) {
+          const sources = global.PocketGrouping?.sourceLines?.(material,group) || [];
+          if (sources.length) lines.push(`**第${index+1}组题目来源**`, ...sources.map(source=>'- '+text(source)), '');
+        }
+        for (const [index,history] of (material.relearningHistory || []).entries()) {
+          const sources = (history.groups || []).flatMap(group=>global.PocketGrouping?.sourceLines?.(material,group) || []);
+          if (sources.length) lines.push(`**第${index+1}次重学题目来源**`, ...sources.map(source=>'- '+text(source)), '');
+        }
       }
     }
     focusArchive(lines, state);

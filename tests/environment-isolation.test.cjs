@@ -24,7 +24,13 @@ function context(url, store = new Map()) {
   for (const url of ['https://metaunit-core.github.io/Cognivex-Pocket/', 'https://metaunit-core.github.io/Cognivex-Pocket',
     'https://metaunit-core.github.io/Cognivex-Pocket/index.html?test=true#learning',
     'https://metaunit-core.github.io/Cognivex-Pocket/sub/page.html', 'https://metaunit-core.github.io/other/../Cognivex-Pocket/index.html']) {
-    const c = context(url); assert.equal(c.PocketEnvironment.isTest, false); assert.equal(c.PocketEnvironment.storage, c.localStorage);
+    const c = context(url); assert.equal(c.PocketEnvironment.isTest, false);
+    c.PocketEnvironment.storage.setItem('isolated-test','value');assert.equal(c.localStorage.getItem('isolated-test'),'value');
+    c.PocketEnvironment.setMode('cloud-sync');
+    assert.throws(()=>c.PocketEnvironment.storage.setItem('cognivex-pocket-state','changed'),/门禁尚未加载/);
+    c.PocketCloudSession={assertWrite(){throw Error('isolated version gate');}};
+    assert.throws(()=>c.PocketEnvironment.storage.setItem('cognivex-pocket-state','changed'),/version gate/);
+    assert.equal(c.localStorage.getItem('cognivex-pocket-state'),null);
   }
   const store = new Map([['cognivex-pocket-state', 'untouched learning data'], ['pocket-cloud-control-v1', 'untouched old cycle']]);
   const local = context('http://localhost:5500', store), area = local.PocketEnvironment.storage;
@@ -74,7 +80,7 @@ function context(url, store = new Map()) {
   assert.equal((await ui.context.PocketLearningBackup.verify(JSON.stringify(exported))).valid, true);
   const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
   assert.ok(html.indexOf('js/environment.js') < html.indexOf('js/data-deletion.js'));
-  assert.match(html, /<script src="js\/environment.js"><\/script>/);
+  assert.match(html, /<script src="js\/environment\.js\?v=[^"\s]+"><\/script>/);
   assert.match(html, /id="environment-banner"[^>]*>安全阻断/);
   assert.doesNotMatch(html.match(/<p id="environment-banner"[^>]*>/)[0], /\bhidden\b/);
   // Missing, malformed or failed initialization must never access legacy learning keys or recovery journals.
@@ -107,7 +113,7 @@ function context(url, store = new Map()) {
   }
   const production = boot({ location: new URL('https://metaunit-core.github.io/Cognivex-Pocket/') });
   assert.equal(production.nodes['environment-banner'].hidden, true);
-  assert.equal(production.context.PocketEnvironment.requireStorage(), production.context.localStorage);
+  assert.equal(production.context.PocketEnvironment.requireStorage().getItem('cognivex-pocket-state'), production.context.localStorage.getItem('cognivex-pocket-state'));
   assert.equal(production.context.PocketEnvironment.mode, 'local-only');
   assert.throws(() => production.context.PocketEnvironment.assertFirebaseAllowed(), /独立本地模式/);
   production.context.PocketEnvironment.setMode('cloud-sync');

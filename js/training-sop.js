@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/training-sop.js", "2026.12.06-archive-diag.1-738ec3aaba85", "93013d365023e502c2b894b848058606723d16f104561e58618d02eee6c92d12");
+globalThis.PocketBuild?.register("js/training-sop.js", "2026.12.06-archive-diag.1-2a56e762dadf", "97fedb19216457b9850c331307885eea1bbc41423e01626c7a1bc8edda0fe521");
 (function () {
   'use strict';
   const pocketLocalStore = globalThis.PocketEnvironment.requireStorage();
@@ -187,7 +187,7 @@ globalThis.PocketBuild?.register("js/training-sop.js", "2026.12.06-archive-diag.
       <ol class="external-information-steps">
         <li><strong>明确问题：</strong> 找出自己不理解的知识或解题步骤。</li>
         <li><strong>提问 AI：</strong> 先让 AI 尝试解释和解决。</li>
-        <li><strong>外部检索：</strong> AI 无法解决时，通过小红书、微信公众号、搜索引擎等渠道寻找相关资料。</li>
+        <li><strong>外部检索：</strong> AI 无法解决时，提问AI我提的这个问题专业术语和搜索关键词是什么。通过小红书、微信公众号、搜索引擎等渠道寻找相关资料。</li>
         <li><strong>AI 辅助理解：</strong> 将找到的资料提供给 AI，让 AI 帮助分析、解释，并核对正确性。</li>
         <li><strong>一句话总结：</strong> 自己暂时理解关键道理后，用一句话记录学习心得。</li>
         <li><strong>继续学习：</strong> 停止搜索，返回原来的学习任务。</li>

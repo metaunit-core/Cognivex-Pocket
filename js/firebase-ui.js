@@ -1,6 +1,6 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/firebase-ui.js", "2026.12.06-archive-diag.1-738ec3aaba85", "6b91615a7deb954954dab9a345fc8704f607ea166b3fba9e5a85cb2856bd0d9b");
-import { connectFirebase } from './firebase-adapter.js?v=2026.12.06-archive-diag.1-738ec3aaba85';
+globalThis.PocketBuild?.register("js/firebase-ui.js", "2026.12.06-archive-diag.1-2a56e762dadf", "35e10206156fc6459be3d5cccc989720cc634e4f8e1dae8cee5d47912310bcd2");
+import { connectFirebase } from './firebase-adapter.js?v=2026.12.06-archive-diag.1-2a56e762dadf';
   const pocketLocalStore = globalThis.PocketEnvironment.requireStorage();
 
 const get = id => document.getElementById(id);
@@ -16,6 +16,7 @@ let dataState = 'idle', dataReason = '', dataStage = '', setupTask = null;
 function dataStatus(state, stage = '', reason = '') {
   dataState = state; dataStage = stage; dataReason = reason;
   globalThis.PocketDeviceSyncUI?.setDataState?.(state, stage, reason);
+  if (state === 'ready') globalThis.PocketCloudSession?.ready();
 }
 async function setupStage(stage, task, token) {
   dataStatus('loading', stage);
@@ -28,6 +29,7 @@ async function setupStage(stage, task, token) {
   } finally { clearTimeout(timer); }
 }
 function accountStatus(state, reason = '') {
+  if (state !== accountState) globalThis.PocketCloudSession?.authChanged();
   accountState = state;
   accountReason = reason;
   if (state !== 'loading') { clearTimeout(accountTimer); accountTimer = null; }
@@ -321,6 +323,19 @@ async function stopCloud() {
   }
 }
 globalThis.PocketDeviceCloud = Object.freeze({
+  async learningHead() {
+    globalThis.PocketEnvironment.assertFirebaseAllowed();
+    const uid = engine?.view().user?.uid;
+    if (accountState !== 'signed-in' || !uid || !service) throw Error('云端账号尚未就绪。');
+    const [head, generation] = await Promise.all([service.adapter.head(uid), service.adapter.generation(uid)]);
+    if (engine?.view().user?.uid !== uid || accountState !== 'signed-in') throw Error('核验期间账号已变化。');
+    return {uid, head, generation};
+  },
+  watchLearningHead(handler, failed) {
+    const uid = engine?.view().user?.uid;
+    if (!uid || accountState !== 'signed-in') throw Error('云端账号尚未就绪。');
+    return service.adapter.watchHead?.(uid, handler, failed) || (() => {});
+  },
   accountStatus: () => ({state:accountState,reason:accountReason}),
   dataStatus: () => ({state:dataState,stage:dataStage,reason:dataReason}),
   async retryAccount() {

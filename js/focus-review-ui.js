@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/focus-review-ui.js", "2026.12.06-archive-diag.1-738ec3aaba85", "4d885e973e5344d8394f3e6264f7cf37ade737f65e67547afac25b07eab539d5");
+globalThis.PocketBuild?.register("js/focus-review-ui.js", "2026.12.06-archive-diag.1-2a56e762dadf", "c4e1711a011ff6c4ae9de132b2bfd71c36b9d59c879a9cba851e4330684a04cd");
 (function (global) {
   'use strict';
   const model = global.PocketFocusReview;
@@ -40,6 +40,12 @@ globalThis.PocketBuild?.register("js/focus-review-ui.js", "2026.12.06-archive-di
       action(); section.remove();
     })); parent.append(section);
   }
+  function questionLabel(question) {
+    const material = api.get().materials.find(item=>item.id===question.materialId);
+    const row = global.PocketGrouping.questionIdentity(material,question);
+    if (!row) return `${model.names(api.get(),question).title} · 原题来源待核对`;
+    return `${row.title} · 第${row.originalNumber}题`;
+  }
   function questionList(parent, questions, kind = '') {
     if (['library', 'group'].includes(kind)) questions = questions.filter(question => isEffective(model.root(api.get()), question));
     const byMaterial = new Map();
@@ -50,9 +56,16 @@ globalThis.PocketBuild?.register("js/focus-review-ui.js", "2026.12.06-archive-di
     for (const items of byMaterial.values()) {
       const names = model.names(api.get(), items[0]), row = element('section', '', 'focus-question focus-strip');
       row.setAttribute('data-list-kind', kind);
-      row.append(element('p', names.subject + ' · ' + names.title, 'focus-strip-title'),
-        element('p', '第 ' + [...new Set(items.map(question => question.number))].join('、') + ' 题', 'focus-strip-numbers'));
+      row.append(element('p', names.subject, 'focus-strip-title'),
+        element('p', [...new Set(items.map(question => questionLabel(question)))].join('；'), 'focus-strip-numbers'));
       const found = model.locate(api.get(), items[0]), material = found?.material;
+      const sourceGroups = new Map();
+      for (const question of items) {
+        const origin = model.locate(api.get(),question);
+        if (!origin) continue;
+        if (!sourceGroups.has(origin.group)) sourceGroups.set(origin.group,{material:origin.material,numbers:[]});
+        sourceGroups.get(origin.group).numbers.push(question.number);
+      }
       const links = material ? (kind === 'video' ? material.videoLinks || [] : kind === 'output' ? material.outputLinks || [] :
         [...(material.videoLinks || []), ...(material.outputLinks || [])]).filter(link => global.PocketExternalLinks.canNavigate(link.url)) : [];
       if (links.length && ['video', 'output'].includes(kind)) {
@@ -277,7 +290,7 @@ globalThis.PocketBuild?.register("js/focus-review-ui.js", "2026.12.06-archive-di
           const label = element('label', '', 'focus-removal-choice'), checkbox = element('input');
           checkbox.type = 'checkbox'; checkbox.checked = false;
           const names = model.names(api.get(), question);
-          label.append(checkbox, element('span', names.subject + ' · ' + names.title + ' · 第 ' + question.number + ' 题'));
+          label.append(checkbox, element('span', names.subject + ' · ' + questionLabel(question)));
           selection.append(label);
           return { checkbox, id: question.id };
         });
@@ -371,7 +384,7 @@ globalThis.PocketBuild?.register("js/focus-review-ui.js", "2026.12.06-archive-di
       const question = run.members[index];
       if (!question || record.questionId !== question.id) return;
       const names = related ? { subject: question.subjectName || question.subjectKey || '当时学科未保存', title: question.materialTitle || '当时资料名称未保存' } : model.names(api.get(), question);
-      history.append(element('p', `旧版逐题记录（非整组成绩） · ${names.subject} · ${names.title} · 第 ${question.number} 题 · 正确率：${record.accuracy || '未填写'} · 用时：${record.durationMinutes || '未填写'}分钟`));
+      history.append(element('p', `旧版逐题记录（非整组成绩） · ${names.subject} · ${questionLabel(question)} · 正确率：${record.accuracy || '未填写'} · 用时：${record.durationMinutes || '未填写'}分钟`));
     });
   }
   function collection(parent, materialId, index, reviewLayoutId = null, allowed = null) {
@@ -424,17 +437,19 @@ globalThis.PocketBuild?.register("js/focus-review-ui.js", "2026.12.06-archive-di
       numbers.forEach(number => {
         const saved = existing.find(question => question.number === number);
         const label = element('label', '', 'focus-number-choice'), checkbox = element('input'); checkbox.type = 'checkbox';
-        checkbox.setAttribute('data-question-number', String(number)); checkbox.setAttribute('aria-label', `第${number}题`);
+        const actual = global.PocketGrouping.sourceRows(origin.material,origin.group,[number])[0];
+        const caption = origin.group.questionSources ? `${actual.title} · 第${actual.originalNumber}题` : `第${number}题`;
+        checkbox.setAttribute('data-question-number', String(number)); checkbox.setAttribute('aria-label', caption);
         if (saved?.status === 'active') selected.delete(number);
         checkbox.checked = selected.has(number); checkbox.disabled = saved?.status === 'active';
         const stateText = saved ? saved.status === 'active' ? ' · 已加入' : ` · ${saved.status === 'mastered' ? '已熟练' : '已移出'}（勾选加入可恢复）` : '';
-        label.append(checkbox, element('span', `第${number}题${stateText}`));
+        label.append(checkbox, element('span', caption+stateText));
         checkbox.addEventListener('change', () => { if (checkbox.disabled) return; if (checkbox.checked) selected.add(number); else selected.delete(number); updateCount(); });
         choices.append(label);
       });
-      previous.textContent = typeof origin.group.keyQuestions === 'string' && origin.group.keyQuestions ? '已保存重点题目：' + origin.group.keyQuestions : '';
+      previous.textContent = typeof origin.group.keyQuestions === 'string' && origin.group.keyQuestions ? '已保存重点题目：' + global.PocketGrouping.displayNotes(origin.material,origin.group,origin.group.keyQuestions) : '';
       existing.filter(question => isEffective(model.root(api.get()), question)).forEach(question => {
-        const row = element('div', `第${question.number}题 · ${{ active: '训练中', mastered: '已熟练', removed: '已移出' }[question.status]}`);
+        const row = element('div', `${questionLabel(question)} · ${{ active: '训练中', mastered: '已熟练', removed: '已移出' }[question.status]}`);
         const target = question.status === 'active' ? 'removed' : 'active';
         row.append(button(target === 'active' ? '重新加入' : '移出重点题库', () => confirmInline(row, '确认变更？原记录和当前重点 Group 快照不变。', () => {
           save(state => model.setStatus(state, question.id, target)); refresh(); notice.textContent = '已保存。';

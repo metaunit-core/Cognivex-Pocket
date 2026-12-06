@@ -15,4 +15,5 @@ module.exports = function install(context) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../../js/environment.js'), 'utf8'), context);
   context.URL = parser;
   if (!context.PocketEnvironment) throw Error('Mock environment initialization failed');
+  context.PocketCloudSession = {assertWrite(){},restore:work=>work()};
 };

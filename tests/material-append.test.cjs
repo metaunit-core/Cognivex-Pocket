@@ -73,7 +73,7 @@ assert.equal(ui.state().materials[0].groups[3].latestDurationMinutes, 6.5);
 assert.equal(ui.content().some(node => node.tag === 'textarea' && node.id === 'group-key-questions'), false);
 assert.deepEqual(ui.state().materials[0].groups.slice(0, 3), base.materials[0].groups);
 // Refresh retains the exact new learning checkpoint and unfinished groups.
-ui = boot({ store, clock }); assert.equal(ui.state().currentSession.currentGroupIndex, 3);
+ui = boot({ store, clock }); ui.context.PocketLearning.resume(); assert.equal(ui.state().currentSession.currentGroupIndex, 3);
 const order = [], originalRuns = base.materials[0].groups.map(group => structuredClone(group.runs));
 let attempts = 0;
 while (ui.state().currentSession.currentStep !== 'materialComplete') {
@@ -86,7 +86,7 @@ while (ui.state().currentSession.currentStep !== 'materialComplete') {
     const before = ui.state();
     const expected = { ...before.currentSession, sessionType: 'learning' };
     ui.context.PocketStorage.updateState(before, next => ui.context.PocketExecutor.transition(next, 'continue', expected));
-    ui = boot({ store, clock });
+    ui = boot({ store, clock }); ui.context.PocketLearning.resume();
   }
 }
 assert.deepEqual(order, [['new',3],['review',0],['review',1],['review',2],['review',3],

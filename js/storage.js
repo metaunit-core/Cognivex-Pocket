@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/storage.js", "2026.12.06-archive-diag.1-738ec3aaba85", "594307fb4d293dbfe2d72e837741af8c38726efbca98e8a312a3e74c47d90e1e");
+globalThis.PocketBuild?.register("js/storage.js", "2026.12.06-archive-diag.1-2a56e762dadf", "eb1f58b5221811e9406b7f1d743d9fe120bd6150b944ebd170c856e50b431668");
 (function (global) {
   'use strict';
   const pocketLocalStore = globalThis.PocketEnvironment.requireStorage();
@@ -31,6 +31,7 @@ globalThis.PocketBuild?.register("js/storage.js", "2026.12.06-archive-diag.1-738
            typeof state.currentSession.currentStep === 'string'))) {
       throw new Error('本机学习数据格式无法读取。');
     }
+    global.PocketGrouping?.validateSourceState?.(state);
     return state;
   }
 
