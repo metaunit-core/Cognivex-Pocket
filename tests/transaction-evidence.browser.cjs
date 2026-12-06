@@ -21,7 +21,18 @@ const sha = text => createHash('sha256').update(text).digest('hex');
   });
   try {
     const page = await context.newPage(); await page.goto(url, { waitUntil: 'networkidle' });
-    assert.equal(await page.locator('#export-sync-transaction-evidence').getAttribute('hidden'), '');
+    assert.equal(await page.locator('#export-sync-transaction-evidence').getAttribute('hidden'), null);
+    await page.evaluate(async () => {
+      const button = document.getElementById('export-sync-transaction-evidence');
+      button.click();
+      if (document.getElementById('sync-transaction-evidence-status').textContent !== '未检测到相关未完成同步事务日志') throw Error('Missing no-journal explanation');
+      const get = Storage.prototype.getItem;
+      Storage.prototype.getItem = function () { throw new DOMException('blocked', 'SecurityError'); };
+      try {
+        button.click();
+        if (!document.getElementById('sync-transaction-evidence-status').textContent.includes('SecurityError')) throw Error('Missing storage failure reason');
+      } finally { Storage.prototype.getItem = get; }
+    });
     await page.evaluate(async ({ phone, target }) => {
       const store = PocketEnvironment.requireStorage();
       phone.entries.forEach(entry => entry.content === null ? store.removeItem(entry.key) : store.setItem(entry.key, entry.content));
@@ -29,8 +40,13 @@ const sha = text => createHash('sha256').update(text).digest('hex');
       store.setItem(PocketDeviceSync.META, meta);
       const reference = await PocketSyncVault.save({ version: 1, local: phone, remote: target, original: PocketDeviceSync.KEYS.map(key => ({ key, content: store.getItem(key) })), meta });
       store.setItem(PocketDeviceSync.JOURNAL, JSON.stringify({ version: 2, rescue: reference, uid: 'isolated-evidence-user' }));
+      store.setItem('pocket-last-view-v1', JSON.stringify({page:'video-learning-modes',stage:3,openDetails:['pocket-settings','backup-advanced']}));
     }, { phone, target });
     await page.reload({ waitUntil: 'networkidle' });
+    assert.equal(await page.evaluate(() => PocketNavigation.current().page), 'home');
+    assert.equal(await page.locator('#pocket-settings').getAttribute('open'), null);
+    assert.equal(await page.locator('#backup-advanced').getAttribute('open'), null);
+    assert.equal(await page.evaluate(() => JSON.parse(PocketEnvironment.requireStorage().getItem('pocket-last-view-v1')).stage), 3);
     const before = await page.evaluate(async target => {
       let paused = false; try { PocketDeviceSync.recoveryReady(); } catch (_) { paused = true; }
       if (!paused) throw Error('Expected actual startup journal guard');

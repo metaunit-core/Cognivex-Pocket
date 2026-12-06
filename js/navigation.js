@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/navigation.js", "2026.12.06-archive-diag.1-5d887774065a", "b1b73f5fc9556bb1b989de01ae21a515253b79e376c884e706242330ecb26d75");
+globalThis.PocketBuild?.register("js/navigation.js", "2026.12.06-archive-diag.1-1a6f92d2df35", "5e7c7562a84d7dcfb305bef596074174cec861cdb2fc998cf08bbdba71b9c55e");
 (function () {
   'use strict';
   const pocketLocalStore = globalThis.PocketEnvironment.requireStorage();
@@ -42,22 +42,13 @@ globalThis.PocketBuild?.register("js/navigation.js", "2026.12.06-archive-diag.1-
     const main = document.getElementById('pocket-main'); if (main) main.hidden = false;
   }
   function restore() {
-    const sameContext = !initial.context || JSON.stringify(initial.context) === JSON.stringify(context);
     restoring = true;
     try {
-      const handler = handlers[initial.page];
-      if (handler && (initial.page === 'home' || sameContext)) {
-        if (initial.underlying && ['home','learning','listening','learned-content','new-material-locked','daily-review','relearning','focus-review'].includes(initial.underlying.page)) {
-          handlers[initial.underlying.page]?.(initial.underlying);
-        }
-        if (handler(initial) === false) handlers.learning?.({page:'learning'});
-      } else handlers.learning?.({page:'learning'});
+      closeTemporary();
+      hideTools(); handlers.home?.({page:'home'});
+      window.scrollTo?.(0,0);
     } finally {
-      restoring = false; booting = false; remember(last); saveHistory();
-      if (sameContext && Number.isFinite(initial.scrollY)) window.scrollTo?.(0,Math.max(0,initial.scrollY));
-      (sameContext ? initial.openDetails || [] : []).forEach(id => {
-        const node = document.getElementById(id); if (node && node.tagName === 'DETAILS') node.open = true;
-      });
+      restoring = false; booting = false;
     }
   }
   window.PocketNavigation = {
@@ -93,12 +84,17 @@ globalThis.PocketBuild?.register("js/navigation.js", "2026.12.06-archive-diag.1-
       try{hideTools();handler(view);}finally{restoring=false;}
       history.push(previous);history=history.slice(-40);saveHistory();remember(last);return true;
     },
-    read: () => initial,
+    read: () => ({page:'home'}),
     pocket: () => pocket,
     setContext: value => {context=value;},
     register: (page,handler) => {handlers[page]=handler;}
   };
   const home = document.getElementById('pocket-home-button');
+  function closeTemporary() {
+    document.activeElement?.blur?.();
+    document.querySelectorAll('#pocket-settings, #pocket-settings details').forEach(node => { node.open = false; });
+    document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close());
+  }
   let returningHome = false;
   home?.addEventListener('click', async () => {
     if (returningHome) return;
@@ -110,9 +106,7 @@ globalThis.PocketBuild?.register("js/navigation.js", "2026.12.06-archive-diag.1-
         window.alert('存在尚未提交的输入，请先在原页面保存。当前输入及学习数据均已保留。');
         return;
       }
-      const settings = document.getElementById('pocket-settings');
-      if (settings) settings.open = false;
-      document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close());
+      closeTemporary();
       hideTools(); handlers.home?.({page:'home'}); window.scrollTo?.(0,0);
       if (globalThis.PocketEnvironment.mode === 'cloud-sync') globalThis.PocketLearningContinuation?.foreground();
     } finally { returningHome = false; }
@@ -139,6 +133,7 @@ globalThis.PocketBuild?.register("js/navigation.js", "2026.12.06-archive-diag.1-
   }
   document.addEventListener?.('DOMContentLoaded',restore,{once:true});
   function checkpoint() {
+    if (booting || restoring || last.page === 'home') return;
     const openDetails = Array.from(document.querySelectorAll?.('details[id]') || []).filter(node => node.open).map(node => node.id);
     remember({...last,scrollY:window.scrollY || 0,openDetails});
   }

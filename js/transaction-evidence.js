@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/transaction-evidence.js", "2026.12.06-archive-diag.1-5d887774065a", "27dbb71769983c9a31074a937535591934f8c729394cb485ea6e5937f52dd10a");
+globalThis.PocketBuild?.register("js/transaction-evidence.js", "2026.12.06-archive-diag.1-1a6f92d2df35", "3f035a9a8662ce74acd34f1a51acfe34a663f315f637472c6f4b5c3cb38258fb");
 (function (global) {
   'use strict';
   const JOURNALS = ['pocket-relearning-repair-journal-v1', 'pocket-device-sync-journal-v1'];
@@ -149,11 +149,22 @@ globalThis.PocketBuild?.register("js/transaction-evidence.js", "2026.12.06-archi
   const button = global.document?.getElementById('export-sync-transaction-evidence');
   if (!button) return;
   const status = global.document.getElementById('sync-transaction-evidence-status');
-  const refresh = () => { button.hidden = !pending(); };
+  const refresh = () => { button.hidden = false; };
   global.document.getElementById('device-sync-settings')?.addEventListener('toggle', refresh);
   global.addEventListener?.('storage', refresh); global.addEventListener?.('pageshow', refresh);
   refresh();
   button.addEventListener('click', async () => {
+    status.hidden = false;
+    try {
+      const storage = global.PocketEnvironment.requireStorage();
+      if (!JOURNALS.map(key => storage.getItem(key)).some(value => value !== null)) {
+        status.textContent = '未检测到相关未完成同步事务日志';
+        return;
+      }
+    } catch (error) {
+      status.textContent = '无法读取本机事务日志：' + (error?.name || '未知错误') + '；未修改任何数据或保护记录。';
+      return;
+    }
     button.disabled = true; status.hidden = false; status.textContent = '正在只读采集事务证据，不执行恢复或清理…';
     try {
       const evidence = await collect();
