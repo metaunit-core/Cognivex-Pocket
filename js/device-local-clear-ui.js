@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/device-local-clear-ui.js", "2026.12.06-archive-diag.1-28afe25d2fd8", "a9dabec2369860e26684705fb0197127c7eb1cac7cf6eb5da9fcfd57bc4b140b");
+globalThis.PocketBuild?.register("js/device-local-clear-ui.js", "2026.12.06-archive-diag.1-60931b4c6072", "206b5e87c2b9ea79a742b10180b876200ac57d8829bef181f2d005b10169e1a6");
 (function (global) {
   'use strict';
   const get = id => global.document.getElementById(id);
@@ -51,11 +51,6 @@ globalThis.PocketBuild?.register("js/device-local-clear-ui.js", "2026.12.06-arch
   try {
     if (service.completed()) {
       status.textContent = '本设备 Pocket 本地学习数据已清除。自动备份保持暂停，不自动恢复旧数据。可使用原有 JSON 恢复；重新开始云端备份前请先处理并核对旧备份，不能直接覆盖。';
-      global.document.addEventListener?.('DOMContentLoaded', () => {
-        const settings = global.document.querySelector?.('.settings');
-        if (settings) settings.open = true;
-        status.scrollIntoView?.({ block: 'center' });
-      }, { once: true });
     }
     else if (service.getError()) status.textContent = '清除保护尚未完成：' + service.getError();
   } catch (error) { status.textContent = error.message; }

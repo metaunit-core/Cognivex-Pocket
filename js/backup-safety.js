@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/backup-safety.js", "2026.12.06-archive-diag.1-28afe25d2fd8", "e959cfabf1b435ae4a38ab7f171466be7d8aeeab0b0befd8e89fe0e8bae4c906");
+globalThis.PocketBuild?.register("js/backup-safety.js", "2026.12.06-archive-diag.1-60931b4c6072", "19779e40e38886fe726c2a9b63faf681aa4ad051244087db752b847cc76e4140");
 (function (global) {
   'use strict';
   const pocketLocalStore = globalThis.PocketEnvironment.requireStorage();
@@ -15,6 +15,8 @@ globalThis.PocketBuild?.register("js/backup-safety.js", "2026.12.06-archive-diag
   function cloudView(view = cloud) {
     if (global.PocketEnvironment?.isTest) return { label: '测试环境｜不会连接 Firebase', help: '仅使用独立本机测试存储；不连接、读取或恢复正式 Firebase。' };
     if (global.PocketEnvironment?.mode === 'local-only') return { label: '本地数据模式，不参与同步', help: '学习数据保存在本机；未初始化 Firebase，不读取或上传正式学习数据。' };
+    if (view?.authState === 'loading') return { label: '正在核验云端账号…', help: '账号尚在加载，本机学习数据保留，暂不执行云端保存或接续。' };
+    if (view?.authState === 'error') return { label: '云端账号核验失败', help: '请点击「重新核验云端账号」；本机学习数据及保护状态保留。' };
     if (!view || view.initError) {
       try {
         const protectedPause = pocketLocalStore.getItem('pocket-local-reset-v1') || pocketLocalStore.getItem('pocket-offline-restore-pause-v1') || JSON.parse(pocketLocalStore.getItem('pocket-cloud-control-v1') || '{}').pause;

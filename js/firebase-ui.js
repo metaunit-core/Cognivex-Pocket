@@ -1,16 +1,37 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/firebase-ui.js", "2026.12.06-archive-diag.1-28afe25d2fd8", "96fc2f803b177f110d49c8820906ed878cd547e248cdfb2790205b4b7b4175bd");
-import { connectFirebase } from './firebase-adapter.js?v=2026.12.06-archive-diag.1-28afe25d2fd8';
+globalThis.PocketBuild?.register("js/firebase-ui.js", "2026.12.06-archive-diag.1-60931b4c6072", "b49d5f61a140f640c53121dadabf94b43515a61e5a3e70a5461e84522abc69db");
+import { connectFirebase } from './firebase-adapter.js?v=2026.12.06-archive-diag.1-60931b4c6072';
   const pocketLocalStore = globalThis.PocketEnvironment.requireStorage();
 
 const get = id => document.getElementById(id);
 const status = get('firebase-backup-status');
-let service = null, engine = null, connecting = null;
+let service = null, engine = null, connecting = null, sdkConnection = null;
 let deviceSync = null, stopAuth = null;
 let bootstrapController = null, bootstrapUid = null, bootstrapBusy = false;
 let authEpoch = 0;
 let displayedUid = null;
 let newStartReport = null;
+let accountState = 'loading', accountReason = '', accountTimer = null, accountAttempt = 0, rejectAccountConnection = null;
+function accountStatus(state, reason = '') {
+  accountState = state;
+  accountReason = reason;
+  if (state !== 'loading') { clearTimeout(accountTimer); accountTimer = null; }
+  globalThis.PocketDeviceSyncUI?.setAccountState(state, reason);
+  globalThis.PocketBackupSafety?.updateCloud({ ...(engine?.view() || {}), authState: state });
+  if (state === 'loading') status.textContent = '正在核验云端账号…';
+  if (state === 'error') status.textContent = reason;
+}
+function watchAccount() {
+  const attempt = ++accountAttempt;
+  accountStatus('loading');
+  clearTimeout(accountTimer);
+  accountTimer = setTimeout(() => {
+    if (attempt !== accountAttempt) return;
+    accountStatus('error', '云端账号核验超时，请点击「重新核验云端账号」；本机数据已保留。');
+    rejectAccountConnection?.(Error('云端账号连接超时'));
+  }, 15000);
+  return attempt;
+}
 function newStartControls(view) {
   get('firebase-new-start-check').disabled = !view.user || activeActions.has(get('firebase-new-start-check')) || activeActions.has(get('firebase-new-start'));
   get('firebase-new-start').disabled = !view.user || !newStartReport || !get('firebase-new-start-rules').checked || activeActions.has(get('firebase-new-start'));
@@ -35,7 +56,7 @@ function render(view) {
   newStartControls(view);
   if (activeActions.has(get('firebase-new-start'))) get('firebase-new-start-status').textContent = view.status === '正在备份' ? '正在上传当前本机数据并读回校验…' : view.status === '正在验证旧写入保护' ? '正在验证服务端拒绝旧设备写入…' : get('firebase-new-start-status').textContent;
   if (feedbackVerified && (!view.latestVerified || view.pending || view.paused || view.status === '失败')) localFeedback('当前记录尚未确认备份成功，请查看最新备份状态。');
-  globalThis.PocketBackupSafety?.updateCloud(view);
+  globalThis.PocketBackupSafety?.updateCloud({ ...view, authState: accountState });
   if (displayedUid !== (view.user?.uid || null)) {
     displayedUid = view.user?.uid || null;
     get('firebase-history-list').replaceChildren();
@@ -46,6 +67,8 @@ function render(view) {
   status.textContent = `Firebase 账号：${view.user?.email || view.user?.uid || '未登录'}\n自动备份状态：${backupStatus}\n最近成功备份：${last}` +
     (view.reason ? `\n原因：${view.reason}` : '') + (view.controlError ? `\n${view.controlError}` : '');
   status.textContent += `\n本地保存：${view.localStatus}\n云端连接：${view.connected ? '已连接' : view.user ? '尚未连接 / 等待检查' : '未登录'}`;
+  if (accountState === 'loading') status.textContent = '正在核验云端账号…';
+  if (accountState === 'error') status.textContent = accountReason;
   get('firebase-retry-area').hidden = !(view.status === '失败' || view.controlError);
   get('firebase-conflict-entry').hidden = !view.paused && !view.localReset && !/冲突|异常|不同|失败/.test(view.status) && !(view.user && !view.bound);
   get('firebase-conflict-entry').textContent = view.waitingCloudDeletion ? '查看重新开始 Firebase 备份' : view.localReset ? '选择重新绑定或恢复云端记录' : '查看异常与冲突';
@@ -54,7 +77,7 @@ function render(view) {
   globalThis.PocketManualDeletionUI?.setAccount({ user: view.user, resetUid: view.localResetUid });
   if (get('firebase-bind-local-area')) get('firebase-bind-local-area').hidden = view.waitingCloudDeletion || !(view.user && (activeActions.has(get('firebase-bind-local')) || view.paused || /冲突|异常|不同/.test(view.status) || (!view.bound && view.comparison?.cloud)));
   if (get('firebase-enable-area')) get('firebase-enable-area').hidden = view.waitingCloudDeletion || !(view.user && !view.bound && view.comparison && !view.comparison.cloud);
-  get('firebase-login-fields').hidden = !!view.user;
+  get('firebase-login-fields').hidden = !!view.user || accountState === 'loading';
   const canEnable = !view.waitingCloudDeletion && !view.bound && view.comparison && !view.comparison.cloud;
   if (get('firebase-enable')) { get('firebase-enable').hidden = !canEnable; get('firebase-enable').disabled = !canEnable; }
   get('firebase-comparison').textContent = view.comparison ? describe(view.comparison).split('\n').filter(line => !line.startsWith('本地校验值：') && !line.startsWith('云端校验值：')).join('\n') : '';
@@ -72,7 +95,10 @@ async function connect() {
   if (service) return service;
   if (connecting) return connecting;
   connecting = (async () => {
-    service = await connectFirebase();
+    const attempt = watchAccount();
+    const connection = sdkConnection || (sdkConnection = connectFirebase().catch(error => { sdkConnection = null; throw error; }));
+    service = await Promise.race([connection, new Promise((_, reject) => { rejectAccountConnection = reject; })]);
+    rejectAccountConnection = null;
     engine = globalThis.PocketCloudBackup.createEngine({ adapter: service.adapter, onChange: render, passive: true });
     deviceSync = globalThis.PocketDeviceSync.create({ transport: engine, adapter: service.adapter,
       manualOnly: true,
@@ -81,6 +107,8 @@ async function connect() {
       applyMemory: (value, options) => globalThis.PocketSyncMemory.apply(value, options),
       onChange: view => globalThis.PocketDeviceSyncUI?.render(view) });
     stopAuth = service.observe(async user => {
+      if (attempt !== accountAttempt) return;
+      accountStatus('loading');
       bootstrapController = null; bootstrapUid = null;
       const token = ++authEpoch, currentSync = deviceSync, currentEngine = engine;
       try {
@@ -91,13 +119,14 @@ async function connect() {
         if (token !== authEpoch) return;
         await currentSync.setUser(next);
       } catch (error) { status.textContent = '账号同步检查失败：' + error.message; }
-      finally { if (token === authEpoch) globalThis.PocketSyncWizard?.refresh(); }
-    });
+      finally { if (token === authEpoch && attempt === accountAttempt) { accountStatus(user ? 'signed-in' : 'signed-out'); render(currentEngine.view()); globalThis.PocketSyncWizard?.refresh(); } }
+    }, () => { if (attempt === accountAttempt) accountStatus('error', '云端账号加载失败，请点击「重新核验云端账号」；本机数据已保留。'); });
     render(engine.view());
     return service;
   })();
   try { return await connecting; }
-  finally { connecting = null; }
+  catch (error) { service = null; accountStatus('error', '云端账号连接失败，请点击「重新核验云端账号」；本机数据已保留。'); throw error; }
+  finally { rejectAccountConnection = null; connecting = null; }
 }
 async function action(button, task) {
   if (activeActions.has(button)) return;
@@ -250,6 +279,8 @@ function modeControls() {
   globalThis.PocketSyncWizard?.refresh();
 }
 async function stopCloud() {
+  accountAttempt++; clearTimeout(accountTimer); accountTimer = null;
+  accountStatus('local');
   if (connecting) { try { await connecting; } catch (_) {} }
   stopAuth?.(); stopAuth = null;
   authEpoch++;
@@ -257,14 +288,32 @@ async function stopCloud() {
   await deviceSync?.dispose(); deviceSync = null;
   if (engine) { await engine.setUser(null); engine.dispose(); engine = null; }
   const previous = service; service = null;
+  if (previous) sdkConnection = null;
   if (previous) {
     try { await previous.logout(); }
     finally { await previous.dispose?.(); }
   }
 }
 globalThis.PocketDeviceCloud = Object.freeze({
+  async retryAccount() {
+    if (!globalThis.PocketEnvironment.firebaseAllowed) return;
+    if (connecting) return;
+    accountAttempt++; authEpoch++; clearTimeout(accountTimer); accountTimer = null;
+    accountStatus('loading');
+    stopAuth?.(); stopAuth = null;
+    await deviceSync?.dispose(); deviceSync = null;
+    engine?.dispose(); engine = null;
+    const previous = service; service = null;
+    if (previous) sdkConnection = null;
+    try { await previous?.dispose?.(); } catch (_) {}
+    try { await connect(); } catch (_) {}
+  },
   async conflictHandoff(action,payload) { await connect(); return deviceSync.handoff(action,payload); },
-  async archive(action) { await connect(); return deviceSync.archive(action); },
+  async archive(action) {
+    await connect();
+    if (accountState !== 'signed-in') throw Error(accountState === 'loading' ? '正在核验云端账号，请稍后重试。' : accountState === 'signed-out' ? '尚未登录，请主动打开设置登录。' : '云端账号核验失败，请先重新核验。');
+    return deviceSync.archive(action);
+  },
   async acceptedCloudRecovery(confirmed) { await connect(); return deviceSync.acceptedCloudRecovery(confirmed); },
   requestSync(delay = 0) { deviceSync?.request(delay); },
   identity: () => { const user = engine?.view().user; return user ? { uid: user.uid } : null; },

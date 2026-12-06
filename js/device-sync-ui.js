@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-diag.1-28afe25d2fd8", "a8fdb72d492605e815dfa3be7da3a97fb340f9ac9154313041374cce86be4d24");
+globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-diag.1-60931b4c6072", "4d0da53e4cf4016fe607b33c0be769c85fbeebf3d9346c61477367e95057cbae");
 (function (global) {
   'use strict';
   const get = id => document.getElementById(id);
@@ -31,6 +31,16 @@ globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-dia
       reminder.conflict?'双方状态需核对，保留现有冲突保护，请勿覆盖':'',reminder.unknown?'云端状态待核验':''].filter(Boolean).join('；');
   }
   let archiveBusy = false;
+  let accountState = env.mode === 'cloud-sync' ? 'loading' : 'local', accountReason = '';
+  const accountRetry = document.createElement('button');
+  accountRetry.type = 'button'; accountRetry.className = 'secondary'; accountRetry.textContent = '重新核验云端账号'; accountRetry.hidden = true;
+  homeStatus.after(accountRetry);
+  accountRetry.addEventListener('click', () => global.PocketDeviceCloud?.retryAccount());
+  function accountControls() {
+    archive.querySelectorAll('button').forEach(node => { node.disabled = archiveBusy || accountState !== 'signed-in'; });
+    accountRetry.hidden = accountState !== 'error';
+    if (env.mode === 'cloud-sync' && accountState !== 'signed-in') homeStatus.textContent = accountState === 'loading' ? '正在核验云端账号…' : accountState === 'signed-out' ? '尚未登录云端账号，请主动打开设置登录。' : accountReason || '云端账号核验失败，请重新核验。';
+  }
   function archiveVisibility() {
     const hidden = env.mode !== 'cloud-sync';
     if (archive.hidden !== hidden) archive.hidden = hidden;
@@ -57,7 +67,7 @@ globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-dia
         } catch (recovery) { get('cloud-archive-result').textContent = '未完成：' + recovery.message + ' 原数据及保护记录已保留。'; }
       }
     }
-    finally { archiveBusy = false; buttons.forEach(node => { node.disabled = false; }); archiveVisibility(); updateArchiveTime(); }
+    finally { archiveBusy = false; accountControls(); archiveVisibility(); updateArchiveTime(); }
   });
   function updateArchiveTime() {
     try {
@@ -72,6 +82,7 @@ globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-dia
     archiveReminders(view.archiveReminder);
     homeStatus.textContent = env.mode === 'local-only' ? '本地数据模式，不参与同步。' : view.status;
     homeStatus.title = view.reason || '';
+    accountControls();
     if(view.conflictReport)get('device-sync-report').textContent='同步冲突自动只读核对（不含学习正文）：\n'+JSON.stringify(view.conflictReport,null,2)+'\n双方完整数据及共同基线已保全。真实学习差异未自动合并。';
     get('device-running-mode').value = env.mode;
     get('device-running-mode').disabled = env.isTest;
@@ -208,6 +219,7 @@ globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-dia
     return pending.size > 0;
   }
   global.PocketDeviceSyncUI = Object.freeze({ render, hasUnsubmitted,
+    setAccountState(state, reason = '') { accountState = state; accountReason = reason; accountControls(); },
     inputDiagnostics() {
       const describe = node => ({tag:node.tagName,id:node.id || null,type:node.type || null});
       return {pending:[...pending].filter(node=>node.isConnected).map(describe),

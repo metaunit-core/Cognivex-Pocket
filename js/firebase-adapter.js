@@ -1,7 +1,7 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/firebase-adapter.js", "2026.12.06-archive-diag.1-28afe25d2fd8", "ead7bf09f1bc8b9cbdc44cb80881843b60cb7b7af7e75b2cefc338a533206c26");
+globalThis.PocketBuild?.register("js/firebase-adapter.js", "2026.12.06-archive-diag.1-60931b4c6072", "7c167b46b9c126ff3a6535a80ad35aef16e7d7f0b1ea3a2944d93e4af2a2248a");
 // Browser-only official modular SDK; tests inject an isolated adapter instead.
-import { firebaseConfig, SDK_VERSION } from './firebase-config.js?v=2026.12.06-archive-diag.1-28afe25d2fd8';
+import { firebaseConfig, SDK_VERSION } from './firebase-config.js?v=2026.12.06-archive-diag.1-60931b4c6072';
 
 export async function connectFirebase() {
   if (globalThis.PocketEnvironment?.firebaseAllowed !== true) throw Error('测试环境或环境配置未就绪：禁止连接 Firebase。');
@@ -139,7 +139,7 @@ export async function connectFirebase() {
     }
   };
   return { adapter, target: Object.freeze({ projectId: app.options.projectId, databaseId: '(default)' }),
-    observe: handler => authSDK.onAuthStateChanged(auth, handler),
+    observe: (handler, onError) => authSDK.onAuthStateChanged(auth, handler, onError),
     login: (email, password) => authSDK.signInWithEmailAndPassword(auth, email, password),
     logout: () => authSDK.signOut(auth),
     dispose: async () => { await dbSDK.terminate(db); await appSDK.deleteApp(app); },
