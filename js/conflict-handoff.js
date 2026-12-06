@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/conflict-handoff.js", "2026.12.06-archive-diag.1-c6e95c1b9ae8", "ce9f50edb1219282292212ee01449e0b389936afd22f40f4e332bde442b170cf");
+globalThis.PocketBuild?.register("js/conflict-handoff.js", "2026.12.06-archive-diag.1-738ec3aaba85", "ce9f50edb1219282292212ee01449e0b389936afd22f40f4e332bde442b170cf");
 (function (global) {
   'use strict';
   const KEY = 'pocket-conflict-handoff-20261204-v1';

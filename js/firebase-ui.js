@@ -1,6 +1,6 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/firebase-ui.js", "2026.12.06-archive-diag.1-c6e95c1b9ae8", "b9fbe6273ddafbd9b15ef5e4174462cd1338b1b6b7c27177f29aaf92c0de7c88");
-import { connectFirebase } from './firebase-adapter.js?v=2026.12.06-archive-diag.1-c6e95c1b9ae8';
+globalThis.PocketBuild?.register("js/firebase-ui.js", "2026.12.06-archive-diag.1-738ec3aaba85", "6b91615a7deb954954dab9a345fc8704f607ea166b3fba9e5a85cb2856bd0d9b");
+import { connectFirebase } from './firebase-adapter.js?v=2026.12.06-archive-diag.1-738ec3aaba85';
   const pocketLocalStore = globalThis.PocketEnvironment.requireStorage();
 
 const get = id => document.getElementById(id);
@@ -12,6 +12,21 @@ let authEpoch = 0;
 let displayedUid = null;
 let newStartReport = null;
 let accountState = 'loading', accountReason = '', accountTimer = null, accountAttempt = 0, rejectAccountConnection = null;
+let dataState = 'idle', dataReason = '', dataStage = '', setupTask = null;
+function dataStatus(state, stage = '', reason = '') {
+  dataState = state; dataStage = stage; dataReason = reason;
+  globalThis.PocketDeviceSyncUI?.setDataState?.(state, stage, reason);
+}
+async function setupStage(stage, task, token) {
+  dataStatus('loading', stage);
+  let timer;
+  try {
+    await Promise.race([Promise.resolve().then(task), new Promise((_, reject) => {
+      timer = setTimeout(() => reject(Error(stage + '超时，请重新核验；账号会话和本机数据已保留。')), 15000);
+    })]);
+    if (token !== authEpoch) throw Error('账号核验任务已被替换。');
+  } finally { clearTimeout(timer); }
+}
 function accountStatus(state, reason = '') {
   accountState = state;
   accountReason = reason;
@@ -99,28 +114,39 @@ async function connect() {
     const connection = sdkConnection || (sdkConnection = connectFirebase().catch(error => { sdkConnection = null; throw error; }));
     service = await Promise.race([connection, new Promise((_, reject) => { rejectAccountConnection = reject; })]);
     rejectAccountConnection = null;
-    engine = globalThis.PocketCloudBackup.createEngine({ adapter: service.adapter, onChange: render, passive: true });
+    engine = globalThis.PocketCloudBackup.createEngine({ adapter: service.adapter, onChange: view => { if (attempt === accountAttempt) render(view); }, passive: true });
     deviceSync = globalThis.PocketDeviceSync.create({ transport: engine, adapter: service.adapter,
       manualOnly: true,
       activationAllowed: globalThis.PocketDeviceSync.PRODUCTION_ENABLED,
       hasInput: () => globalThis.PocketDeviceSyncUI?.hasInput() !== false,
       applyMemory: (value, options) => globalThis.PocketSyncMemory.apply(value, options),
-      onChange: view => globalThis.PocketDeviceSyncUI?.render(view) });
+      onChange: view => { if (attempt === accountAttempt) globalThis.PocketDeviceSyncUI?.render(view); } });
     stopAuth = service.observe(async user => {
       if (attempt !== accountAttempt) return;
-      accountStatus('loading');
+      if (setupTask?.uid === (user?.uid || null)) return setupTask.promise;
+      if (setupTask) return globalThis.PocketDeviceCloud.retryAccount();
+      accountStatus(user ? 'signed-in' : 'signed-out');
       bootstrapController = null; bootstrapUid = null;
       const token = ++authEpoch, currentSync = deviceSync, currentEngine = engine;
-      try {
+      const work = (async () => { try {
         const next = user ? { uid: user.uid, email: user.email } : null;
-        await currentSync.setUser(null);
+        await setupStage('学习同步任务准备', () => currentSync.setUser(null), token);
         if (token !== authEpoch) return;
-        await currentEngine.setUser(next);
+        await setupStage('账号绑定检查', () => currentEngine.setUser(next), token);
         if (token !== authEpoch) return;
-        await currentSync.setUser(next);
-      } catch (error) { status.textContent = '账号同步检查失败：' + error.message; }
-      finally { if (token === authEpoch && attempt === accountAttempt) { accountStatus(user ? 'signed-in' : 'signed-out'); render(currentEngine.view()); globalThis.PocketSyncWizard?.refresh(); } }
-    }, () => { if (attempt === accountAttempt) accountStatus('error', '云端账号加载失败，请点击「重新核验云端账号」；本机数据已保留。'); });
+        await setupStage('学习同步引擎及云端版本检查', () => currentSync.setUser(next), token);
+        if (token === authEpoch) dataStatus('ready');
+      } catch (error) {
+        if (token === authEpoch && attempt === accountAttempt) {
+          authEpoch++;
+          dataStatus('error', dataStage, error.message);
+          void currentSync.dispose().catch(() => {});
+        }
+      } finally { if (token === authEpoch && attempt === accountAttempt) { render(currentEngine.view()); globalThis.PocketSyncWizard?.refresh(); } }
+      })();
+      setupTask = {uid:user?.uid || null,promise:work};
+      return work;
+    }, () => { if (attempt === accountAttempt) { authEpoch++; setupTask = null; accountStatus('error', '云端账号加载失败，请点击「重新核验云端账号」；本机数据已保留。'); } });
     render(engine.view());
     return service;
   })();
@@ -281,6 +307,7 @@ function modeControls() {
 async function stopCloud() {
   accountAttempt++; clearTimeout(accountTimer); accountTimer = null;
   accountStatus('local');
+  dataStatus('idle'); setupTask = null;
   if (connecting) { try { await connecting; } catch (_) {} }
   stopAuth?.(); stopAuth = null;
   authEpoch++;
@@ -295,23 +322,25 @@ async function stopCloud() {
 }
 globalThis.PocketDeviceCloud = Object.freeze({
   accountStatus: () => ({state:accountState,reason:accountReason}),
+  dataStatus: () => ({state:dataState,stage:dataStage,reason:dataReason}),
   async retryAccount() {
     if (!globalThis.PocketEnvironment.firebaseAllowed) return;
     if (connecting) return;
     accountAttempt++; authEpoch++; clearTimeout(accountTimer); accountTimer = null;
     accountStatus('loading');
+    dataStatus('idle'); setupTask = null;
     stopAuth?.(); stopAuth = null;
-    await deviceSync?.dispose(); deviceSync = null;
+    void deviceSync?.dispose().catch(() => {}); deviceSync = null;
     engine?.dispose(); engine = null;
     const previous = service; service = null;
-    if (previous) sdkConnection = null;
-    try { await previous?.dispose?.(); } catch (_) {}
+    if (previous) sdkConnection = Promise.resolve(previous);
     try { await connect(); } catch (_) {}
   },
   async conflictHandoff(action,payload) { await connect(); return deviceSync.handoff(action,payload); },
   async archive(action) {
     await connect();
     if (accountState !== 'signed-in') throw Error(accountState === 'loading' ? '正在核验云端账号，请稍后重试。' : accountState === 'signed-out' ? '尚未登录，请主动打开设置登录。' : '云端账号核验失败，请先重新核验。');
+    if (dataState !== 'ready') throw Error(dataReason || '学习数据安全核验尚未完成：' + dataStage);
     return deviceSync.archive(action);
   },
   async acceptedCloudRecovery(confirmed) { await connect(); return deviceSync.acceptedCloudRecovery(confirmed); },

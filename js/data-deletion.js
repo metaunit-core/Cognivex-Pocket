@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/data-deletion.js", "2026.12.06-archive-diag.1-c6e95c1b9ae8", "cadda9fd2a658b4a1966020d9c11eea604cf11777871484aeea6973ebb1be532");
+globalThis.PocketBuild?.register("js/data-deletion.js", "2026.12.06-archive-diag.1-738ec3aaba85", "cadda9fd2a658b4a1966020d9c11eea604cf11777871484aeea6973ebb1be532");
 (function (global) {
   'use strict';
   const pocketLocalStore = globalThis.PocketEnvironment.requireStorage();

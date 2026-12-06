@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-diag.1-c6e95c1b9ae8", "a83dae186aea8015c09379db3dc74920a8b60f6456bb77e456388ebfa058e518");
+globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-diag.1-738ec3aaba85", "66130b6b5c37367918fad559bca74bc144ef503a146d8df4d4d76bf02dcfa8d1");
 (function (global) {
   'use strict';
   const get = id => document.getElementById(id);
@@ -32,14 +32,17 @@ globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-dia
   }
   let archiveBusy = false;
   let accountState = env.mode === 'cloud-sync' ? 'loading' : 'local', accountReason = '';
+  let dataState = 'idle', dataStage = '', dataReason = '', syncStatus = '手动云端存档模式';
   const accountRetry = document.createElement('button');
   accountRetry.type = 'button'; accountRetry.className = 'secondary'; accountRetry.textContent = '重新核验云端账号'; accountRetry.hidden = true;
   homeStatus.after(accountRetry);
   accountRetry.addEventListener('click', () => global.PocketDeviceCloud?.retryAccount());
   function accountControls() {
-    archive.querySelectorAll('button').forEach(node => { node.disabled = archiveBusy || accountState !== 'signed-in'; });
-    accountRetry.hidden = accountState !== 'error';
+    archive.querySelectorAll('button').forEach(node => { node.disabled = archiveBusy || accountState !== 'signed-in' || dataState !== 'ready'; });
+    accountRetry.hidden = accountState !== 'error' && dataState !== 'error';
+    accountRetry.textContent = accountState === 'signed-in' ? '重新核验学习数据' : '重新核验云端账号';
     if (env.mode === 'cloud-sync' && accountState !== 'signed-in') homeStatus.textContent = accountState === 'loading' ? '正在核验云端账号…' : accountState === 'signed-out' ? '尚未登录云端账号，请主动打开设置登录。' : accountReason || '云端账号核验失败，请重新核验。';
+    else if (env.mode === 'cloud-sync') homeStatus.textContent = dataState === 'error' ? '云端账号已连接；' + dataReason : dataState === 'loading' || dataState === 'idle' ? '云端账号已连接；正在核验学习数据' + (dataStage ? '：' + dataStage : '…') : '云端账号已连接；' + syncStatus;
   }
   function archiveVisibility() {
     const hidden = env.mode !== 'cloud-sync';
@@ -77,6 +80,7 @@ globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-dia
     } catch (_) { get('cloud-archive-time').textContent = '最近成功保存时间暂不可读取'; }
   }
   function render(view) {
+    syncStatus = view.status;
     global.PocketConflictHandoff?.refresh();
     archiveVisibility(); updateArchiveTime();
     archiveReminders(view.archiveReminder);
@@ -220,6 +224,7 @@ globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-dia
   }
   global.PocketDeviceSyncUI = Object.freeze({ render, hasUnsubmitted,
     setAccountState(state, reason = '') { accountState = state; accountReason = reason; accountControls(); },
+    setDataState(state, stage = '', reason = '') { dataState = state; dataStage = stage; dataReason = reason; accountControls(); },
     inputDiagnostics() {
       const describe = node => ({tag:node.tagName,id:node.id || null,type:node.type || null});
       return {pending:[...pending].filter(node=>node.isConnected).map(describe),
@@ -229,4 +234,6 @@ globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-dia
   render({ status: env.mode === 'cloud-sync' ? '云端同步尚未初始化' : '本地数据模式，不参与同步。' });
   const initialAccount = global.PocketDeviceCloud?.accountStatus?.();
   if (initialAccount) { accountState = initialAccount.state; accountReason = initialAccount.reason; accountControls(); }
+  const initialData = global.PocketDeviceCloud?.dataStatus?.();
+  if (initialData) { dataState = initialData.state; dataStage = initialData.stage; dataReason = initialData.reason; accountControls(); }
 })(globalThis);

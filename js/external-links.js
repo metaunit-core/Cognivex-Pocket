@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/external-links.js", "2026.12.06-archive-diag.1-c6e95c1b9ae8", "f95cb48d8518e7e5b5ce63783b3e8371bb04646cda148c88ad9a0b47dae0ee0c");
+globalThis.PocketBuild?.register("js/external-links.js", "2026.12.06-archive-diag.1-738ec3aaba85", "f95cb48d8518e7e5b5ce63783b3e8371bb04646cda148c88ad9a0b47dae0ee0c");
 ﻿(function (global) {
   'use strict';
   const blockedSchemes = new Set(['javascript', 'data', 'vbscript']);

@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/device-local-data.js", "2026.12.06-archive-diag.1-c6e95c1b9ae8", "eee923a23a7f6e1c1f9203efc1f29f6e4d53fbb99cc9f7e3bf8dcb1506baac3a");
+globalThis.PocketBuild?.register("js/device-local-data.js", "2026.12.06-archive-diag.1-738ec3aaba85", "eee923a23a7f6e1c1f9203efc1f29f6e4d53fbb99cc9f7e3bf8dcb1506baac3a");
 (function (global) {
   'use strict';
   const JOURNAL = 'pocket-device-clear-journal-v1';
