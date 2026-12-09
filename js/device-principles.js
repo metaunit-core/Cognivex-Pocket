@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/device-principles.js", "2026.12.06-archive-diag.1-0e090536ed10", "788a63d942e920a7747e5e957f000f94832c41e1105adf0e388e281f4a201a8a");
+globalThis.PocketBuild?.register("js/device-principles.js", "2026.12.06-archive-diag.1-8f5e71f75e2c", "788a63d942e920a7747e5e957f000f94832c41e1105adf0e388e281f4a201a8a");
 (function (global) {
   'use strict';
   let page;

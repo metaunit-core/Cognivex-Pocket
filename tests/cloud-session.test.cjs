@@ -35,7 +35,7 @@ async function setup() {
   test=await setup();test.offline();await test.gate.check();assert.throws(()=>test.gate.assertWrite(test.keys[0]));
   test=await setup();test.account('loading');await test.gate.check();assert.equal(test.reads,0);assert.equal(test.gate.state().kind,'unknown');
   test=await setup();test.hang();const task=test.gate.check(),duplicate=test.gate.check();assert.equal(test.reads,1);for(const timer of test.timers.values())timer();await Promise.all([task,duplicate]);assert.match(test.gate.state().reason,/超时/);
-  test=await setup();await test.gate.check();test.cloud();test.watch();await new Promise(resolve=>setImmediate(resolve));assert.equal(test.gate.state().kind,'newer');
+  test=await setup();await test.gate.check();test.cloud();test.watch();for(const timer of [...test.timers.values()])timer();await new Promise(resolve=>setImmediate(resolve));assert.equal(test.gate.state().kind,'newer');
   test=await setup();test.mode('local-only');await test.gate.check();test.gate.assertWrite(test.keys[0]);assert.equal(test.reads,0);
   console.log('PASS version fence: unchanged/local-only changes/new cloud/both changes; lease expiry; fresh baseline; transactions; position; auth; timeout/coalescing; live head; local-only zero requests; scoped restore ends synchronously.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

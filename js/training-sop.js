@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/training-sop.js", "2026.12.06-archive-diag.1-0e090536ed10", "97fedb19216457b9850c331307885eea1bbc41423e01626c7a1bc8edda0fe521");
+globalThis.PocketBuild?.register("js/training-sop.js", "2026.12.06-archive-diag.1-8f5e71f75e2c", "97fedb19216457b9850c331307885eea1bbc41423e01626c7a1bc8edda0fe521");
 (function () {
   'use strict';
   const pocketLocalStore = globalThis.PocketEnvironment.requireStorage();

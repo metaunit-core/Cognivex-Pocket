@@ -34,6 +34,21 @@ const wait=async predicate=>{for(let i=0;i<100;i++){if(predicate())return;await 
     await assert.rejects(a.sync.archive('save'),/保存期间本机发生修改/);
     assert.equal(a.sync.view().archiveReminder.save,true);
     assert.equal(JSON.parse(a.store.get('cognivex-pocket-state')).materials[0].title,'new edit during upload');
-    console.log('PASS archive reminders: local progress/position, verified save/load, offline and input failure retention, independent-change protection, head-only burst coalescing and local-only isolation.');
+    let late;
+    b.options.readVersion=()=>new Promise(resolve=>{late=resolve;});
+    const checking=b.sync.setUser({uid:'A'});
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(b.timers.size,1,'reminder check has an independent deadline');
+    for(const fire of [...b.timers.values()])fire();
+    await checking;assert.equal(b.sync.view().archiveReminder.unknown,true);
+    late({head:await head('A')});await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(b.sync.view().archiveReminder.unknown,true,'late result cannot clear timeout');
+    let sharedReads=0;
+    b.options.readVersion=async()=>{sharedReads++;return {head:await head('A')};};
+    b.sync.request(0);await wait(()=>!b.sync.view().archiveReminder.unknown);
+    b.sync.request(0);await wait(()=>sharedReads===2);
+    assert.equal(sharedReads,2,'authoritative event check is not suppressed by reminder age cache');
+    delete b.options.readVersion;
+    console.log('PASS archive reminders: local progress/position, verified save/load, offline and input failure retention, independent-change protection, head-only burst coalescing, independent timeout/late result and local-only isolation.');
   } finally {await a.stop();await b.stop();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

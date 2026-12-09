@@ -1822,4 +1822,4 @@ button.video-path-card { cursor:pointer; }
 .archive-diagnostics pre { white-space: pre-wrap; overflow-wrap: anywhere; color: #c6ced8; font-size: 11px; }
 
 /* pocket-build-css */
-:root { --pocket-running-build: "2026.12.06-archive-diag.1-0e090536ed10"; }
+:root { --pocket-running-build: "2026.12.06-archive-diag.1-8f5e71f75e2c"; }

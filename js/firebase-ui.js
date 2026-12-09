@@ -1,6 +1,6 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/firebase-ui.js", "2026.12.06-archive-diag.1-0e090536ed10", "35e10206156fc6459be3d5cccc989720cc634e4f8e1dae8cee5d47912310bcd2");
-import { connectFirebase } from './firebase-adapter.js?v=2026.12.06-archive-diag.1-0e090536ed10';
+globalThis.PocketBuild?.register("js/firebase-ui.js", "2026.12.06-archive-diag.1-8f5e71f75e2c", "b5a7734d1c4478bb38b9c3ae664dabbd69a532c0a23e29df5ad01af78fc7de0b");
+import { connectFirebase } from './firebase-adapter.js?v=2026.12.06-archive-diag.1-8f5e71f75e2c';
   const pocketLocalStore = globalThis.PocketEnvironment.requireStorage();
 
 const get = id => document.getElementById(id);
@@ -23,7 +23,7 @@ async function setupStage(stage, task, token) {
   let timer;
   try {
     await Promise.race([Promise.resolve().then(task), new Promise((_, reject) => {
-      timer = setTimeout(() => reject(Error(stage + '超时，请重新核验；账号会话和本机数据已保留。')), 15000);
+      timer = setTimeout(() => reject(Error(stage + '超时，请重新核验；账号会话和本机数据已保留。')), stage === '学习同步引擎及云端版本检查' ? 40000 : 15000);
     })]);
     if (token !== authEpoch) throw Error('账号核验任务已被替换。');
   } finally { clearTimeout(timer); }
@@ -119,6 +119,7 @@ async function connect() {
     engine = globalThis.PocketCloudBackup.createEngine({ adapter: service.adapter, onChange: view => { if (attempt === accountAttempt) render(view); }, passive: true });
     deviceSync = globalThis.PocketDeviceSync.create({ transport: engine, adapter: service.adapter,
       manualOnly: true,
+      readVersion: () => globalThis.PocketDeviceCloud.learningHead(),
       activationAllowed: globalThis.PocketDeviceSync.PRODUCTION_ENABLED,
       hasInput: () => globalThis.PocketDeviceSyncUI?.hasInput() !== false,
       applyMemory: (value, options) => globalThis.PocketSyncMemory.apply(value, options),
@@ -128,6 +129,7 @@ async function connect() {
       if (setupTask?.uid === (user?.uid || null)) return setupTask.promise;
       if (setupTask) return globalThis.PocketDeviceCloud.retryAccount();
       accountStatus(user ? 'signed-in' : 'signed-out');
+      globalThis.PocketCloudSession?.invalidate();
       bootstrapController = null; bootstrapUid = null;
       const token = ++authEpoch, currentSync = deviceSync, currentEngine = engine;
       const work = (async () => { try {
@@ -327,9 +329,15 @@ globalThis.PocketDeviceCloud = Object.freeze({
     globalThis.PocketEnvironment.assertFirebaseAllowed();
     const uid = engine?.view().user?.uid;
     if (accountState !== 'signed-in' || !uid || !service) throw Error('云端账号尚未就绪。');
-    const [head, generation] = await Promise.all([service.adapter.head(uid), service.adapter.generation(uid)]);
-    if (engine?.view().user?.uid !== uid || accountState !== 'signed-in') throw Error('核验期间账号已变化。');
-    return {uid, head, generation};
+    const activeService = service, token = authEpoch;
+    const generation = JSON.parse(pocketLocalStore.getItem('pocket-device-sync-v1') || 'null')?.generation;
+    const current = () => service === activeService && authEpoch === token && engine?.view().user?.uid === uid && accountState === 'signed-in' && globalThis.PocketEnvironment.firebaseAllowed && JSON.parse(pocketLocalStore.getItem('pocket-device-sync-v1') || 'null')?.generation === generation;
+    const read = async () => {
+      const [head, generation] = await Promise.all([activeService.adapter.head(uid), activeService.adapter.generation(uid)]);
+      if (!current()) throw Error('核验期间账号已变化。');
+      return {uid,head,generation};
+    };
+    return globalThis.PocketCloudSession.readVersion({uid,generation,scope:token,read,current});
   },
   watchLearningHead(handler, failed) {
     const uid = engine?.view().user?.uid;
@@ -425,10 +433,6 @@ globalThis.PocketDeviceCloud = Object.freeze({
     if (mode === 'cloud-sync') await connect();
   }
 });
-window.addEventListener('online', () => deviceSync?.request(0));
-window.addEventListener('offline', () => deviceSync?.request(0));
-window.addEventListener('pageshow', () => deviceSync?.request(0));
-document.addEventListener('visibilitychange', () => { if (!document.hidden) deviceSync?.request(0); });
 window.addEventListener('storage', event => {
   if (event.key === null || event.key === 'pocket-device-mode-v1') {
     if (!globalThis.PocketEnvironment.firebaseAllowed) stopCloud().then(modeControls).catch(error => { status.textContent = error.message; });

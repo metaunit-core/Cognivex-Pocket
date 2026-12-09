@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/cloud-session.js", "2026.12.06-archive-diag.1-0e090536ed10", "6c016b3422a56621eb7d55552bed70a4bedbd0d69b1d229dd0416ef1b771cb59");
+globalThis.PocketBuild?.register("js/cloud-session.js", "2026.12.06-archive-diag.1-8f5e71f75e2c", "5771750fdcf34f3ccac5f530891c66405c6ea5060da202989eb75809622fc3b0");
 (function (global) {
   'use strict';
   const core = ['cognivex-pocket-state', 'pocket-training-sop-model-v1', 'pocket-listening-start-v1'];
@@ -14,6 +14,38 @@ globalThis.PocketBuild?.register("js/cloud-session.js", "2026.12.06-archive-diag
   let pending = null, epoch = 0, unsubscribe = null, restoreDepth = 0, replayDepth = 0, exited = false, busy = false;
   let dialog, message, primary, secondary, exitButton, heading, footer;
   const inputEpoch = new WeakMap();
+  let versionTask = null, versionEpoch = 0, scheduled = null;
+  const transient = error => ['unavailable','deadline-exceeded','network-request-failed','auth/network-request-failed','CLOUD_VERSION_TIMEOUT'].includes(error?.code);
+  function invalidateVersion() { versionEpoch++; versionTask = null; }
+  function readVersion({uid, generation, scope, read: fetchVersion, current}) {
+    const key = JSON.stringify([uid,generation,scope,global.PocketEnvironment.mode]);
+    if (versionTask?.key === key) return versionTask.promise;
+    if (versionTask) invalidateVersion();
+    const token = versionEpoch;
+    const ensure = () => { if (token !== versionEpoch || local() || !current()) throw Error('云端核验会话已变化，旧结果已忽略。'); };
+    const promise = (async () => {
+      for (let attempt = 0; ; attempt++) {
+        let timer;
+        try {
+          ensure();
+          const result = await Promise.race([Promise.resolve().then(fetchVersion), new Promise((_, reject) => {
+            timer = setTimeout(() => reject(Object.assign(Error('云端版本核验超时，请重新核验。'),{code:'CLOUD_VERSION_TIMEOUT'})),12000);
+          })]);
+          ensure(); return result;
+        } catch (error) {
+          clearTimeout(timer);
+          ensure();
+          if (!transient(error) || attempt >= 2) throw error;
+          await new Promise(resolve => setTimeout(resolve,500 * 2 ** attempt));
+          ensure();
+        } finally { clearTimeout(timer); }
+      }
+    })();
+    const task = {key,promise}; versionTask = task;
+    const release = () => setTimeout(() => { if (versionTask === task) versionTask = null; },0);
+    promise.then(release,release);
+    return promise;
+  }
   const safe = '#pocket-settings, #cloud-archive-actions, #cloud-session-dialog, #pocket-home-button, #pocket-exit-button, #cloud-account-retry';
   function publish(kind, reason) {
     state = {kind, reason};
@@ -21,7 +53,8 @@ globalThis.PocketBuild?.register("js/cloud-session.js", "2026.12.06-archive-diag
     if (dialog?.open && !exited && heading.textContent !== '请先保存至云端') present();
   }
   function valid() {
-    return !exited && state.kind === 'ready' && checkedAt > 0 && performance.now() - checkedAt < 5000 && checkedBase === store.getItem('pocket-device-sync-v1') && global.navigator.onLine !== false;
+    const receipt = read('pocket-current-receive-finish-v1');
+    return !exited && state.kind === 'ready' && !store.getItem('pocket-device-sync-journal-v1') && !store.getItem('pocket-relearning-repair-journal-v1') && !(receipt && receipt.value?.phase !== 'complete') && checkedAt > 0 && performance.now() - checkedAt < 5000 && checkedBase === store.getItem('pocket-device-sync-v1') && global.navigator.onLine !== false;
   }
   function assertWrite(key) {
     if (local() || restoreDepth || ![...core, positionKey].includes(key)) return;
@@ -31,6 +64,7 @@ globalThis.PocketBuild?.register("js/cloud-session.js", "2026.12.06-archive-diag
     throw Object.assign(Error('学习写入已暂停：' + (exited ? '已安全退出，请先继续学习。' : state.reason) + ' 原有数据和输入均保留。'), {code:'CLOUD_SESSION_LOCKED'});
   }
   function invalidate(reason = '云端状态待核验') {
+    invalidateVersion();
     epoch++; checkedAt = 0; pending = null; remote = null;
     unsubscribe?.(); unsubscribe = null;
     publish('unknown', reason);
@@ -49,8 +83,9 @@ globalThis.PocketBuild?.register("js/cloud-session.js", "2026.12.06-archive-diag
         if (setup?.state !== 'ready') throw Error(setup?.reason || '学习数据安全核验尚未完成，请重新核验。');
         const previous = store.getItem('pocket-device-sync-v1'), meta = base();
         if (!meta?.uid || typeof meta.base !== 'string') throw Error('本机同步基准或账号绑定不完整，原数据保留。');
+        publish('checking', '正在核验云端版本…');
         const result = await Promise.race([global.PocketDeviceCloud.learningHead(), new Promise((_, reject) => {
-          timer = setTimeout(() => reject(Error('云端版本核验超时，请重新核验。')), 12000);
+          timer = setTimeout(() => reject(Error('云端版本核验超时，请重新核验。')), 40000);
         })]);
         if (token !== epoch) return state;
         if (store.getItem('pocket-device-sync-v1') !== previous) throw Error('核验期间同步基准变化，请重新核验。');
@@ -72,9 +107,10 @@ globalThis.PocketBuild?.register("js/cloud-session.js", "2026.12.06-archive-diag
         if (!unsubscribe) unsubscribe = global.PocketDeviceCloud.watchLearningHead(head => {
           if (token !== epoch || local()) return;
           if (!same(head, remote) || head?.dataHash !== remote?.dataHash) {
-            checkedAt = 0; publish('unknown', '检测到云端版本变化，正在重新核验。'); void check();
+            invalidateVersion(); epoch++; pending = null; unsubscribe?.(); unsubscribe = null;
+            checkedAt = 0; publish('unknown', '检测到云端版本变化，正在重新核验。'); foreground();
           }
-        }, error => { if (token === epoch) { checkedAt = 0; publish('unknown', '云端监听中断：' + error.message + '，请重新核验。'); } });
+        }, error => { if (token === epoch) { invalidate('云端监听中断：' + error.message + '，请重新核验。'); } });
       } catch (error) { if (token === epoch) { checkedAt = 0; publish('unknown', error.message); } }
       finally { clearTimeout(timer); }
       return state;
@@ -164,7 +200,10 @@ globalThis.PocketBuild?.register("js/cloud-session.js", "2026.12.06-archive-diag
       event.preventDefault(); event.stopImmediatePropagation();
       if (busy || exited) return;
       busy = true;
-      void check().then(() => {
+      const navigationOnly = event.type === 'click' && (target.tagName === 'SUMMARY' ||
+        ['practice-readiness-button','external-information-entry','active-recall-entry','learning-tips','learning-habits-back','active-recall-back'].includes(target.id) ||
+        target.matches?.('.habits-fold-toggle, .video-boundary-toggle'));
+      void (navigationOnly && valid() ? Promise.resolve(state) : check()).then(() => {
         if (!valid()) { show(); return; }
         replayDepth++;
         try {
@@ -189,10 +228,20 @@ globalThis.PocketBuild?.register("js/cloud-session.js", "2026.12.06-archive-diag
     }
   }
   for (const name of ['click','submit','beforeinput','input','change']) document.addEventListener(name, intercept, true);
-  const foreground = () => { if (!local()) { checkedAt = 0; void check(); } };
+  const foreground = () => {
+    if (local()) return;
+    checkedAt = 0;
+    if (scheduled !== null) return;
+    scheduled = setTimeout(() => {
+      scheduled = null;
+      if (local()) return;
+      global.PocketDeviceCloud?.requestSync?.(0);
+      void check();
+    },0);
+  };
   global.addEventListener('pageshow', foreground);
   global.addEventListener('online', foreground);
-  global.addEventListener('offline', () => { checkedAt = 0; if (!local()) publish('unknown', '网络不可用，请联网后重新核验。'); });
+  global.addEventListener('offline', () => { invalidate(); if (!local()) publish('unknown', '网络不可用，请联网后重新核验。'); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) foreground(); });
   document.addEventListener('DOMContentLoaded', () => {
     exitButton = document.createElement('button'); exitButton.id = 'pocket-exit-button'; exitButton.type = 'button'; exitButton.textContent = '⇥ 退出';
@@ -200,7 +249,7 @@ globalThis.PocketBuild?.register("js/cloud-session.js", "2026.12.06-archive-diag
     document.getElementById('pocket-home-button')?.addEventListener('click', foreground);
     foreground();
   });
-  global.PocketCloudSession = Object.freeze({check, invalidate, assertWrite, state:() => ({...state,exited}),
+  global.PocketCloudSession = Object.freeze({check, invalidate, readVersion, invalidateVersion, schedule:foreground, assertWrite, state:() => ({...state,exited}),
     restore(work) { restoreDepth++; try { return work(); } finally { restoreDepth--; } },
     authChanged() { invalidate(); },
     ready() { void check(); },

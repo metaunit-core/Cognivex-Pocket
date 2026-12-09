@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/review-ui.js", "2026.12.06-archive-diag.1-0e090536ed10", "ed7df1978fca3f46e35a6a37223cd1bc0216cfcad356705d368f267c43de5252");
+globalThis.PocketBuild?.register("js/review-ui.js", "2026.12.06-archive-diag.1-8f5e71f75e2c", "ed7df1978fca3f46e35a6a37223cd1bc0216cfcad356705d368f267c43de5252");
 (function (global) {
   'use strict';
   let videoPage, videoSources=[], videoStateApi;
