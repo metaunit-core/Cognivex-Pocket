@@ -1,0 +1,331 @@
+{
+  "build": "2026.12.06-archive-diag.1-8f5e71f75e2c",
+  "files": [
+    {
+      "file": "index.html",
+      "bytes": 42648,
+      "sha256": "9d67343a63c7150cc7353dfe17d047475cb665ebfe019130645f7e8dc709da96"
+    },
+    {
+      "file": "js/build-runtime.js",
+      "bytes": 7715,
+      "sha256": "bf76ece12703c3d0b14dcf37fbc40397ce2e97edfa3845a1d2613b5af85266ac"
+    },
+    {
+      "file": "js/data-deletion.js",
+      "bytes": 6126,
+      "sha256": "f4343a22966be3935ad1c43d9da168d67b6cdfcfd0c3fe3e25b0386e0e4255cf"
+    },
+    {
+      "file": "js/environment.js",
+      "bytes": 4721,
+      "sha256": "7c53cfbeb8db219966f01fec2720fa561c9d1ede7df420d1e652fca08b44667f"
+    },
+    {
+      "file": "js/archive-diagnostics.js",
+      "bytes": 2030,
+      "sha256": "99f39f9c8f4f0909e05e1e2937dac2424da69e6a5a1ea2e5568bcccaf04f103d"
+    },
+    {
+      "file": "js/cloud-backup.js",
+      "bytes": 81586,
+      "sha256": "9217919468348823b8422f960e889797e96453171a04d39838fc1eff426d37a3"
+    },
+    {
+      "file": "js/cloud-session.js",
+      "bytes": 17041,
+      "sha256": "37e2c8d57daaff80ea69843699350daff14199660e278686b8ce2d7ea30cc102"
+    },
+    {
+      "file": "css/style.css",
+      "bytes": 196881,
+      "sha256": "bdeff0cddded7caa9b3503b1a59d5e3a703d5c4f2319c85b20d50d44cc3cd0f1"
+    },
+    {
+      "file": "js/device-local-data.js",
+      "bytes": 9264,
+      "sha256": "96a8aace2fcaee9ba84e47e9837e3acbbfa650507309aebb3b8d412dc5d9b76b"
+    },
+    {
+      "file": "js/sync-bootstrap.js",
+      "bytes": 26289,
+      "sha256": "ebd3c3eeeb38917874780c4880df37da9dd51fadc2efc5301cf93529dc4a9192"
+    },
+    {
+      "file": "js/scheduler.js",
+      "bytes": 3531,
+      "sha256": "3e59c5e69e495f4057d2915b93102d4e848e7fef907818e0d5737434e14b82e4"
+    },
+    {
+      "file": "js/grouping.js",
+      "bytes": 26253,
+      "sha256": "5cfc85ae3b254872ef238d8c9b80ed364256137d7a548869992e722bc13fcd1d"
+    },
+    {
+      "file": "js/learning-continuation.js",
+      "bytes": 17811,
+      "sha256": "ac21e65411fcdb601d4bb6c99bc44046d01e7d167c0af2ea60c37b7ea3163aaf"
+    },
+    {
+      "file": "js/sync-vault.js",
+      "bytes": 4611,
+      "sha256": "b4157f5efe788ae690e5377d440890fb4ca565cf535885ba9f59912151595bdc"
+    },
+    {
+      "file": "js/storage.js",
+      "bytes": 7297,
+      "sha256": "bbeacb60a779f7515a55b1b3a853c0fc3485821cdfc20ce68b0c6ebb2bb70982"
+    },
+    {
+      "file": "js/conflict-handoff.js",
+      "bytes": 28658,
+      "sha256": "525301cc662b96bde0b6d215caccd5b1c26508fdc70c596e84711bb22aacfc96"
+    },
+    {
+      "file": "js/device-sync.js",
+      "bytes": 60510,
+      "sha256": "379a4e56ea9ec682bb65689f05de50ac2f69b4c6158c5b58f98c3a69c60f9ae0"
+    },
+    {
+      "file": "js/material-review.js",
+      "bytes": 28215,
+      "sha256": "f820d25389c33784afc9698bbd0d6fd9dd8a7c17f70b2463e70e9469e1976ba3"
+    },
+    {
+      "file": "js/executor.js",
+      "bytes": 6852,
+      "sha256": "9c07ed72a75fb177ab8b235bc44dc612fa28734ad848d446cc8f40a37bd4d770"
+    },
+    {
+      "file": "js/output-sop-data.js",
+      "bytes": 19677,
+      "sha256": "ad79b99cd1fde45da623736d75357240c69c018b2bfd863bef4a548b16d40b50"
+    },
+    {
+      "file": "js/history.js",
+      "bytes": 3691,
+      "sha256": "bfe4a19dc1e4f8f86084f4fa8603df07762c6af299050901531124b76225ba87"
+    },
+    {
+      "file": "js/daily-review-test-date.js",
+      "bytes": 2939,
+      "sha256": "1b2ad7cc8e1c11802970b38f99dd310a33a17dd5ccb6ba461187d876c4a4cd22"
+    },
+    {
+      "file": "js/review-admission.js",
+      "bytes": 8290,
+      "sha256": "f7d8bc6394dd2b5233d9b346ebdfdff2ea33649ee7e9b052fdf03dd107bece7a"
+    },
+    {
+      "file": "js/daily-reverse-review.js",
+      "bytes": 12041,
+      "sha256": "36795d56f65e761bb81fe652a2a1fb5e0894e6238a893f1eaa7a1c75b83aead5"
+    },
+    {
+      "file": "js/external-links.js",
+      "bytes": 2786,
+      "sha256": "231103a90ef6d6b8faa8e5154eb178d664d883637412ce3dfda4eec28dc15f1d"
+    },
+    {
+      "file": "js/guide-roadmap.js",
+      "bytes": 1330,
+      "sha256": "4f4589d5cab330727cb59eced12500f1121ecf875797af3c9fe3a652e9b06f6a"
+    },
+    {
+      "file": "js/review-ui.js",
+      "bytes": 32565,
+      "sha256": "f282dbfe8f57fa072d09f22a664db3f511ba75dd7efcc7e5c15702b9bf3c14a5"
+    },
+    {
+      "file": "js/video-learning-modes.js",
+      "bytes": 10987,
+      "sha256": "be538b35c74af000bea6936ba11d4dc3c255580663440b6aba5c930c7412e3d3"
+    },
+    {
+      "file": "js/video-learning-ui.js",
+      "bytes": 44392,
+      "sha256": "21d9a6ca1b7805a15afb60215af93222ce99200b0e840b6b08a3ca78ef9c6ceb"
+    },
+    {
+      "file": "js/output-operational.js",
+      "bytes": 14696,
+      "sha256": "978ebe78cafbadf035e8d27891b468c66ab11c55e8c8abd72cabfc22daa9061c"
+    },
+    {
+      "file": "js/navigation.js",
+      "bytes": 8115,
+      "sha256": "50071989271e8236e43fbbca8548ee9e744679eaa68b1a489c580bfe1800219b"
+    },
+    {
+      "file": "js/output-operational-data.js",
+      "bytes": 44855,
+      "sha256": "a9bb76bc50e99aa11fafa514f7b012a8744c8cc6597b53844f744b328995c892"
+    },
+    {
+      "file": "js/video-learning.js",
+      "bytes": 10666,
+      "sha256": "4eaa12fe6378d149997801c30bb13b251c1b25ca6c3e890cc41e7a3f13472d61"
+    },
+    {
+      "file": "js/material-deletion.js",
+      "bytes": 4895,
+      "sha256": "c797092e149cd0d08dac3d4d6b21dbe55036d145d9134356d2561cb121314805"
+    },
+    {
+      "file": "js/quick-material.js",
+      "bytes": 6014,
+      "sha256": "7dfe40325d8b01fc204366ef555541bac799015ebc3240bda04a9c3fa2538c6c"
+    },
+    {
+      "file": "js/learning-question-removal.js",
+      "bytes": 13918,
+      "sha256": "462fdc5254bd57839823930cf863f6d81f335caf8aebfa540af082cbff3f6eb8"
+    },
+    {
+      "file": "js/focus-review-ui.js",
+      "bytes": 34697,
+      "sha256": "ae785adb135c7bd010c216b56861bb0687da3c20704c9d5529ee53ebe349e77c"
+    },
+    {
+      "file": "js/independent-practice.js",
+      "bytes": 6518,
+      "sha256": "9ecd9e0a10fdcb1d8ae85404f21b1a9b75057a6e013359278ea9447a61e83ce2"
+    },
+    {
+      "file": "js/summary-cards.js",
+      "bytes": 11031,
+      "sha256": "1037acdf40cf70910f225f9ab328cab8a7914f676a3588d61ca435201a00e303"
+    },
+    {
+      "file": "js/relearning.js",
+      "bytes": 18046,
+      "sha256": "119629fba23f2cd92818507ecd75118e52db69d69de422a09edee26975886fb4"
+    },
+    {
+      "file": "js/focus-review.js",
+      "bytes": 33742,
+      "sha256": "3d58f0106eb4b9495a4fcc98d84e8070d016c5de439fc4c4beb6ce6fc57e11cb"
+    },
+    {
+      "file": "js/local-test-tools.js",
+      "bytes": 4358,
+      "sha256": "becf07eb2b6293b320cd756e505bad032d371454477d44a7cadb3b83601d4ef1"
+    },
+    {
+      "file": "js/backup-safety.js",
+      "bytes": 6519,
+      "sha256": "aaab8b95c9bfc7f48f6e41c2830a13c21fb639fa5c05474f702be34a2d80e3a5"
+    },
+    {
+      "file": "js/practice-readiness.js",
+      "bytes": 2095,
+      "sha256": "2b236a2580d48b2eefe4913b4360be0168f188c9aadc436ff7da2b27dc77fab4"
+    },
+    {
+      "file": "js/training-sop.js",
+      "bytes": 48362,
+      "sha256": "d78aa5a488fb444fa7ebaeb26f08d95a37d25b58ce313e56c95b957434cd0acb"
+    },
+    {
+      "file": "js/storage-cleanup-guide.js",
+      "bytes": 2440,
+      "sha256": "4137641de56aa19e82e7ddc6e7a99402a79441b27cfe34bed8b25b7b29ea88de"
+    },
+    {
+      "file": "js/output-sop.js",
+      "bytes": 19287,
+      "sha256": "e44733f5e8d505829e9e32b861a8ad1d1b52d4bcf558ed7b01b5717a753e269b"
+    },
+    {
+      "file": "js/device-principles.js",
+      "bytes": 4179,
+      "sha256": "d46b5a32e73da01a4823a55578cacbbbda17e46ced1aa23c87dc5a3f1b14ec7c"
+    },
+    {
+      "file": "js/app.js",
+      "bytes": 91437,
+      "sha256": "596c73f5a9883d09a82afefe0446a124a12ca771d743e369cd18dde8a12a85fb"
+    },
+    {
+      "file": "js/device-local-clear-ui.js",
+      "bytes": 3551,
+      "sha256": "2b9e34f817a1dafa988b340e4c00e4b760af47a3c39fa787a53ceffb52eb78be"
+    },
+    {
+      "file": "js/firebase-ui.js",
+      "bytes": 33411,
+      "sha256": "7bf1d6c7afdb96171f1e7a57ee060964d771669fee556379451ad516855a06b9"
+    },
+    {
+      "file": "js/local-capacity.js",
+      "bytes": 2124,
+      "sha256": "0717de50db926e83358c48905e5ef14abcce2e9e97bf74a8b39173cddf76aa8e"
+    },
+    {
+      "file": "js/ai-learning-diagnosis.js",
+      "bytes": 4763,
+      "sha256": "70129ab99be8d681104f79540c4bfbebeae1c93b84b7c56b2fbaf939ea13716b"
+    },
+    {
+      "file": "js/learning-recovery-ui.js",
+      "bytes": 2546,
+      "sha256": "92c5e2e94dc924789f75abed6d744a76ce7fc97c59e0306e84e940e1051f034d"
+    },
+    {
+      "file": "js/sync-preflight.js",
+      "bytes": 7085,
+      "sha256": "e619c7028dab0249d6218fa1fa3015d61102ac0bc3678965d65c40a5550af9e8"
+    },
+    {
+      "file": "js/learning-backup.js",
+      "bytes": 13107,
+      "sha256": "5288d8944b10f053e0e4264accbaff9ec55b6983b0428f7b49f791a1e54ca8d2"
+    },
+    {
+      "file": "js/learning-archive.js",
+      "bytes": 20237,
+      "sha256": "2ff4b9bfdf67b8e38b2559df7f8df2ebb1427507db4de8c6986523ed254e1cd8"
+    },
+    {
+      "file": "sw.js",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "js/firebase-adapter.js",
+      "bytes": 10364,
+      "sha256": "060a71bc08c833ad32c7901826e153446188ea9842cc2c5ac4678165490c62d0"
+    },
+    {
+      "file": "js/transaction-finish.js",
+      "bytes": 12124,
+      "sha256": "f7affaf6e17640a7664d0a89437ef3cc16b1637d1d97d57cea7a4bf941d6d2c9"
+    },
+    {
+      "file": "js/transaction-evidence.js",
+      "bytes": 17871,
+      "sha256": "be5df21bfaf3365e363f5ec3f319a59fc835805a1b2b6127eb9ff97238f96326"
+    },
+    {
+      "file": "js/sync-wizard.js",
+      "bytes": 9577,
+      "sha256": "8ed04be2abc453ee8f00f91f386a9f84c93ccffe6dfbe3da2e8e4f16b0c702f6"
+    },
+    {
+      "file": "js/sync-diagnostics.js",
+      "bytes": 13799,
+      "sha256": "018ab9472123e7456fb114f547329e158fdf22ae5168866a82c61044ef9a7dc9"
+    },
+    {
+      "file": "js/device-sync-ui.js",
+      "bytes": 20286,
+      "sha256": "9202ffeabad53a1fc07a3eae154ef4a541abc86a1d7167d3dfd7f974705f6239"
+    },
+    {
+      "file": "js/firebase-config.js",
+      "bytes": 556,
+      "sha256": "992a3b33ddc820acf8942c1c3ced7d165bff8add61d34b60954258b9f825351e"
+    }
+  ],
+  "mismatches": []
+}
