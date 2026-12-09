@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/archive-diagnostics.js", "2026.12.06-archive-diag.1-8f5e71f75e2c", "d836bd3fa18159c05d52997d13a6d1eef915af987946e2487ac3c70161f42552");
+globalThis.PocketBuild?.register("js/archive-diagnostics.js", "2026.12.06-archive-diag.1-5af153238b8c", "d836bd3fa18159c05d52997d13a6d1eef915af987946e2487ac3c70161f42552");
 (function (global) {
   'use strict';
   const names = { resources: '运行资源', entry: '受控恢复入口', local: '本机数据摘要', cloud: '云端版本与快照', binding: '账号、绑定及 generation', page: '输入及页面保护', safety: '安全副本及读回', restore: '恢复、完整性及绑定', result: '执行结果' };

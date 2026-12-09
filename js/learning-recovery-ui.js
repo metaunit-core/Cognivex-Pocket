@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/learning-recovery-ui.js", "2026.12.06-archive-diag.1-8f5e71f75e2c", "11b30e6180fe949bf441cf03708193bf379518ff0189a5b419c4d00ea23166aa");
+globalThis.PocketBuild?.register("js/learning-recovery-ui.js", "2026.12.06-archive-diag.1-5af153238b8c", "11b30e6180fe949bf441cf03708193bf379518ff0189a5b419c4d00ea23166aa");
 (function (global) {
   'use strict';
   const get = id => global.document?.getElementById(id);

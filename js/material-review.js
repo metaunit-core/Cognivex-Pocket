@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/material-review.js", "2026.12.06-archive-diag.1-8f5e71f75e2c", "d32f7a3d6c6dd70280e9c11cd0102104f888fc6a1c6261a3ffb8d5db167cd64f");
+globalThis.PocketBuild?.register("js/material-review.js", "2026.12.06-archive-diag.1-5af153238b8c", "d32f7a3d6c6dd70280e9c11cd0102104f888fc6a1c6261a3ffb8d5db167cd64f");
 ﻿(function (global) {
   'use strict';
   function groups(state, preserveAdmissionOrder = false) {

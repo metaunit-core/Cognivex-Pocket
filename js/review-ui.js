@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/review-ui.js", "2026.12.06-archive-diag.1-8f5e71f75e2c", "ed7df1978fca3f46e35a6a37223cd1bc0216cfcad356705d368f267c43de5252");
+globalThis.PocketBuild?.register("js/review-ui.js", "2026.12.06-archive-diag.1-5af153238b8c", "81e72a833125f827c3cb83c6a81ba99b23a6b04f1ab250f2ac266be2e8b922d7");
 (function (global) {
   'use strict';
   let videoPage, videoSources=[], videoStateApi;
@@ -247,7 +247,7 @@ step('4、边看边速记（一个字：快！）', [['优先检查课前问题�
     if (options.reviewGuidance) {
       basicReview = element('section','','output-basic-review');
       basicReview.append(element('h4','基础复习'),element('strong','直接独立重做'),
-        element('p','做不出来 → 语音提问 AI → 再次独立重做，循环直到能够独立做对。'),
+        element('p','做不出来 → 语音提问 AI → 在笔记标重难点→ 再次独立重做，循环直到能够独立做对。'),
         element('strong','一句话心得'),element('p','自己或 AI 简单总结一句心得，马上进入下一题。'));
       deepReview = element('details','','output-deep-review');
       const summary = element('summary'), label = element('span','','output-deep-review-label');

@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/cloud-session.js", "2026.12.06-archive-diag.1-8f5e71f75e2c", "5771750fdcf34f3ccac5f530891c66405c6ea5060da202989eb75809622fc3b0");
+globalThis.PocketBuild?.register("js/cloud-session.js", "2026.12.06-archive-diag.1-5af153238b8c", "5771750fdcf34f3ccac5f530891c66405c6ea5060da202989eb75809622fc3b0");
 (function (global) {
   'use strict';
   const core = ['cognivex-pocket-state', 'pocket-training-sop-model-v1', 'pocket-listening-start-v1'];
