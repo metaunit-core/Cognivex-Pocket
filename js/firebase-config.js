@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/firebase-config.js", "2026.12.06-archive-diag.1-2a56e762dadf", "c448792f34ed1dcf336c7fb9e0ceb0ec5340b6c16532be98fb332f00e24d08ec");
+globalThis.PocketBuild?.register("js/firebase-config.js", "2026.12.06-archive-diag.1-0e090536ed10", "c448792f34ed1dcf336c7fb9e0ceb0ec5340b6c16532be98fb332f00e24d08ec");
 export const firebaseConfig = Object.freeze({
   apiKey: 'AIzaSyBDVy8AuBChijnzO4IR4dvkSspMiIzsPXY',
   authDomain: 'cognivex-pocket.firebaseapp.com',

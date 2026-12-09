@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/history.js", "2026.12.06-archive-diag.1-2a56e762dadf", "e690246d926885c1ddab40f4d33c09f3424b5da916da7a4164a7028c60bb7d9c");
+globalThis.PocketBuild?.register("js/history.js", "2026.12.06-archive-diag.1-0e090536ed10", "e690246d926885c1ddab40f4d33c09f3424b5da916da7a4164a7028c60bb7d9c");
 (function (global) {
   'use strict';
   const hasTime = value => Number.isFinite(value) && value >= 0;

@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/review-ui.js", "2026.12.06-archive-diag.1-2a56e762dadf", "9a31f7782f55e51c99ca2c9686e12af6e020392ff760f3eb6023c91ddc5bf33f");
+globalThis.PocketBuild?.register("js/review-ui.js", "2026.12.06-archive-diag.1-0e090536ed10", "ed7df1978fca3f46e35a6a37223cd1bc0216cfcad356705d368f267c43de5252");
 (function (global) {
   'use strict';
   let videoPage, videoSources=[], videoStateApi;
@@ -243,6 +243,17 @@ step('4、边看边速记（一个字：快！）', [['优先检查课前问题�
     task.setAttribute('data-output-task','true');
     task.append(element('h3', '当前任务', 'task-eyebrow'), element('span', 'OUTPUT', 'step-badge'));
     const choices = element('div', '', 'output-entries'), video = element('section'), questions = element('section');
+    let basicReview, deepReview;
+    if (options.reviewGuidance) {
+      basicReview = element('section','','output-basic-review');
+      basicReview.append(element('h4','基础复习'),element('strong','直接独立重做'),
+        element('p','做不出来 → 语音提问 AI → 再次独立重做，循环直到能够独立做对。'),
+        element('strong','一句话心得'),element('p','自己或 AI 简单总结一句心得，马上进入下一题。'));
+      deepReview = element('details','','output-deep-review');
+      const summary = element('summary'), label = element('span','','output-deep-review-label');
+      label.append(element('strong','深度复习'),element('span','当每次独立重做都能做对时，再按需选择深化操作。','output-deep-review-premise'));
+      summary.append(label);deepReview.append(summary,choices);
+    }
     questions.append(element('p', '请选择本次输出内容', 'task-title'),
       element('p', '根据自己当前的水平，在输出模型中选择一个合适阶段的操作执行，达到输出目标。', 'task-guidance'),
       global.PocketOutputSOP.createEntries(), options.outputLinks());
@@ -278,6 +289,7 @@ step('4、边看边速记（一个字：快！）', [['优先检查课前问题�
         global.scrollTo?.(0,0);title.focus({preventScroll:true});
       }
       choices.hidden = !!name; questions.hidden = name !== 'questions'; back.hidden = !name;
+      if (basicReview) {basicReview.hidden=!!name;deepReview.hidden=!!name;}
       options.onView(name);
     }
     [['分阶段视频学习', 'video', '初次接触陌生题目，边做边模仿，对标视频学习高手思路。'],
@@ -303,7 +315,8 @@ step('4、边看边速记（一个字：快！）', [['优先检查课前问题�
     choices.append(practiceEntry);
     complete.addEventListener('click',()=>{if(complete.parentElement===videoPage){restoreSource();show('');}},{capture:true});
     back.addEventListener('click', () => show(''));
-    task.append(choices, back, questions);
+    if (basicReview) task.append(basicReview,deepReview,back,questions);
+    else task.append(choices, back, questions);
     if(options.records)task.append(options.records);
     if(options.videoLinks)task.append(options.videoLinks());
     task.append(complete);show(options.view || '');

@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-diag.1-2a56e762dadf", "35a45c5e27dc8290323c6f4da2d682ad6dd5f38307333284df11093156273482");
+globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-diag.1-0e090536ed10", "ef9b419b75b39815b8d0eded2639fdf2b70ea5627cc4de632b5e976e19199879");
 (function (global) {
   'use strict';
   const model=global.PocketVideoLearning;
@@ -182,6 +182,7 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
     notes.append(element('h4','老师讲到了标注的问题'),line('记下笔记到答案讲义','notebook','p'));explain.append(notes);watchCard.append(locate,explain);watching.append(watchCard);
     const review=body(),reviewCard=card(),teaching=operation('01','教学法','把自己当成老师，去教空气做这道题。');
     review.classList.add('question-teaching-review');
+    reviewCard.classList.add('question-teaching-card');
     function centered(text,graphic,gold=false){const item=element('div','',`question-subcard question-center${gold?' question-gold-subcard':''}`);item.append(questionIcon(graphic),element('strong',text));return item;}
     teaching.append(centered('独立讲解＋独立做题','presentation'));
     const reflection=operation('02','复盘笔记格式'),insight=element('div','','question-subcard');insight.append(line('一句话心得','notebook','h4'),element('p','写最简单的一句心得即可。'));reflection.append(insight);reviewCard.append(teaching,reflection);
@@ -195,7 +196,7 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
     advancedBody.append(organize,arrow(),handwrite,arrow('',true),verify);advanced.append(summary,advancedBody);
     const results=element('section','','question-teaching-results'),failed=card(true),cycle=element('div','','question-result-cycle'),choices=element('div','','question-pair');
     failed.classList.add('question-teaching-failed');failed.append(line('教学或重做失败','refresh'),element('p','无法独立讲清楚，或者无法独立做出这道题。'));
-    choices.append(centered('向AI提问','message'),centered('重新看视频','play'));
+    choices.append(centered('发语音向AI提问','message'),centered('重新看视频','play'));
     const until=element('p','','question-result-until');until.append(questionIcon('refresh'),document.createTextNode('直到达标'));
     cycle.append(element('strong','定位卡住的地方','question-gold-text question-center'),arrow('',true),choices,arrow('',true),element('strong','再次独立教学＋独立做题','question-center'),until);
     const retry=button('',()=>go(1),'question-retry');retry.append(questionIcon('undo'),document.createTextNode('回到标注问题'));
@@ -203,8 +204,10 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
     const success=card();success.classList.add('question-teaching-success');success.append(line('教学与重做成功','check'),element('p','能够独立教学，并独立做出这道题。'));
     const standards=element('div','','question-subcard question-result-standards');
     ['能独立讲清楚解题思路','能独立完成解题过程'].forEach(text=>{const row=element('p');row.append(questionIcon('tick'),document.createTextNode(text));standards.append(row);});
-    success.append(standards,button('下一步 →',()=>go(4),'question-success-next'));results.append(element('h3','教学与重做结果'),failed,success);
-    review.append(reviewCard,advanced,results);return {first,watching,review};
+    const successNext=button('下一步 →',()=>go(4),'question-success-next');
+    success.append(standards);results.append(element('h3','教学与重做结果'),failed,success);
+    reflection.classList.add('question-card','question-reflection-card');
+    reflection.append(advanced);review.append(reviewCard,arrow(),results,arrow(),reflection);return {first,watching,review,successNext};
   }
   function open(view={}) {
     if(!api)return false;
@@ -282,7 +285,7 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
       content.append(list);segmentGuide.append(element('summary','视频分段的简单判断'),content);
       list.children[1].append(masteryCard());
     }
-    let question,previousQuestion;
+    let question,previousQuestion,questionControls;
     function save(action,value) {
       try{
         api.save(next=>model.saveProgress(next,mode,action,value));notice.textContent='';refresh();
@@ -295,7 +298,7 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
       const actions=element('div','','video-learning-actions');
       previousQuestion=button('上一题',()=>save('question',model.progress(api.get()).currentQuestion-1));
       actions.append(previousQuestion,button('下一题',()=>save('question',model.progress(api.get()).currentQuestion+1)));
-      controls.append(label,question,actions);card.append(controls);
+      controls.append(label,question,actions);card.append(controls);questionControls=controls;
     }
     const details=element('details');details.id='video-learning-route';details.append(element('summary','查看完整操作路线'));
     const route=element('ol'),questionRoute=['01 独立重做','02 标注问题','03 看视频','04 教学法＋复盘','05 逐道题目都能独立重做'];steps.forEach((step,index)=>route.append(element('li',originalSteps?questionRoute[index]:step.text)));details.append(route);
@@ -303,18 +306,39 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
     const previous=button('上一步',()=>save('step',model.progress(api.get())[mode]-1));
     const next=button('进入下一步',()=>save('step',(model.progress(api.get())[mode]+1)%steps.length));actions.append(previous,next);
     const studyNext=button('',()=>save('step',0),'question-next-study');studyNext.append(document.createTextNode('学习下一道题'),questionIcon('right'));
+    const nextChoice=element('p','本资料还有题目未完成独立重做时，点击「学习下一道题」。','question-manual-choice question-manual-next');
     const handoff=element('div','','video-module-handoff');
+    const finalHeading=element('section','','question-final-heading');finalHeading.append(questionIcon('check'));
+    let showingFinal=false;
     const progressTrack=element('div','','video-question-progress');progressTrack.hidden=mode!=='question';
     if(mode==='question')for(let index=0;index<steps.length;index++)progressTrack.append(element('span'));
     card.append(progressTrack);
     card.append(current,preview,details,notice,actions,handoff);
     function refresh() {
       const progress=model.progress(api.get()),index=progress[mode];
+      const finalStep=mode==='question' && index===4;
+      page.classList.toggle('video-question-final',finalStep);
+      if(finalStep){
+        finalHeading.append(position,stepTitle);
+        card.append(finalHeading,details,progressTrack);
+        if(questionControls)card.append(questionControls);
+        card.append(current,notice,nextChoice,actions,handoff,preview);
+        if(!showingFinal)details.open=false;
+      }else{
+        current.prepend(position,stepTitle);finalHeading.remove();nextChoice.remove();
+        if(questionControls)card.append(questionControls);
+        card.append(progressTrack,current,preview,details,notice,actions,handoff);
+      }
+      showingFinal=finalStep;
       preview.hidden=false;
       position.textContent=`当前步骤 ${index+1}/${steps.length}`;stepTitle.textContent=steps[index].title;
       const redesigned=mode==='question' && [0,2,3].includes(index);
       page.classList.toggle('video-question-redesign',redesigned);current.classList.toggle('question-current',redesigned);
       actions.classList.toggle('question-navigation',redesigned);actions.hidden=false;
+      const teachingStep=mode==='question' && index===3;
+      actions.classList.toggle('question-teaching-navigation',teachingStep);
+      if(bodies){if(teachingStep)actions.append(bodies.successNext);else bodies.successNext.remove();}
+      previous.textContent=teachingStep?'← 上一步':'上一步';
       actions.classList.toggle('question-final-navigation',mode==='question' && index===4);if(mode==='question' && index===4)actions.append(studyNext);else studyNext.remove();
       previous.hidden=mode==='question' && index===0;
       next.textContent=mode==='question'?({0:'下一步：标注问题',2:'下一步：教学法＋复盘'}[index] || '进入下一步'):'进入下一步';
@@ -416,7 +440,7 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
         if(mode!=='question')title.textContent=model.modes[mode]+' · 可选深化操作';
         const paths=global.PocketVideoModes;
         if(mode==='question'){const counter=element('span',`${index+1}/5`,'video-path-step-count');title.classList.add('video-path-module-title');title.replaceChildren(document.createTextNode(model.modes[mode]),counter);}
-        if(mode==='question' && index===4){preview.hidden=true;handoff.append(paths.completion('当前知识模块的题目能够独立重做后，即可进入分组训练，按照原有学习机制完成新旧内容的循环训练。',learningMode,true));}
+        if(mode==='question' && index===4){preview.hidden=true;const completion=paths.completion('当前知识模块的题目能够独立重做后，即可进入分组训练，按照原有学习机制完成新旧内容的循环训练。',learningMode,true);completion.querySelector('.video-path-heading')?.remove();completion.querySelector('.video-path-card > p')?.remove();handoff.append(completion);}
         if(mode==='continuous' && index===2){
           nextTitle.textContent='仍然卡住的题目可以返回逐题突破，没问题的可以直接进入分组训练。';handoff.replaceChildren(paths.completion('完成当前分段的深化学习后，可以直接进入分组训练，按照原有学习机制完成新旧内容的循环训练。',learningMode));
           const auxiliary=element('div','','video-path-segment-options');auxiliary.append(button('返回逐题突破',()=>enter('question')),button('完整观看视频（可选）',()=>enter('intro')));handoff.firstChild.insertBefore(auxiliary,handoff.firstChild.lastChild);
@@ -424,9 +448,8 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
         if(mode==='intro' && index===2){description.replaceChildren();preview.hidden=true;handoff.append(paths.completion('完成当前知识模块的完整视频重看后，可以将资料推进分组训练，按照原有学习机制完成新旧内容的循环训练，再继续学习新视频。',learningMode));}
       }
       if(mode==='question' && index===4){
-        const goal=element('section','','video-mastery-card question-grouping-goal'),heading=element('h3','','video-mastery-heading');heading.append(questionIcon('check'),document.createTextNode('本单条资料内所有题目已完成独立重做'));
-        goal.append(heading,element('hr'),element('p','点击进入分组训练，按照原有学习机制完成已学所有内容的循环训练。'));
-        const arrow=element('div','','question-grouping-arrow');arrow.append(questionIcon('down'));handoff.prepend(goal,arrow);
+        const groupingEntry=handoff.querySelector('.video-path-primary, .video-module-review');
+        if(groupingEntry)groupingEntry.before(element('p','本资料所有题目均已完成独立重做时，点击「进入新增资料分组」。','question-manual-choice question-manual-grouping'));
       }
       previous.disabled=index===0;
       if(question){question.value=String(progress.currentQuestion);previousQuestion.disabled=progress.currentQuestion===1;}

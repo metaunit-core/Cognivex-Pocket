@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/relearning.js", "2026.12.06-archive-diag.1-2a56e762dadf", "33bc60d3681bc3df63adf63bbba92764cb4f6cdb010ac3de9505069458085024");
+globalThis.PocketBuild?.register("js/relearning.js", "2026.12.06-archive-diag.1-0e090536ed10", "f938eaa7041dabaf154602c8152b981a2dca7ffbf8b51b903aec7730ef566cd0");
 (function (global) {
   'use strict';
   const clone = value => JSON.parse(JSON.stringify(value));
@@ -230,7 +230,7 @@ globalThis.PocketBuild?.register("js/relearning.js", "2026.12.06-archive-diag.1-
     } else {
       const key=JSON.stringify(expected);
       if (key !== viewKey) {viewKey=key;outputView='';}
-      global.PocketReviewUI.output(task,{view:outputView,onView:name=>{
+      global.PocketReviewUI.output(task,{reviewGuidance:true,view:outputView,onView:name=>{
         outputView=name;global.PocketNavigation.remember({page:'relearning',outputPage:name});
       },video:container=>{
         container.append(el('span','VIDEO','step-badge'));global.PocketReviewUI.videoIntroduction(container,{materialId:source.id,groupKey:group.id || JSON.stringify([session.currentGroupIndex,group.start,group.end])});

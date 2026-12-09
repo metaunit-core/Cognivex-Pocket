@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/output-sop-data.js", "2026.12.06-archive-diag.1-2a56e762dadf", "d422a68b78d879287c726fc6f3ceb38c1d6a4fcc0140cea3ec957718248c381b");
+globalThis.PocketBuild?.register("js/output-sop-data.js", "2026.12.06-archive-diag.1-0e090536ed10", "d422a68b78d879287c726fc6f3ceb38c1d6a4fcc0140cea3ec957718248c381b");
 (function () {
   'use strict';
   const node = (name, operation, question) => ({ name, operation, question });

@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/material-deletion.js", "2026.12.06-archive-diag.1-2a56e762dadf", "6f8bd8e4038f000dd887bd216f43673ff7101d67aceecf0f974e0a2fc9e13393");
+globalThis.PocketBuild?.register("js/material-deletion.js", "2026.12.06-archive-diag.1-0e090536ed10", "6f8bd8e4038f000dd887bd216f43673ff7101d67aceecf0f974e0a2fc9e13393");
 (function (global) {
   'use strict';
   function remove(state, selected, at = Date.now()) {

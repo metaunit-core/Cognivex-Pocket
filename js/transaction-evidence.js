@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/transaction-evidence.js", "2026.12.06-archive-diag.1-2a56e762dadf", "3f035a9a8662ce74acd34f1a51acfe34a663f315f637472c6f4b5c3cb38258fb");
+globalThis.PocketBuild?.register("js/transaction-evidence.js", "2026.12.06-archive-diag.1-0e090536ed10", "3f035a9a8662ce74acd34f1a51acfe34a663f315f637472c6f4b5c3cb38258fb");
 (function (global) {
   'use strict';
   const JOURNALS = ['pocket-relearning-repair-journal-v1', 'pocket-device-sync-journal-v1'];

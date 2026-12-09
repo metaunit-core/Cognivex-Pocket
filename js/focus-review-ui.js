@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/focus-review-ui.js", "2026.12.06-archive-diag.1-2a56e762dadf", "c4e1711a011ff6c4ae9de132b2bfd71c36b9d59c879a9cba851e4330684a04cd");
+globalThis.PocketBuild?.register("js/focus-review-ui.js", "2026.12.06-archive-diag.1-0e090536ed10", "5cf0fe447aa76feaeb3a6688d50abb6f86a3112155df21a50a9aa10e25caac4a");
 (function (global) {
   'use strict';
   const model = global.PocketFocusReview;
@@ -253,6 +253,7 @@ globalThis.PocketBuild?.register("js/focus-review-ui.js", "2026.12.06-archive-di
       record.append(metrics, keyStatus); page.append(record);
       const task = element('section', '', 'current-task');
       global.PocketReviewUI.output(task, {
+        reviewGuidance: true,
         view: view.outputPage || '',
         onView: name => { view.outputPage = name; global.PocketNavigation.remember(view); },
         outputLinks: () => {

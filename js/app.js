@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/app.js", "2026.12.06-archive-diag.1-2a56e762dadf", "2295a977679c2af3e534ad514f299a82b1e0a7888c51a83ad5e4cc1b558a1b01");
+globalThis.PocketBuild?.register("js/app.js", "2026.12.06-archive-diag.1-0e090536ed10", "8ed069ed5c9ac5b5e4d7f7fb323445638743bf5fe535d78f0b5d3c77017e105f");
 (function () {
   'use strict';
   const storage = window.PocketStorage;
@@ -665,6 +665,7 @@ globalThis.PocketBuild?.register("js/app.js", "2026.12.06-archive-diag.1-2a56e76
       if (outputViewKey !== viewKey) { outputViewKey = viewKey; outputView = isDailyReview ? dailyOutputRestore : ''; dailyOutputRestore = ''; }
       const records=element('section','','output-records');records.append(metrics,keyStatus,keyQuestions);
       window.PocketReviewUI.output(task, {
+        reviewGuidance: isDailyReview || isMaterialReview || session.mode === 'review',
         records,
         view: outputView, video: renderVideoContents,
         outputLinks: () => renderMaterialLink(material, expected, 'output'),
