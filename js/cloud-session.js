@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/cloud-session.js", "2026.12.06-archive-diag.1-5af153238b8c", "5771750fdcf34f3ccac5f530891c66405c6ea5060da202989eb75809622fc3b0");
+globalThis.PocketBuild?.register("js/cloud-session.js", "2026.12.06-archive-diag.1-3895c0d48597", "d2e5eea23f56c2204075ad8019ad8271d0e95071b6be4a1aecb44216d210f19c");
 (function (global) {
   'use strict';
   const core = ['cognivex-pocket-state', 'pocket-training-sop-model-v1', 'pocket-listening-start-v1'];
@@ -46,7 +46,7 @@ globalThis.PocketBuild?.register("js/cloud-session.js", "2026.12.06-archive-diag
     promise.then(release,release);
     return promise;
   }
-  const safe = '#pocket-settings, #cloud-archive-actions, #cloud-session-dialog, #pocket-home-button, #pocket-exit-button, #cloud-account-retry';
+  const safe = '#pocket-settings, #cloud-archive-actions, #cloud-session-dialog, #pocket-home-button, #pocket-exit-button, #cloud-account-retry, .review-question-template';
   function publish(kind, reason) {
     state = {kind, reason};
     global.PocketDeviceSyncUI?.sessionState?.(state);
@@ -176,6 +176,7 @@ globalThis.PocketBuild?.register("js/cloud-session.js", "2026.12.06-archive-diag
       primary.textContent = '保存至云端'; primary.dataset.mode = 'save'; secondary.hidden = false; secondary.textContent = '取消退出，继续学习';
       footer.textContent = '保存成功后，方可安全退出。';
     } else {
+      global.PocketNavigation?.finishSession?.();
       exited = true; heading.textContent = '已安全退出';
       message.textContent = local() ? '本机学习数据保留。现在可以安全关闭系统。' : '最新学习进度已保存至云端\n\n下次打开Pocket，即可接续学习。\n\n现在可以安全关闭系统。';
       primary.textContent = '继续学习'; primary.dataset.mode = 'continue'; secondary.hidden = true; footer.textContent = '';

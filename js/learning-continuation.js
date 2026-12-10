@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/learning-continuation.js", "2026.12.06-archive-diag.1-5af153238b8c", "0fbac655220c1320d1e9b599888174817406d98ed9d14529e8263cbcffab0e25");
+globalThis.PocketBuild?.register("js/learning-continuation.js", "2026.12.06-archive-diag.1-3895c0d48597", "6e415674dbac1868c0fa119b99595d7971a2db0dfd5c211b397813c53c9d40b2");
 (function (global) {
   'use strict';
   const store = global.PocketEnvironment.requireStorage();
@@ -84,6 +84,31 @@ globalThis.PocketBuild?.register("js/learning-continuation.js", "2026.12.06-arch
   }
   function validView(input, state) {
     try { return resolve(input, state); } catch (_) { return null; }
+  }
+  function localScene(input, state) {
+    if (!input || input.sourceContext || input.draftPage || input.underlying?.sourceContext || input.underlying?.draftPage) return null;
+    if (input.outputPage !== undefined && !['','video','questions'].includes(input.outputPage)) return null;
+    if (input.page === 'learned-content') return {view:{page:'learned-content'},anchor:{kind:'learned-content'}};
+    if (input.learningMode !== undefined && !['bottomUp','topDown'].includes(input.learningMode)) return null;
+    const position = validView(input, state);
+    if (!position) return null;
+    if (position.view.page === 'training') return null;
+    const anchor = JSON.parse(JSON.stringify(position.anchor));
+    if (anchor.kind === 'video-guidance' && (!input.underlying || input.underlying.page === 'home')) {
+      delete anchor.task; delete position.view.underlying;
+    }
+    const session = anchor.kind === 'relearning' ? global.PocketRelearning.current(state) : null;
+    if (session) anchor.current = {groupId:session.group?.id ?? null,start:session.group?.start,end:session.group?.end,
+      startedAt:session.run?.startedAt ?? null,completedAt:session.run?.completedAt ?? null};
+    if (anchor.materialId) {
+      const material = state.materials.find(item => item.id === anchor.materialId);
+      const active = state.activeSessionType === 'material-review' ? state.materialReviewSession : state.currentSession;
+      const scoped = global.PocketGrouping.reviewMaterial(material, active?.reviewLayoutId || null);
+      const group = scoped.groups[anchor.group], run = group?.runs?.[anchor.run];
+      anchor.current = {status:material.status,layout:active?.reviewLayoutId ?? null,start:group?.start,end:group?.end,
+        startedAt:run?.startedAt ?? null,completedAt:run?.completedAt ?? null,outputCompleted:run?.outputCompleted ?? null};
+    }
+    return {view:position.view,anchor};
   }
   function canReceive() {
     return !engaged && !global.document?.hidden && !global.document?.querySelector?.('dialog[open], #pocket-settings[open]');
@@ -187,7 +212,7 @@ globalThis.PocketBuild?.register("js/learning-continuation.js", "2026.12.06-arch
   }
   for (const name of ['click', 'input', 'change', 'keydown']) global.document?.addEventListener?.(name, event => {
     if (!event.isTrusted || applying || global.PocketEnvironment.mode !== 'cloud-sync') return;
-    if (event.target?.closest?.('#cloud-session-dialog, #pocket-exit-button')) return;
+    if (event.target?.closest?.('#cloud-session-dialog, #pocket-exit-button, .review-question-template')) return;
     if (event.target?.closest?.('#cloud-archive-actions')?.id === 'cloud-archive-actions') return;
     engaged = true;
     lastInteraction = {event:name,tag:event.target?.tagName || null,id:event.target?.id || null};
@@ -205,7 +230,7 @@ globalThis.PocketBuild?.register("js/learning-continuation.js", "2026.12.06-arch
   global.addEventListener?.('focus', () => { if (blurred) { blurred = false; foreground(); } });
   global.document?.addEventListener?.('visibilitychange', () => { if (!global.document.hidden) foreground(); });
   global.addEventListener?.('online', () => { if (!engaged) eligible = true; global.PocketDeviceCloud?.requestSync?.(); });
-  global.PocketLearningContinuation = Object.freeze({ SLOT, KEY, CONTROL, plan, acknowledge, accept, canReceive, capture, foreground, renderLocal,
+  global.PocketLearningContinuation = Object.freeze({ SLOT, KEY, CONTROL, plan, acknowledge, accept, canReceive, capture, foreground, renderLocal, localScene,
     receiveDiagnostics() { return {engaged,hidden:!!global.document?.hidden,
       openWindows:[...(global.document?.querySelectorAll?.('dialog[open], #pocket-settings[open]') || [])].map(node=>({tag:node.tagName,id:node.id || null})),
       lastInteraction,capturing:!!capturing}; },

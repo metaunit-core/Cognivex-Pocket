@@ -1821,5 +1821,13 @@ button.video-path-card { cursor:pointer; }
 .archive-diagnostics summary { cursor: pointer; }
 .archive-diagnostics pre { white-space: pre-wrap; overflow-wrap: anywhere; color: #c6ced8; font-size: 11px; }
 
+.review-question-template { display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; box-sizing: border-box; margin: 12px 0; padding: 14px; border: 1px solid #665538; border-radius: 12px; background: #27231B; text-decoration: none; }
+.review-question-template[hidden] { display: none; }
+.review-question-template > svg { width: 23px; height: 23px; flex: 0 0 23px; fill: none; stroke: #EDC36C; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.review-question-template-label { display: flex; flex: 1; flex-direction: column; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.review-question-template-label > strong { color: #EDC36C; font-size: 15px; }
+.review-question-template-label > span { color: #D5AE5B; font-size: 12px; line-height: 1.5; }
+.review-question-template:focus-visible { outline: 2px solid #EDC36C; outline-offset: 3px; }
+
 /* pocket-build-css */
-:root { --pocket-running-build: "2026.12.06-archive-diag.1-5af153238b8c"; }
+:root { --pocket-running-build: "2026.12.06-archive-diag.1-3895c0d48597"; }

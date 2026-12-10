@@ -1,10 +1,11 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/navigation.js", "2026.12.06-archive-diag.1-5af153238b8c", "5e7c7562a84d7dcfb305bef596074174cec861cdb2fc998cf08bbdba71b9c55e");
+globalThis.PocketBuild?.register("js/navigation.js", "2026.12.06-archive-diag.1-3895c0d48597", "c9d61358970fb0628f80a6dbcca363a491eb1aa6344f672234dbc5fac4950381");
 (function () {
   'use strict';
   const pocketLocalStore = globalThis.PocketEnvironment.requireStorage();
   const KEY = 'pocket-last-view-v1';
   const HISTORY_KEY = 'pocket-view-history-v1';
+  const SCENE_KEY = 'pocket-local-scene-v1';
   const pages = new Set(['home','learning','listening','output-sop','summary-cards','independent-practice','training','practice','learned-content','new-material-locked','daily-review','device-principles','storage-cleanup-guide','focus-review','quick-material','learning-question-removal','relearning','video-learning','output-video-assistance','video-learning-modes']);
   let initial = {page:'learning'}, context = null, pocket = {page:'learning'};
   try {
@@ -13,12 +14,38 @@ globalThis.PocketBuild?.register("js/navigation.js", "2026.12.06-archive-diag.1-
   } catch (_) {}
   const handlers = {};
   let last = initial, restoring = false, booting = true, goingBack = false, history = [];
+  let sceneEpoch = 0, sceneTask = Promise.resolve(), sceneRendering = false;
+  const restoredDetails = new WeakSet();
   try {
     const saved = JSON.parse(pocketLocalStore.getItem(HISTORY_KEY) || '[]');
     if (Array.isArray(saved)) history = saved.filter(view => view && pages.has(view.page)).slice(-40);
   } catch (_) {}
   const signature = view => JSON.stringify([view.page,view.view,view.model,view.level,view.stage,view.method,
     view.outputPage || '',view.draftPage || '',view.subject,view.localDate,view.context,view.sourceContext,view.focusGroup,view.questionList === true,view.videoId,view.learningMode]);
+  const sceneSignature = view => JSON.stringify([signature(view),view.underlying ? signature(view.underlying) : null]);
+  function scenePosition(view, state = JSON.parse(pocketLocalStore.getItem('cognivex-pocket-state') || 'null')) {
+    if (!state || !Array.isArray(state.materials)) return null;
+    return globalThis.PocketLearningContinuation?.localScene(view,state) || null;
+  }
+  function updateScene() {
+    if (booting || restoring) return sceneTask;
+    const token = ++sceneEpoch;
+    sceneTask = Promise.resolve().then(async () => {
+      if (token !== sceneEpoch) return;
+      const view = last, stored = pocketLocalStore.getItem(KEY);
+      if (!stored || sceneSignature(JSON.parse(stored)) !== sceneSignature(view)) return;
+      const position = scenePosition(view);
+      const memory = globalThis.PocketLearningMemoryEvidence?.snapshot?.();
+      if (!memory) return;
+      if (JSON.stringify(scenePosition(view,memory)?.anchor) !== JSON.stringify(position?.anchor)) return;
+      if (!position) { pocketLocalStore.removeItem(SCENE_KEY); return; }
+      const scope = JSON.stringify(position.anchor);
+      const [routeHash,scopeHash] = await Promise.all([globalThis.PocketCloudBackup.sha(sceneSignature(view)),globalThis.PocketCloudBackup.sha(scope)]);
+      if (token !== sceneEpoch || stored !== pocketLocalStore.getItem(KEY) || JSON.stringify(scenePosition(last)?.anchor) !== scope) return;
+      pocketLocalStore.setItem(SCENE_KEY,JSON.stringify({version:1,routeHash,scopeHash}));
+    }).catch(() => {});
+    return sceneTask;
+  }
   function saveHistory() {
     try {globalThis.PocketCloudSignal?.ensureReady(); pocketLocalStore.setItem(HISTORY_KEY,JSON.stringify(history)); globalThis.PocketCloudSignal?.saved(HISTORY_KEY);} catch (_) {}
     const back = document.getElementById('pocket-back-button'); if (back) back.disabled = !history.length;
@@ -33,6 +60,7 @@ globalThis.PocketBuild?.register("js/navigation.js", "2026.12.06-archive-diag.1-
     if (['home','learning','listening','learned-content','new-material-locked','daily-review','relearning','focus-review'].includes(next.page)) pocket = next;
     if (!restoring && !booting) {
       try { globalThis.PocketCloudSignal?.ensureReady(); pocketLocalStore.setItem(KEY,JSON.stringify(next)); globalThis.PocketCloudSignal?.saved(KEY); } catch (_) {}
+      void updateScene();
     }
   }
   function hideTools() {
@@ -41,7 +69,10 @@ globalThis.PocketBuild?.register("js/navigation.js", "2026.12.06-archive-diag.1-
     });
     const main = document.getElementById('pocket-main'); if (main) main.hidden = false;
   }
-  function restore() {
+  async function restore() {
+    let stored = null, evidence = null;
+    try { stored = pocketLocalStore.getItem(KEY); evidence = pocketLocalStore.getItem(SCENE_KEY); } catch (_) {}
+    const token = ++sceneEpoch;
     restoring = true;
     try {
       closeTemporary();
@@ -50,6 +81,32 @@ globalThis.PocketBuild?.register("js/navigation.js", "2026.12.06-archive-diag.1-
     } finally {
       restoring = false; booting = false;
     }
+    try {
+      const record = JSON.parse(evidence || 'null'), view = JSON.parse(stored || 'null');
+      if (record?.version !== 1 || !view || view.page === 'home' || !handlers[view.page]) return;
+      globalThis.PocketDeviceSync?.recoveryReady();
+      globalThis.PocketCloudSignal?.ensureReady();
+      const position = scenePosition(view);
+      if (!position) return;
+      const scope = JSON.stringify(position.anchor);
+      const [routeHash,scopeHash] = await Promise.all([globalThis.PocketCloudBackup.sha(sceneSignature(view)),globalThis.PocketCloudBackup.sha(scope)]);
+      if (token !== sceneEpoch || stored !== pocketLocalStore.getItem(KEY) || evidence !== pocketLocalStore.getItem(SCENE_KEY) ||
+          record.routeHash !== routeHash || record.scopeHash !== scopeHash || JSON.stringify(scenePosition(view)?.anchor) !== scope ||
+          globalThis.PocketDeviceSyncUI?.hasUnsubmitted?.()) return;
+      globalThis.PocketDeviceSync?.recoveryReady();
+      globalThis.PocketCloudSignal?.ensureReady();
+      restoring = sceneRendering = true;
+      hideTools();
+      if (position.view.underlying) handlers[position.view.underlying.page]?.(position.view.underlying);
+      if (handlers[position.view.page]?.(position.view) === false) throw Error('学习现场已失效。');
+      for (const id of view.openDetails || []) {
+        const node = document.getElementById(id);
+        if (node?.tagName === 'DETAILS' && !node.open && !node.closest('#pocket-settings, dialog')) { restoredDetails.add(node); node.open = true; }
+      }
+      document.activeElement?.blur?.();
+      window.scrollTo?.(0,Number.isFinite(view.scrollY) && view.scrollY >= 0 ? view.scrollY : 0);
+    } catch (_) { restoring = true; hideTools(); handlers.home?.({page:'home'}); }
+    finally { sceneRendering = false; restoring = false; }
   }
   window.PocketNavigation = {
     resetLocalTest() {
@@ -57,7 +114,17 @@ globalThis.PocketBuild?.register("js/navigation.js", "2026.12.06-archive-diag.1-
       history = []; context = null; initial = last = pocket = { page: 'home' };
       booting = false; restoring = false; goingBack = false;
     },
-    remember, restore, hideTools, checkpoint, back: goBack,
+    remember, restore, hideTools, checkpoint, back: goBack, updateScene,
+    sceneReady: () => sceneTask,
+    isRestoringScene: () => sceneRendering,
+    finishSession() {
+      const homeView = JSON.stringify({page:'home'});
+      pocketLocalStore.setItem(KEY,homeView);
+      if (pocketLocalStore.getItem(KEY) !== homeView) throw Error('无法保存安全退出后的主页状态。');
+      sceneEpoch++;
+      restoring = true;
+      try { hideTools(); handlers.home?.({page:'home'}); } finally { restoring = false; }
+    },
     resumeLearning(view) {
       restoring = true;
       try {
@@ -68,11 +135,13 @@ globalThis.PocketBuild?.register("js/navigation.js", "2026.12.06-archive-diag.1-
         hideTools(); handlers.home?.({page:'home'});
       } finally { restoring = false; }
       try { pocketLocalStore.setItem(KEY, JSON.stringify(last)); } catch (_) {}
+      void updateScene();
     },
     refresh(beforeRender) {
       const current = last;
       restoring = true;
       try { beforeRender?.(); handlers[current.page]?.(current); } finally { restoring = false; }
+      void updateScene();
     },
     current:()=>last,
     taskView:()=>[last,...history.slice().reverse(),initial].find(view=>
@@ -134,10 +203,13 @@ globalThis.PocketBuild?.register("js/navigation.js", "2026.12.06-archive-diag.1-
   document.addEventListener?.('DOMContentLoaded',restore,{once:true});
   function checkpoint() {
     if (booting || restoring || last.page === 'home') return;
-    const openDetails = Array.from(document.querySelectorAll?.('details[id]') || []).filter(node => node.open).map(node => node.id);
+    const openDetails = Array.from(document.querySelectorAll?.('details[id]') || []).filter(node => node.open && !node.closest('#pocket-settings, dialog')).map(node => node.id);
     remember({...last,scrollY:window.scrollY || 0,openDetails});
   }
   window.addEventListener?.('pagehide',checkpoint);
-  document.addEventListener?.('toggle',checkpoint,true);
+  document.addEventListener?.('toggle',event => {
+    if (restoredDetails.has(event.target)) {restoredDetails.delete(event.target);return;}
+    if (!event.target?.closest?.('#pocket-settings, dialog')) checkpoint();
+  },true);
   document.addEventListener?.('visibilitychange', () => {if (document.hidden) checkpoint();});
 })();

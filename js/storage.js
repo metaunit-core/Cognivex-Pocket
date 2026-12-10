@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/storage.js", "2026.12.06-archive-diag.1-5af153238b8c", "eb1f58b5221811e9406b7f1d743d9fe120bd6150b944ebd170c856e50b431668");
+globalThis.PocketBuild?.register("js/storage.js", "2026.12.06-archive-diag.1-3895c0d48597", "5fc5b82b3c4f118097dd23fcd5b0cd6f07956a98f569c76444bed394a275f3a2");
 (function (global) {
   'use strict';
   const pocketLocalStore = globalThis.PocketEnvironment.requireStorage();
@@ -65,6 +65,7 @@ globalThis.PocketBuild?.register("js/storage.js", "2026.12.06-archive-diag.1-5af
 
   function saveState(state) {
     try {
+    if (global.PocketNavigation?.isRestoringScene?.()) throw Error('学习现场恢复仅允许读取，原学习数据保持不变。');
     global.PocketDeviceSync?.recoveryReady();
     global.PocketCloudSignal?.ensureReady();
     if (readBlocked) throw new Error('原数据读取失败，禁止覆盖。');
@@ -75,6 +76,7 @@ globalThis.PocketBuild?.register("js/storage.js", "2026.12.06-archive-diag.1-5af
     }
     pocketLocalStore.setItem(KEY, JSON.stringify(state));
     global.PocketCloudSignal?.saved(KEY);
+    void global.PocketNavigation?.updateScene?.();
     } catch (error) { global.PocketCloudSignal?.failed(error); throw error; }
   }
 

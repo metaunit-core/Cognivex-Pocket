@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/review-ui.js", "2026.12.06-archive-diag.1-5af153238b8c", "81e72a833125f827c3cb83c6a81ba99b23a6b04f1ab250f2ac266be2e8b922d7");
+globalThis.PocketBuild?.register("js/review-ui.js", "2026.12.06-archive-diag.1-3895c0d48597", "7fbee16744c9be798ada30aa54fc1c5ce7de00d7d319de37d483e3481a47ef64");
 (function (global) {
   'use strict';
   let videoPage, videoSources=[], videoStateApi;
@@ -243,12 +243,20 @@ step('4、边看边速记（一个字：快！）', [['优先检查课前问题�
     task.setAttribute('data-output-task','true');
     task.append(element('h3', '当前任务', 'task-eyebrow'), element('span', 'OUTPUT', 'step-badge'));
     const choices = element('div', '', 'output-entries'), video = element('section'), questions = element('section');
-    let basicReview, deepReview;
+    let basicReview, deepReview, questionTemplate;
     if (options.reviewGuidance) {
       basicReview = element('section','','output-basic-review');
       basicReview.append(element('h4','基础复习'),element('strong','直接独立重做'),
         element('p','做不出来 → 语音提问 AI → 在笔记标重难点→ 再次独立重做，循环直到能够独立做对。'),
         element('strong','一句话心得'),element('p','自己或 AI 简单总结一句心得，马上进入下一题。'));
+      questionTemplate = element('a','','review-question-template');
+      questionTemplate.href = 'https://app.notion.com/p/432e7fc1a2c780d18309cec4f2454df7?source=copy_link';
+      questionTemplate.target = '_blank'; questionTemplate.rel = 'noopener noreferrer';
+      const templateLabel = element('span','','review-question-template-label');
+      templateLabel.append(element('strong','提问模板积累'),element('span','积累各学科可重复使用的通用提问'));
+      const external = document.createElementNS('http://www.w3.org/2000/svg','svg'), externalPath = document.createElementNS('http://www.w3.org/2000/svg','path');
+      external.setAttribute('viewBox','0 0 24 24'); external.setAttribute('aria-hidden','true'); externalPath.setAttribute('d','M14 3h7v7M21 3l-10 10M10 3H4v17h17v-6'); external.append(externalPath);
+      questionTemplate.append(assistanceIcon('note'),templateLabel,external);
       deepReview = element('details','','output-deep-review');
       const summary = element('summary'), label = element('span','','output-deep-review-label');
       label.append(element('strong','深度复习'),element('span','当每次独立重做都能做对时，再按需选择深化操作。','output-deep-review-premise'));
@@ -289,7 +297,7 @@ step('4、边看边速记（一个字：快！）', [['优先检查课前问题�
         global.scrollTo?.(0,0);title.focus({preventScroll:true});
       }
       choices.hidden = !!name; questions.hidden = name !== 'questions'; back.hidden = !name;
-      if (basicReview) {basicReview.hidden=!!name;deepReview.hidden=!!name;}
+      if (basicReview) {basicReview.hidden=!!name;questionTemplate.hidden=!!name;deepReview.hidden=!!name;}
       options.onView(name);
     }
     [['分阶段视频学习', 'video', '初次接触陌生题目，边做边模仿，对标视频学习高手思路。'],
@@ -315,7 +323,7 @@ step('4、边看边速记（一个字：快！）', [['优先检查课前问题�
     choices.append(practiceEntry);
     complete.addEventListener('click',()=>{if(complete.parentElement===videoPage){restoreSource();show('');}},{capture:true});
     back.addEventListener('click', () => show(''));
-    if (basicReview) task.append(basicReview,deepReview,back,questions);
+    if (basicReview) task.append(basicReview,questionTemplate,deepReview,back,questions);
     else task.append(choices, back, questions);
     if(options.records)task.append(options.records);
     if(options.videoLinks)task.append(options.videoLinks());
