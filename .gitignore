@@ -1,0 +1,11 @@
+/artifacts/
+/.history/
+node_modules/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.cache/
+/test-results/
+/playwright-report/
+/blob-report/
+/how --name-status HEAD
