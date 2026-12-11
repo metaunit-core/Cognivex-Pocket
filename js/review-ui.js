@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/review-ui.js", "2026.12.06-archive-diag.1-3895c0d48597", "7fbee16744c9be798ada30aa54fc1c5ce7de00d7d319de37d483e3481a47ef64");
+globalThis.PocketBuild?.register("js/review-ui.js", "2026.12.06-archive-diag.1-992393760ddb", "d94821306b16752a4ee51e67c205d8490a42046c71f6964df87b86c0ba887ebb");
 (function (global) {
   'use strict';
   let videoPage, videoSources=[], videoStateApi;
@@ -246,9 +246,24 @@ step('4、边看边速记（一个字：快！）', [['优先检查课前问题�
     let basicReview, deepReview, questionTemplate;
     if (options.reviewGuidance) {
       basicReview = element('section','','output-basic-review');
-      basicReview.append(element('h4','基础复习'),element('strong','直接独立重做'),
-        element('p','做不出来 → 语音提问 AI → 在笔记标重难点→ 再次独立重做，循环直到能够独立做对。'),
-        element('strong','一句话心得'),element('p','自己或 AI 简单总结一句心得，马上进入下一题。'));
+      const questionsToRecord = element('ul'), insightSteps = element('ol');
+      questionsToRecord.append(element('li','直接复制AI的原话到聊天框。'),element('li','在自己手写答案的过程中，对不懂的地方标记❓。'));
+      insightSteps.append(element('li','AI 简单总结一句心得。'),element('li','自己手写一句心得（写不出就抄写一句AI的心得）。'));
+      const timeline = element('div','','basic-review-timeline'), questionNotes = element('aside','','basic-review-notes');
+      questionNotes.append(element('strong','❓ 记录不懂的地方'),questionsToRecord);
+      const stepTitles = ['看答案，动手模仿','集中向 AI 提问','在笔记标重难点','再次独立重做'];
+      stepTitles.forEach((title,index)=>{
+        const step = element('div','','basic-review-step'), content = element('div','','basic-review-step-content');
+        content.append(element('strong',title));
+        if (index === 0) content.append(element('p','边抄答案，边逐步推导、理解。'),questionNotes);
+        if (index === 1) content.append(element('p','一次性发送所有疑问，让AI逐个解决（顺便积累提问模板）。'));
+        step.append(element('span',['①','②','③','④'][index],'basic-review-number'),content);
+        timeline.append(step);
+      });
+      basicReview.append(element('h4','基础复习'),element('h5','01 独立重做'),element('strong','直接独立重做','basic-review-primary'),
+        element('p','做不出来 / 学习新的做法','basic-review-condition'),timeline,
+        element('p','循环直到能够独立做对。','basic-review-goal'),element('hr'),
+        element('h5','02 一句话心得'),insightSteps,element('p','马上进入下一题。','basic-review-next'));
       questionTemplate = element('a','','review-question-template');
       questionTemplate.href = 'https://app.notion.com/p/432e7fc1a2c780d18309cec4f2454df7?source=copy_link';
       questionTemplate.target = '_blank'; questionTemplate.rel = 'noopener noreferrer';

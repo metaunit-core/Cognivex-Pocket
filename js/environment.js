@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/environment.js", "2026.12.06-archive-diag.1-3895c0d48597", "d5a31eadd30dcd165e689605845104a3950f087c2f98e974e2148577c8024a67");
+globalThis.PocketBuild?.register("js/environment.js", "2026.12.06-archive-diag.1-992393760ddb", "d5a31eadd30dcd165e689605845104a3950f087c2f98e974e2148577c8024a67");
 (function (global) {
   'use strict';
   const BLOCKED = '安全阻断：环境初始化失败，已停止学习存储与 Firebase。请检查页面文件后重新加载。';

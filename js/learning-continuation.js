@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/learning-continuation.js", "2026.12.06-archive-diag.1-3895c0d48597", "6e415674dbac1868c0fa119b99595d7971a2db0dfd5c211b397813c53c9d40b2");
+globalThis.PocketBuild?.register("js/learning-continuation.js", "2026.12.06-archive-diag.1-992393760ddb", "6e415674dbac1868c0fa119b99595d7971a2db0dfd5c211b397813c53c9d40b2");
 (function (global) {
   'use strict';
   const store = global.PocketEnvironment.requireStorage();
