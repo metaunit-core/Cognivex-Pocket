@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/cloud-session.js", "2026.12.06-archive-diag.1-4f1eeb77c66b", "a291ad6214cb3533bcc96d66ddfb5eeb0e4c0f0a429721cafca02b8b927e41a5");
+globalThis.PocketBuild?.register("js/cloud-session.js", "2026.12.06-archive-diag.1-fedc0151c01c", "def11358c5cfc3923a95dc487c36ec622962df61d6bff5684707be6991a4312d");
 (function (global) {
   'use strict';
   const core = ['cognivex-pocket-state', 'pocket-training-sop-model-v1', 'pocket-listening-start-v1'];
@@ -46,7 +46,7 @@ globalThis.PocketBuild?.register("js/cloud-session.js", "2026.12.06-archive-diag
     promise.then(release,release);
     return promise;
   }
-  const safe = '#pocket-settings, #cloud-archive-actions, #cloud-session-dialog, #pocket-home-button, #pocket-exit-button, #cloud-account-retry, .review-question-template, .basic-review-fold-toggle, .question-failure-toggle, .question-reflection-toggle, #video-learning-system .question-inner-toggle, #video-learning-system .question-advanced > summary';
+  const safe = '#pocket-settings, #cloud-archive-actions, #cloud-session-dialog, #controlled-cloud-confirm, #pocket-home-button, #pocket-exit-button, #cloud-account-retry, .review-question-template, .basic-review-fold-toggle, .question-failure-toggle, .question-reflection-toggle, #video-learning-system .question-inner-toggle, #video-learning-system .question-advanced > summary';
   function publish(kind, reason) {
     state = {kind, reason};
     global.PocketDeviceSyncUI?.sessionState?.(state);
@@ -54,7 +54,8 @@ globalThis.PocketBuild?.register("js/cloud-session.js", "2026.12.06-archive-diag
   }
   function valid() {
     const receipt = read('pocket-current-receive-finish-v1');
-    return !exited && state.kind === 'ready' && !store.getItem('pocket-device-sync-journal-v1') && !store.getItem('pocket-relearning-repair-journal-v1') && !(receipt && receipt.value?.phase !== 'complete') && checkedAt > 0 && performance.now() - checkedAt < 5000 && checkedBase === store.getItem('pocket-device-sync-v1') && global.navigator.onLine !== false;
+    const recovery = read('pocket-controlled-cloud-recovery-v1');
+    return !exited && state.kind === 'ready' && !store.getItem('pocket-device-sync-journal-v1') && !store.getItem('pocket-relearning-repair-journal-v1') && !(receipt && receipt.value?.phase !== 'complete') && !(recovery && recovery.value?.phase !== 'complete') && checkedAt > 0 && performance.now() - checkedAt < 5000 && checkedBase === store.getItem('pocket-device-sync-v1') && global.navigator.onLine !== false;
   }
   function assertWrite(key) {
     if (local() || restoreDepth || ![...core, positionKey].includes(key)) return;

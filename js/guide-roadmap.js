@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/guide-roadmap.js", "2026.12.06-archive-diag.1-4f1eeb77c66b", "2a7255aa0b41121420469ee5bb12cd0b66e35ccc119f6b02068219e449516bd5");
+globalThis.PocketBuild?.register("js/guide-roadmap.js", "2026.12.06-archive-diag.1-fedc0151c01c", "2a7255aa0b41121420469ee5bb12cd0b66e35ccc119f6b02068219e449516bd5");
 (function (global) {
   'use strict';
   function create(labels) {

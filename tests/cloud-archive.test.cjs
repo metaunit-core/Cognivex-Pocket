@@ -73,10 +73,10 @@ const core = target => JSON.stringify(target.context.PocketDeviceSync.KEYS.map(k
   phone.edit(state => { state.future.phoneUnsaved = 'keep'; });
   tablet.edit(state => { state.future.tabletUnsaved = 'keep'; }); await tablet.sync.archive('save');
   const phoneChanged = core(phone);
+  const conflictMetaBefore = phone.store.get(phone.context.PocketDeviceSync.META);
   await assert.rejects(phone.sync.archive('load'), /尚未上传/);
-  const savedConflict = JSON.parse(phone.store.get(phone.context.PocketDeviceSync.META));
-  assert.equal(savedConflict.conflict, true); assert.ok(savedConflict.rescueKey);
-  await assert.rejects(phone.sync.archive('load'), /未解决/);
+  assert.equal(phone.store.get(phone.context.PocketDeviceSync.META), conflictMetaBefore, 'rejected load must not mutate conflict records before controlled confirmation');
+  await assert.rejects(phone.sync.archive('load'), /尚未上传/);
   assert.equal(core(phone), phoneChanged);
   await tablet.stop(); await phone.stop();
   console.log('PASS manual complete archive: alternating cumulative state, no automatic transfers, inputs/offline/retry, stale device and conflict safety copies');

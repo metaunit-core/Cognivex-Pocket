@@ -1,12 +1,14 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/transaction-evidence.js", "2026.12.06-archive-diag.1-4f1eeb77c66b", "3f035a9a8662ce74acd34f1a51acfe34a663f315f637472c6f4b5c3cb38258fb");
+globalThis.PocketBuild?.register("js/transaction-evidence.js", "2026.12.06-archive-diag.1-fedc0151c01c", "e02ff6432c4222f52f1432d6a22b282dcdabe89c3769df4716371b282f7ee2d9");
 (function (global) {
   'use strict';
   const JOURNALS = ['pocket-relearning-repair-journal-v1', 'pocket-device-sync-journal-v1'];
+  const RECOVERY = 'pocket-controlled-cloud-recovery-v1';
   const RECORDS = [...JOURNALS, 'pocket-device-sync-v1', 'pocket-cloud-control-v1', 'pocket-local-reset-v1', 'pocket-offline-restore-pause-v1',
     'pocket-fresh-start-v1', 'pocket-cloud-new-start-v1', 'pocket-cloud-restore-journal-v1', 'pocket-device-clear-journal-v1',
     'pocket-sync-bootstrap-v1', 'pocket-reset-handoff-v1', 'pocket-conflict-handoff-20261204-v1', 'pocket-data-epoch-v1',
-    'pocket-learning-continuation-v1', 'pocket-learning-continuation-control-v1', 'pocket-sync-vault-latest-v1', 'pocket-sync-deletion-v1'];
+    'pocket-learning-continuation-v1', 'pocket-learning-continuation-control-v1', 'pocket-sync-vault-latest-v1', 'pocket-sync-deletion-v1',
+    'pocket-controlled-cloud-recovery-v1'];
   const clone = value => JSON.parse(JSON.stringify(value));
   const sha = async text => Array.from(new Uint8Array(await global.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))), byte => byte.toString(16).padStart(2, '0')).join('');
   const reason = error => {
@@ -15,7 +17,11 @@ globalThis.PocketBuild?.register("js/transaction-evidence.js", "2026.12.06-archi
     return (known[error?.message] || type) + '；未修改原数据。';
   };
   function pending(storage = global.PocketEnvironment.requireStorage()) {
-    try { return JOURNALS.some(key => storage.getItem(key) !== null); } catch (_) { return false; }
+    try {
+      if (JOURNALS.some(key => storage.getItem(key) !== null)) return true;
+      const raw = storage.getItem(RECOVERY);
+      return raw !== null && JSON.parse(raw)?.value?.phase !== 'complete';
+    } catch (_) { return true; }
   }
   async function readExisting(reference, indexedDB, name) {
     if (reference?.version !== 1 || reference.kind !== 'indexeddb' || !/^sync-[a-f0-9-]{36}$/.test(reference.id || '') || !/^[a-f0-9]{64}$/.test(reference.checksum || '')) return { status: 'failed', reason: '安全副本引用格式异常，未打开数据库。' };
@@ -78,18 +84,22 @@ globalThis.PocketBuild?.register("js/transaction-evidence.js", "2026.12.06-archi
       evidence.local.status = !before.errors.length && evidence.local.validation.valid ? 'verified' : 'failed';
     } catch (error) { evidence.local.status = 'failed'; evidence.local.reason = reason(error); }
     const core = backup => JSON.stringify(global.PocketDeviceSync.KEYS.map(key => [key, backup.entries.find(entry => entry.key === key)?.content ?? null]));
-    for (const key of JOURNALS) {
+    for (const key of [...JOURNALS,RECOVERY]) {
       const raw = before.records.find(entry => entry.key === key).content;
       if (raw === null) { evidence.transactions.push({ key, status: 'absent' }); continue; }
       const transaction = { key, raw, status: 'unverified', safety: { status: 'unverified' } }; evidence.transactions.push(transaction);
       try {
         const journal = JSON.parse(raw);
         transaction.journal = journal;
-        transaction.accountMatches = typeof journal?.uid === 'string' && initialIdentity.uid ? journal.uid === initialIdentity.uid : 'unverified';
-        if (journal?.version !== 2) { transaction.reason = '历史或其他格式日志已原文保全；没有可核验的 v2 IndexedDB 引用，未据此判断事务完成。'; continue; }
-        transaction.safety = await readExisting(journal.rescue, options.indexedDB || global.indexedDB, options.databaseName || (global.PocketEnvironment.prefix + 'pocket-sync-safety-v1'));
+        const controlled = key === RECOVERY;
+        const valueRecord = controlled ? journal.value : journal;
+        transaction.accountMatches = typeof valueRecord?.uid === 'string' && initialIdentity.uid ? valueRecord.uid === initialIdentity.uid : 'unverified';
+        if (controlled && (valueRecord?.version !== 1 || journal.checksum !== await sha(JSON.stringify(valueRecord)))) throw Error('InvalidStateError');
+        if (!controlled && journal?.version !== 2) { transaction.reason = '历史或其他格式日志已原文保全；没有可核验的 v2 IndexedDB 引用，未据此判断事务完成。'; continue; }
+        transaction.safety = await readExisting(controlled ? valueRecord.backup : journal.rescue, options.indexedDB || global.indexedDB, options.databaseName || (global.PocketEnvironment.prefix + 'pocket-sync-safety-v1'));
         if (transaction.safety.status !== 'verified') continue;
         const value = JSON.parse(transaction.safety.record.text);
+        if (controlled && (value.recovery?.id !== valueRecord.id || JSON.stringify(value.recovery.target) !== JSON.stringify(valueRecord.target))) throw Error('InvalidStateError');
         transaction.safety.backups = {};
         for (const field of ['local', 'remote']) {
           if (!value[field]) { transaction.safety.backups[field] = { status: 'absent' }; continue; }
@@ -157,7 +167,11 @@ globalThis.PocketBuild?.register("js/transaction-evidence.js", "2026.12.06-archi
     status.hidden = false;
     try {
       const storage = global.PocketEnvironment.requireStorage();
-      if (!JOURNALS.map(key => storage.getItem(key)).some(value => value !== null)) {
+      const logs = JOURNALS.map(key => storage.getItem(key));
+      const control = storage.getItem(RECOVERY);
+      let controlledPending = control !== null;
+      try { if (control !== null) controlledPending = JSON.parse(control)?.value?.phase !== 'complete'; } catch (_) {}
+      if (!logs.some(value => value !== null) && !controlledPending) {
         status.textContent = '未检测到相关未完成同步事务日志';
         return;
       }

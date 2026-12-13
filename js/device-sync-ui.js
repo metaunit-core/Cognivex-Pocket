@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-diag.1-4f1eeb77c66b", "bcdd4f56a2dc9e437e11e9723b1a44fa918e75c6f32ec9cd07bbd3a2b671715e");
+globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-diag.1-fedc0151c01c", "e8430b6dbf4633364fc5ddbc61708d12ce54d4603f600371bf334d2b67901d60");
 (function (global) {
   'use strict';
   const get = id => document.getElementById(id);
@@ -32,6 +32,20 @@ globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-dia
       reminder.conflict?'双方状态需核对，保留现有冲突保护，请勿覆盖':'',reminder.unknown?'云端状态待核验':''].filter(Boolean).join('；');
   }
   let archiveBusy = false, session = null;
+  function confirmCloudRecovery() {
+    return new Promise(resolve => {
+      const dialog = document.createElement('dialog');
+      dialog.id = 'controlled-cloud-confirm';
+      dialog.className = 'controlled-cloud-confirm';
+      dialog.innerHTML = '<h2>以云端学习进度为准？</h2><p>云端存档已通过完整性核验。</p><p>本机尚未上传的学习进度将被替换，原有数据及学习位置会先完整备份并核验。</p><div class="cloud-archive-grid"><button type="button" class="secondary" data-choice="cancel">取消</button><button type="button" data-choice="receive">从云端接续</button></div>';
+      let settled = false;
+      const finish = confirmed => { if (settled) return; settled = true; dialog.close(); dialog.remove(); resolve(confirmed); };
+      dialog.addEventListener('click', event => { const button = event.target.closest('[data-choice]'); if (button) finish(button.dataset.choice === 'receive'); });
+      dialog.addEventListener('cancel', event => { event.preventDefault(); finish(false); });
+      dialog.addEventListener('close', () => finish(false));
+      document.body.append(dialog); dialog.showModal();
+    });
+  }
   let accountState = env.mode === 'cloud-sync' ? 'loading' : 'local', accountReason = '';
   let dataState = 'idle', dataStage = '', dataReason = '', syncStatus = '手动云端存档模式';
   const accountRetry = document.createElement('button');
@@ -71,13 +85,16 @@ globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-dia
       get('cloud-archive-result').textContent = button.dataset.action === 'save' ? '保存成功，完整学习存档已读回校验。' : '接续成功，已恢复最新完整学习状态。';
     } catch (error) {
       get('cloud-archive-result').textContent = '未完成：' + error.message + ' 原有学习数据已保留，可在排除原因后重试。';
-      if (button.dataset.action === 'load' && error.message.includes('存在未解决的学习数据冲突')) {
+      if (button.dataset.action === 'load') {
         try {
-          await global.PocketDeviceCloud.acceptedCloudRecovery(false);
-          if (global.confirm('本次已核验的 iPad／云端存档将作为正式学习状态。手机当前完整学习数据及视频学习位置将先保存并核验为独立安全副本，再接续云端 revision 14。是否确认？')) {
-            await global.PocketDeviceCloud.acceptedCloudRecovery(true);
+          const plan = await global.PocketDeviceCloud.acceptedCloudRecovery();
+          if (await confirmCloudRecovery()) {
+            await global.PocketDeviceCloud.acceptedCloudRecovery(plan);
             success = true;
-            get('cloud-archive-result').textContent = '接续成功，本次冲突已完成受控交接；手机原存档及学习位置已保存在同步安全副本中。';
+            get('cloud-archive-result').textContent = '云端学习进度接续成功。';
+          } else {
+            await global.PocketDeviceCloud.acceptedCloudRecovery({...plan,cancel:true});
+            get('cloud-archive-result').textContent = '已取消，原有学习数据及保护记录保持不变。';
           }
         } catch (recovery) { get('cloud-archive-result').textContent = '未完成：' + recovery.message + ' 原数据及保护记录已保留。'; }
       }

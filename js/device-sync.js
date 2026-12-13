@@ -1,14 +1,22 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/device-sync.js", "2026.12.06-archive-diag.1-4f1eeb77c66b", "84209eac2ec26f984ae1fa2cc421c2be8b414ed09c55ff1d1ceb44269efd7b0b");
+globalThis.PocketBuild?.register("js/device-sync.js", "2026.12.06-archive-diag.1-fedc0151c01c", "e6dc3dacc5053a5f54afa28e768dd73dbffcc5a3a0a38acb6051266a451c6701");
 (function (global) {
   'use strict';
   const STORE = global.PocketEnvironment.requireStorage();
   const META = 'pocket-device-sync-v1', JOURNAL = 'pocket-device-sync-journal-v1';
   const REPAIR_JOURNAL = 'pocket-relearning-repair-journal-v1';
+  const RECOVERY = 'pocket-controlled-cloud-recovery-v1';
+  const RECOVERY_RECORDS = [META, JOURNAL, REPAIR_JOURNAL, 'pocket-learning-continuation-v1', 'pocket-learning-continuation-control-v1',
+    'pocket-local-scene-v1', 'pocket-cloud-control-v1', 'pocket-local-reset-v1', 'pocket-offline-restore-pause-v1', 'pocket-fresh-start-v1',
+    'pocket-cloud-new-start-v1', 'pocket-cloud-restore-journal-v1', 'pocket-device-clear-journal-v1', 'pocket-sync-bootstrap-v1',
+    'pocket-reset-handoff-v1', 'pocket-conflict-handoff-20261204-v1', 'pocket-data-epoch-v1', 'pocket-sync-deletion-v1',
+    'pocket-current-receive-finish-v1', RECOVERY];
   const KEYS = Object.freeze(['cognivex-pocket-state', 'pocket-training-sop-model-v1', 'pocket-listening-start-v1']);
   const PRODUCTION_ENABLED = true;
   const deletions = new WeakSet();
   let recoveryError = '';
+  let recoveryReadDepth = 0;
+  const recoveryRead = work => { recoveryReadDepth++; try { return work(); } finally { recoveryReadDepth--; } };
   const entries = () => KEYS.map(key => ({ key, content: STORE.getItem(key) }));
   const project = backup => backup.entries.filter(entry => KEYS.includes(entry.key)).map(({ key, content }) => ({ key, content }));
   const text = values => JSON.stringify(KEYS.map(key => [key, values.find(entry => entry.key === key)?.content ?? null]));
@@ -66,6 +74,8 @@ globalThis.PocketBuild?.register("js/device-sync.js", "2026.12.06-archive-diag.1
   }
   function inspectRecovery() {
     try {
+      const controlled = JSON.parse(STORE.getItem(RECOVERY) || 'null');
+      if (controlled && controlled.value?.phase !== 'complete') recoveryError = '受控云端恢复尚未完成，请从云端接续重新核验；原数据及安全归档保留。';
       const finish = JSON.parse(STORE.getItem('pocket-current-receive-finish-v1') || 'null');
       if (finish && finish.value?.phase !== 'complete') recoveryError = '本次受控事务收尾尚未完成，原数据及副本保留，请从原接续入口重新核验。';
       const raw = STORE.getItem(REPAIR_JOURNAL) || STORE.getItem(JOURNAL);
@@ -90,6 +100,7 @@ globalThis.PocketBuild?.register("js/device-sync.js", "2026.12.06-archive-diag.1
     let user = null, epoch = 0, unsubscribe = null, timer = null, running = null, rerun = false, disposed = false;
     let scheduledAt = 0;
     let activeReceiveJournal = null;
+    let controlledReceive = null, recoveryPlan = null;
     let archiveHead = null, archiveChecked = false, archiveChecking = null, archiveCheckedAt = 0;
     let archiveReminder = {save:false,load:false,unknown:true,conflict:false};
     let state = { status: '云端同步尚未初始化', reason: '' };
@@ -154,9 +165,10 @@ globalThis.PocketBuild?.register("js/device-sync.js", "2026.12.06-archive-diag.1
     }
     function guard(token, uid) {
       global.PocketEnvironment.assertFirebaseAllowed();
-      global.PocketCloudSignal?.ensureReady();
+      if (controlledReceive) recoveryRead(() => global.PocketCloudSignal?.ensureReady());
+      else global.PocketCloudSignal?.ensureReady();
       if (disposed || epoch !== token || user?.uid !== uid) throw Error('同步会话已取消。');
-      if (recoveryError) throw Error(recoveryError);
+      if (recoveryError && !controlledReceive) throw Error(recoveryError);
       const handedOff = global.PocketCloudBackup.resetHandoffComplete(activeReceiveJournal);
       const receipt = JSON.parse(STORE.getItem('pocket-reset-handoff-v1') || 'null');
       for (const key of ['pocket-local-reset-v1', 'pocket-offline-restore-pause-v1', 'pocket-fresh-start-v1', 'pocket-cloud-new-start-v1', 'pocket-cloud-restore-journal-v1', 'pocket-device-clear-journal-v1']) {
@@ -378,12 +390,12 @@ globalThis.PocketBuild?.register("js/device-sync.js", "2026.12.06-archive-diag.1
       publish('云端数据已同步。'); request(0);
       return { initialized: true, role: current.role, revision: current.remote.head.revision, counts: current.counts.local, relearningRepaired: !!current.relearningRepair };
     }
-    async function receive(remote, meta, token, uid, position, acceptedLocal = null) {
+    async function receive(remote, meta, token, uid, position, acceptedLocal = null, controlled = null) {
       const original = entries(), previous = STORE.getItem(META);
       const continuation = global.PocketLearningContinuation;
       const originalView = continuation ? JSON.parse(JSON.stringify(global.PocketNavigation.current())) : null;
       const originalContinuation = continuation ? [continuation.KEY,continuation.CONTROL].map(key=>({key,content:STORE.getItem(key)})) : [];
-      const rescueKey = await rescue(remote, original, previous); guard(token, uid);
+      const rescueKey = controlled ? controlled.backup : await rescue(remote, original, previous); guard(token, uid);
       const preserved = await vault.read(rescueKey); guard(token, uid);
       if (!(await global.PocketLearningBackup.verify(JSON.stringify(preserved.local))).valid || text(project(preserved.local)) !== text(original) || preserved.meta !== previous) throw Error('接续前安全副本读回校验失败，未覆盖学习数据。');
       const currentHead = await adapter.head(uid); guard(token, uid);
@@ -413,16 +425,25 @@ globalThis.PocketBuild?.register("js/device-sync.js", "2026.12.06-archive-diag.1
           throw Error('本机存在输入、新修改或正在学习，稍后重试。具体条件：'+reasons.join('；')+'。云端快照已核验，本地恢复尚未开始；未覆盖学习数据。');
         }
         const journal = JSON.stringify({ version: 2, rescue: rescueKey, uid });
+        if (controlled) await controlled.start(journal);
         STORE.setItem(JOURNAL, journal);
         if (STORE.getItem(JOURNAL) !== journal) throw Error('同步恢复日志写入失败。');
         activeReceiveJournal = journal;
         const incoming = project(remote.snapshot.backup);
         try {
-          write(incoming);
+          if (!controlled || text(entries()) !== text(incoming)) write(incoming);
           if (text(entries()) !== text(incoming)) throw Error('应用远端后的本机读回校验失败。');
+          if (controlled) await controlled.stage('core-written');
           if (global.CustomEvent) global.dispatchEvent?.(new global.CustomEvent('pocket-sync-applied'));
-          applyMemory(JSON.parse(incoming.find(entry => entry.key === KEYS[0]).content), {deferNavigation:!!continuation});
-          if (continuation) continuation.renderIncoming(position, remote, uid);
+          const restoreMemory = () => applyMemory(JSON.parse(incoming.find(entry => entry.key === KEYS[0]).content), {deferNavigation:!!continuation});
+          if (controlled) recoveryRead(restoreMemory); else restoreMemory();
+          if (controlled) await controlled.memory();
+          if (continuation) {
+            const restorePosition = () => controlled && !position?.envelope
+              ? continuation.renderLocal(position?.legacyView || {page:'home'}) : continuation.renderIncoming(position, remote, uid);
+            if (controlled) recoveryRead(restorePosition); else restorePosition();
+          }
+          if (controlled) await controlled.position(position);
           if (text(entries()) !== text(incoming)) throw Error('接收后的页面恢复改变了学习数据，已停止并回退。');
           const restored = await global.PocketLearningBackup.create();
           const verified = await global.PocketLearningBackup.verify(JSON.stringify(restored));
@@ -433,8 +454,16 @@ globalThis.PocketBuild?.register("js/device-sync.js", "2026.12.06-archive-diag.1
           remember(remote, text(incoming), meta.approval, rescueKey);
           if (readMeta()?.base !== text(incoming) || readMeta()?.conflict !== false) throw Error('接续绑定读回失败。');
           if(position?.retirePositionId) continuation.acknowledge({stale:position.retirePositionId},remote.head,remote.head,uid);
+          if (controlled) await controlled.complete(journal);
           STORE.removeItem(JOURNAL);
+          if (STORE.getItem(JOURNAL) !== null) throw Error('接续日志完成交接读回失败。');
+          if (controlled) await controlled.finalize();
         } catch (error) {
+          if (controlled) {
+            recoveryError = '受控云端恢复未完成，保留当前数据、事务及安全归档；请重新核验。';
+            try { if (STORE.getItem(JOURNAL) === null) STORE.setItem(JOURNAL,journal); } catch (_) {}
+            throw error;
+          }
           if (hasInput() || continuation?.canReceive() === false || text(entries()) !== text(incoming) || STORE.getItem(META) !== previous && readMeta()?.rescueKey?.id !== rescueKey.id) {
             recoveryError = '接续期间出现新的学习或绑定修改，未回退覆盖；原安全副本及事务日志保留。';
             throw Error(recoveryError + ' ' + error.message);
@@ -445,35 +474,175 @@ globalThis.PocketBuild?.register("js/device-sync.js", "2026.12.06-archive-diag.1
         } finally { activeReceiveJournal = null; }
       });
     }
-    async function acceptedCloudRecovery(confirmed = false) {
+    async function acceptedCloudRecovery(authorization = null) {
       if (!manualOnly || running || !user || !enabled || disposed || !online()) throw Error('请先在云端模式登录，联网后重试；未修改学习数据。');
+      if (authorization?.cancel === true) {
+        if (authorization.id === recoveryPlan?.id) recoveryPlan = null;
+        return {cancelled:true};
+      }
       const work = async () => {
         const token = epoch, uid = user.uid;
-        guard(token, uid);
-        const previous = STORE.getItem(META), meta = readMeta(), localText = text(entries());
-        if (!meta || meta.uid !== uid || meta.conflict !== true || hasInput()) throw Error('本次冲突接续条件不符或仍有未保存输入，未覆盖。');
-        const remote = await transport.inspectSync(); guard(token, uid);
-        const backup = remote.snapshot.backup;
-        await conflictEvidence(remote, meta); guard(token, uid);
-        const digest = await global.PocketCloudBackup.sha(JSON.stringify(backup.entries.map(entry => [entry.key, entry.content])));
-        const local = await global.PocketLearningBackup.create();
-        const main = local.entries.find(entry => entry.key === KEYS[0]);
-        if (remote.head.uid !== uid || remote.generation.protocolVersion !== 3 || remote.generation.rulesVerified !== true ||
-            remote.head.generation !== 'c23393e2-e582-4183-ac3f-baf9eecbd183' || meta.generation !== remote.head.generation ||
-            remote.head.revision !== 14 || meta.revision > 14 || meta.revision === 14 && meta.snapshotId !== remote.head.snapshotId ||
-            digest !== 'b08d8f2bdbc0a9aeebb78d0929657c3bb6fd6711fbcc4dc66cb8b13875542eed' ||
-            main.checksum.value !== '8494bed046e360a280ed3a8f7be568c6cb1269809ba77c127d2ee4f332b8f6ce' ||
-            KEYS.slice(1).some(key => local.entries.find(entry => entry.key === key).content !== backup.entries.find(entry => entry.key === key).content)) throw Error('实时云端或手机学习数据已不同于本次验收来源，停止接续，保留全部数据。');
-        if (STORE.getItem(META) !== previous || text(entries()) !== localText) throw Error('核验期间本机学习或绑定发生变化，未覆盖。');
-        if (!confirmed) return { revision: 14 };
         const continuation = global.PocketLearningContinuation;
-        const position = continuation ? await continuation.plan(localText, remote, meta) : null;
-        guard(token, uid);
-        if (position && (!position.envelope || position.invalid)) throw Error('云端学习位置未通过核验，未恢复。');
-        if (STORE.getItem(META) !== previous || text(entries()) !== localText) throw Error('核验期间本机状态变化，未覆盖。');
-        await receive(remote, meta, token, uid, position && { ...position, conflict: false, stale: null, alreadyPublished: false, retirePositionId: position.pending?.id }, localText);
-        publish('云端接续成功，本次冲突已完成受控交接，手机原存档已保全。');
-        return { revision: 14, recovered: true };
+        const sha = value => global.PocketCloudBackup.sha(value);
+        let protectedSnapshot = null;
+        const records = () => RECOVERY_RECORDS.map(key => [key, STORE.getItem(key)]);
+        const locations = () => JSON.stringify(['pocket-last-view-v1','pocket-view-history-v1','pocket-learning-continuation-v1','pocket-learning-continuation-control-v1'].map(key=>[key,STORE.getItem(key)]));
+        const snapshot = (ignoreScene = false) => JSON.stringify([global.PocketEnvironment.mode, entries(), records().filter(([key])=>!ignoreScene || key !== 'pocket-local-scene-v1'),
+          global.PocketLearningBackup.KEYS.filter(entry => !KEYS.includes(entry.key)).map(entry => [entry.key,STORE.getItem(entry.key)])]);
+        const active = () => {
+          global.PocketEnvironment.assertFirebaseAllowed();
+          recoveryRead(() => global.PocketCloudSignal?.ensureReady());
+          global.PocketBuild?.ensureCurrent();
+          if (disposed || epoch !== token || user?.uid !== uid || global.PocketEnvironment.mode !== 'cloud-sync' || !online()) throw Error('恢复账号、运行模式或网络已变化。');
+          if (hasInput() || continuation?.canReceive() === false) throw Error('仍有未提交输入或页面占用，请安全回到主页后重试。');
+          if (protectedSnapshot?.some(([key,value])=>STORE.getItem(key)!==value)) throw Error('恢复期间其他保护记录变化，已停止。');
+          for (const key of [REPAIR_JOURNAL,'pocket-local-reset-v1','pocket-offline-restore-pause-v1','pocket-fresh-start-v1','pocket-cloud-new-start-v1',
+            'pocket-cloud-restore-journal-v1','pocket-device-clear-journal-v1','pocket-sync-bootstrap-v1','pocket-conflict-handoff-20261204-v1']) {
+            if (STORE.getItem(key)) throw Error('其他事务或恢复保护尚未完成：'+key+'；请导出事务证据。');
+          }
+          const finish = JSON.parse(STORE.getItem('pocket-current-receive-finish-v1') || 'null');
+          if (finish && finish.value?.phase !== 'complete') throw Error('历史事务收尾未完成，请先保留证据，未创建新事务。');
+        };
+        const target = head => Object.fromEntries(['uid','generation','revision','snapshotId','dataHash'].map(key => [key,head?.[key]]));
+        const cloudCheck = async expected => {
+          active();
+          const [head, cycle] = await Promise.all([adapter.head(uid),adapter.generation(uid)]);
+          active();
+          if (JSON.stringify(target(head)) !== JSON.stringify(expected) || cycle?.uid !== uid || cycle.generation !== expected.generation ||
+            cycle.lastRevision !== expected.revision || cycle.protocolVersion !== 3 || cycle.rulesVerified !== true) throw Error('云端目标、generation或账号已变化，请重新核验并确认。');
+        };
+        active();
+        const originalSnapshot = snapshot(), meta = readMeta(), localText = text(entries());
+        if (!meta || meta.uid !== uid) throw Error('缺少有效的原账号同步绑定，不能自动重新绑定。');
+        const remote = await transport.inspectSync({fresh:true,cache:false});
+        const boundTarget = target(remote.head);
+        await cloudCheck(boundTarget);
+        const backupAPI = global.PocketLearningBackup;
+        if (!(await backupAPI.verify(JSON.stringify(remote.snapshot.backup))).valid || remote.snapshot.report?.valid !== true ||
+          await sha(JSON.stringify(remote.snapshot.backup.entries.map(entry => [entry.key,entry.content]))) !== boundTarget.dataHash ||
+          boundTarget.generation !== meta.generation || boundTarget.revision < meta.revision ||
+          boundTarget.revision === meta.revision && boundTarget.snapshotId !== meta.snapshotId) throw Error('云端完整性或版本关系异常，未提供恢复确认。');
+        const local = await backupAPI.create();
+        if (!(await backupAPI.verify(JSON.stringify(local))).valid) throw Error('当前本机完整存档校验失败，请先导出证据。');
+        const priorControl = JSON.parse(STORE.getItem(RECOVERY) || 'null');
+        if (priorControl) {
+          if (priorControl.checksum !== await sha(JSON.stringify(priorControl.value)) || priorControl.value?.version !== 1) throw Error('本机恢复控制凭据损坏，保留保护，请导出证据。');
+          if (priorControl.value.phase !== 'complete') {
+            if (JSON.stringify(priorControl.value.target) !== JSON.stringify(boundTarget)) throw Error('未完成恢复的目标已变化，请先导出事务证据。');
+            if (priorControl.value.positionHash !== await sha(locations())) throw Error('中断后的学习位置已变化，保留保护，请导出证据。');
+            const archive = await vault.read(priorControl.value.backup);
+            if (archive.recovery?.id !== priorControl.value.id || !(await backupAPI.verify(JSON.stringify(archive.local))).valid) throw Error('未完成恢复的安全归档不符。');
+            if (![text(project(archive.local)),text(project(archive.remote))].includes(localText)) throw Error('中断恢复存在部分核心写入或后续新修改，停止并保留证据。');
+            if (archive.meta !== STORE.getItem(META) && (meta.base !== text(project(archive.remote)) || meta.snapshotId !== boundTarget.snapshotId)) throw Error('中断恢复基线出现未知变化。');
+          }
+        }
+        const oldJournal = STORE.getItem(JOURNAL);
+        if (oldJournal) {
+          const journal = JSON.parse(oldJournal);
+          if (journal.version !== 2 || journal.uid !== uid) throw Error('旧事务格式或账号无法安全交接，请导出事务证据。');
+          const old = await vault.read(journal.rescue);
+          if (!(await backupAPI.verify(JSON.stringify(old.local))).valid || !(await backupAPI.verify(JSON.stringify(old.remote))).valid ||
+            ![text(project(old.local)),text(project(old.remote))].includes(localText)) throw Error('旧事务副本异常或核心数据处于部分写入／未知状态，请导出事务证据。');
+          const locationKeys = ['pocket-last-view-v1','pocket-view-history-v1'];
+          const knownLocations = [old.local,old.remote].some(backup => locationKeys.every(key =>
+            STORE.getItem(key) === (backup.entries.find(entry=>entry.key===key)?.content ?? null)));
+          if (!knownLocations && (!priorControl || priorControl.value.phase === 'complete')) throw Error('旧事务页面位置处于未知或部分交接状态，请导出事务证据，未覆盖。');
+          const oldMeta = JSON.parse(old.meta);
+          if (oldMeta?.uid !== uid || oldMeta.generation !== meta.generation || old.meta !== STORE.getItem(META) &&
+            (meta.base !== text(project(old.remote)) || meta.snapshotId !== remote.head.snapshotId)) throw Error('旧事务基线状态无法证明，未交接。');
+          if (priorControl?.value.phase !== 'complete' && priorControl && text(project(local)) !== text(project(old.local)) && text(project(local)) !== text(project(old.remote))) throw Error('中断状态无法证明。');
+        }
+        const position = continuation ? await continuation.plan(localText,remote,meta) : null;
+        if (position?.invalid) throw Error('云端学习位置无效，未提供恢复确认。');
+        if (continuation && position && !position.envelope) {
+          const rawView = remote.snapshot.backup.entries.find(entry=>entry.key === 'pocket-last-view-v1')?.content;
+          const view = rawView === null || rawView === undefined ? {page:'home'} : JSON.parse(rawView);
+          const resolved = view?.page === 'home' ? {view:{page:'home'}} : continuation.localScene(view,JSON.parse(remote.snapshot.backup.rawState));
+          if (!resolved?.view) throw Error('旧格式云端学习位置无法验证，未提供恢复确认。');
+          position.legacyView = resolved.view;
+        }
+        if (!authorization && !meta.conflict && localText === meta.base && !oldJournal && (!priorControl || priorControl.value.phase === 'complete') && !position?.pending) throw Error('无需受控覆盖，请重试原有云端接续。');
+        active();
+        if (snapshot() !== originalSnapshot) throw Error('核验期间本机数据或保护状态变化，请重新核验。');
+        if (!authorization) {
+          const id = global.crypto.randomUUID();
+          recoveryPlan = {id,uid,token,mode:global.PocketEnvironment.mode,target:boundTarget,snapshot:originalSnapshot};
+          return {id,revision:boundTarget.revision};
+        }
+        const plan = recoveryPlan; recoveryPlan = null;
+        if (!plan || authorization.id !== plan.id || plan.uid !== uid || plan.token !== token || plan.mode !== global.PocketEnvironment.mode ||
+          plan.snapshot !== originalSnapshot || JSON.stringify(plan.target) !== JSON.stringify(boundTarget)) throw Error('恢复计划已失效，请重新核验并确认。');
+        protectedSnapshot = records().filter(([key])=>![META,JOURNAL,RECOVERY,continuation?.KEY,continuation?.CONTROL,'pocket-local-scene-v1'].includes(key));
+        const archive = {version:1,local,remote:remote.snapshot.backup,original:entries(),meta:STORE.getItem(META),
+          continuation:continuation ? [continuation.KEY,continuation.CONTROL].map(key=>({key,content:STORE.getItem(key)})) : null,
+          recovery:{id:plan.id,target:boundTarget,records:records(),originalSnapshotHash:await sha(originalSnapshot)}};
+        const backup = await vault.save(archive), readback = await vault.read(backup);
+        if (JSON.stringify(readback) !== JSON.stringify(archive) || !(await backupAPI.verify(JSON.stringify(readback.local))).valid || text(project(readback.local)) !== localText) throw Error('完整安全归档读回或原生校验失败，未覆盖。');
+        active(); await cloudCheck(boundTarget);
+        if (snapshot() !== originalSnapshot) throw Error('安全归档期间本机数据或保护变化，未覆盖。');
+        let receipt = {version:1,id:plan.id,uid,target:boundTarget,backup,phase:'prepared',createdAt:Date.now()};
+        let currentStage = 'prepared';
+        const stage = async phase => {
+          currentStage = phase;
+          active();
+          const before = snapshot(true), value = {...receipt,phase,updatedAt:Date.now(),positionHash:await sha(locations())}, checksum = await sha(JSON.stringify(value));
+          if (snapshot(true) !== before) throw Error('恢复阶段记录期间本机状态变化。');
+          const raw = JSON.stringify({value,checksum}); STORE.setItem(RECOVERY,raw);
+          if (STORE.getItem(RECOVERY) !== raw) throw Error('恢复阶段凭据读回失败。');
+          receipt = value;
+        };
+        await stage('prepared');
+        const expectedRecords = records();
+        controlledReceive = plan.id;
+        try {
+          await receive(remote,meta,token,uid,position && {...position,conflict:false,stale:null,alreadyPublished:false,retirePositionId:position.pending?.id},localText,{
+            backup,stage,
+            async start() {
+              active(); await cloudCheck(boundTarget);
+              if (text(entries()) !== localText || expectedRecords.some(([key,value])=>STORE.getItem(key)!==value)) throw Error('进入独占恢复前状态变化。');
+              if (oldJournal) {
+                if (STORE.getItem(JOURNAL) !== oldJournal) throw Error('旧事务日志已变化。');
+                await stage('old-archived'); STORE.removeItem(JOURNAL);
+                if (STORE.getItem(JOURNAL) !== null) throw Error('旧事务归档交接失败。');
+              }
+              await stage('applying');
+            },
+            async memory() {
+              const memory = options.memory ? options.memory() : global.PocketLearningMemoryEvidence?.snapshot();
+              if (!memory || JSON.stringify(memory) !== JSON.stringify(JSON.parse(STORE.getItem(KEYS[0])))) throw Error('应用内存与持久化数据不一致。');
+              await stage('memory-applied');
+            },
+            async position(result) {
+              const actual = global.PocketNavigation?.current();
+              const expected = result?.envelope?.position.view || result?.legacyView;
+              if (expected && Object.entries(expected).some(([key,value])=>JSON.stringify(actual?.[key])!==JSON.stringify(value))) throw Error('目标学习位置恢复失败。');
+              await stage('position-applied');
+            },
+            async complete() {
+              await cloudCheck(boundTarget);
+              if (text(entries()) !== text(project(remote.snapshot.backup)) || readMeta()?.base !== text(entries()) || readMeta()?.snapshotId !== boundTarget.snapshotId) throw Error('恢复最终数据或基线核验失败。');
+              await stage('verified');
+            },
+            async finalize() {
+              await cloudCheck(boundTarget);
+              await stage('complete');
+              recoveryError = '';
+              global.PocketSyncMemory?.acceptVerifiedRead(STORE.getItem(KEYS[0]));
+              const finalMemory = options.memory ? options.memory() : global.PocketLearningMemoryEvidence?.snapshot();
+              if (!finalMemory || JSON.stringify(finalMemory) !== JSON.stringify(JSON.parse(STORE.getItem(KEYS[0])))) throw Error('完成交接后的内存核验失败。');
+            }
+          });
+          publish('云端学习进度接续成功。');
+          return {revision:boundTarget.revision,recovered:true};
+        } catch (error) {
+          receipt = {...receipt,failedStage:currentStage};
+          recoveryError = '受控云端恢复停止于「'+currentStage+'」，安全归档及保护保留：'+error.message;
+          try {
+            if (STORE.getItem(JOURNAL) === null) STORE.setItem(JOURNAL,JSON.stringify({version:2,rescue:backup,uid}));
+          } catch (_) {}
+          try { await stage('interrupted'); } catch (_) {}
+          throw Error(recoveryError);
+        } finally { controlledReceive = null; }
       };
       running = Promise.resolve().then(() => global.PocketLearningContinuation?.manual ? global.PocketLearningContinuation.manual(work) : work()).finally(() => { running = null; });
       return running;
@@ -618,6 +787,12 @@ globalThis.PocketBuild?.register("js/device-sync.js", "2026.12.06-archive-diag.1
       request();
     });
     async function archive(action) {
+      if (action === 'load') {
+        const meta = readMeta(), receipt = JSON.parse(STORE.getItem(RECOVERY) || 'null');
+        if (STORE.getItem(JOURNAL) || receipt && receipt.value?.phase !== 'complete' || meta?.conflict || meta && text(entries()) !== meta.base) {
+          throw Error(meta?.conflict ? '存在未解决的学习数据冲突，需先核验受控云端恢复条件。' : '本机有尚未上传的学习修改或未完成事务，需先核验受控云端恢复条件。');
+        }
+      }
       if (action === 'load' && global.PocketCurrentReceiveFinish?.pending()) {
         if (!manualOnly || running || !user || !enabled || disposed || !online()) throw Error('账号、网络或存档操作未就绪，未执行事务收尾。');
         const token = epoch, uid = user.uid;
@@ -660,7 +835,11 @@ globalThis.PocketBuild?.register("js/device-sync.js", "2026.12.06-archive-diag.1
       STORE.setItem('pocket-sync-deletion-v1', JSON.stringify({ before: text(prior), after: text(entries()) }));
     } catch (_) {}
   }
-  global.PocketDeviceSync = Object.freeze({ create, KEYS, META, JOURNAL, REPAIR_JOURNAL, PRODUCTION_ENABLED, recoveryReady() { global.PocketSyncBootstrap?.recoveryReady(); global.PocketConflictHandoff?.recoveryReady(); if (recoveryError) throw Error(recoveryError); },
+  global.PocketDeviceSync = Object.freeze({ create, KEYS, META, JOURNAL, REPAIR_JOURNAL, RECOVERY, PRODUCTION_ENABLED, recoveryReady() {
+    global.PocketSyncBootstrap?.recoveryReady(); global.PocketConflictHandoff?.recoveryReady();
+    const receipt = JSON.parse(STORE.getItem(RECOVERY) || 'null');
+    if (!recoveryReadDepth && (recoveryError || receipt && receipt.value?.phase !== 'complete')) throw Error(recoveryError || '受控云端恢复尚未完成，学习写入保持保护。');
+  },
     safetyReference() { const journal = JSON.parse(STORE.getItem(REPAIR_JOURNAL) || STORE.getItem(JOURNAL) || 'null'); return journal?.version === 2 ? journal.rescue : JSON.parse(STORE.getItem(META) || 'null')?.rescueKey || null; },
     invalidate() { const raw = STORE.getItem(META); if (raw) STORE.setItem(META, JSON.stringify({ ...JSON.parse(raw), conflict: true })); },
     authorizeDeletion: state => deletions.add(state), savedDeletion });
