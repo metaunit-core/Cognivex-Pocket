@@ -221,7 +221,7 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
       ['整理学会的过程','按模板让 AI 整理聊天记录，总结学会的过程。'],
       ['OneNote 存档','将题目截图与学会的过程存档至 OneNote。']
     ]));
-    const note=innerFold('一句话心得与存档标记','pencil','question-archive-note');
+    const note=innerFold('一句话心得与标记存档','pencil','question-archive-note');
     note.append(element('p','在答案讲义上写一句心得，并标注「学会的过程已存档于 OneNote，复习时可查看」。'));
     reflection.append(thinking,archive,note);
     const results=element('section','','question-teaching-results'),failed=element('details','','question-card question-gold question-teaching-failed');
