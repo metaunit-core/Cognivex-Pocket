@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/learning-continuation.js", "2026.12.06-archive-diag.1-b7ea0ed78f2c", "6e415674dbac1868c0fa119b99595d7971a2db0dfd5c211b397813c53c9d40b2");
+globalThis.PocketBuild?.register("js/learning-continuation.js", "2026.12.06-archive-diag.1-4f1eeb77c66b", "4336a732492c2f431a7a8e6f451b03d0d22a562d5768967c09c4495b5a8223d0");
 (function (global) {
   'use strict';
   const store = global.PocketEnvironment.requireStorage();
@@ -212,7 +212,7 @@ globalThis.PocketBuild?.register("js/learning-continuation.js", "2026.12.06-arch
   }
   for (const name of ['click', 'input', 'change', 'keydown']) global.document?.addEventListener?.(name, event => {
     if (!event.isTrusted || applying || global.PocketEnvironment.mode !== 'cloud-sync') return;
-    if (event.target?.closest?.('#cloud-session-dialog, #pocket-exit-button, .review-question-template')) return;
+    if (event.target?.closest?.('#cloud-session-dialog, #pocket-exit-button, .review-question-template, .basic-review-fold-toggle, .question-failure-toggle, .question-reflection-toggle, #video-learning-system .question-inner-toggle, #video-learning-system .question-advanced > summary, .relearning-selection-dialog')) return;
     if (event.target?.closest?.('#cloud-archive-actions')?.id === 'cloud-archive-actions') return;
     engaged = true;
     lastInteraction = {event:name,tag:event.target?.tagName || null,id:event.target?.id || null};

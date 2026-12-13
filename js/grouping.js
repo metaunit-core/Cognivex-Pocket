@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/grouping.js", "2026.12.06-archive-diag.1-b7ea0ed78f2c", "dad828fef369a199123e70d96546a45d33bc1e3ec4893abc76b322756885839f");
+globalThis.PocketBuild?.register("js/grouping.js", "2026.12.06-archive-diag.1-4f1eeb77c66b", "dad828fef369a199123e70d96546a45d33bc1e3ec4893abc76b322756885839f");
 (function (global) {
   'use strict';
 

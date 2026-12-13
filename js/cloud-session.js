@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/cloud-session.js", "2026.12.06-archive-diag.1-b7ea0ed78f2c", "d2e5eea23f56c2204075ad8019ad8271d0e95071b6be4a1aecb44216d210f19c");
+globalThis.PocketBuild?.register("js/cloud-session.js", "2026.12.06-archive-diag.1-4f1eeb77c66b", "a291ad6214cb3533bcc96d66ddfb5eeb0e4c0f0a429721cafca02b8b927e41a5");
 (function (global) {
   'use strict';
   const core = ['cognivex-pocket-state', 'pocket-training-sop-model-v1', 'pocket-listening-start-v1'];
@@ -46,7 +46,7 @@ globalThis.PocketBuild?.register("js/cloud-session.js", "2026.12.06-archive-diag
     promise.then(release,release);
     return promise;
   }
-  const safe = '#pocket-settings, #cloud-archive-actions, #cloud-session-dialog, #pocket-home-button, #pocket-exit-button, #cloud-account-retry, .review-question-template';
+  const safe = '#pocket-settings, #cloud-archive-actions, #cloud-session-dialog, #pocket-home-button, #pocket-exit-button, #cloud-account-retry, .review-question-template, .basic-review-fold-toggle, .question-failure-toggle, .question-reflection-toggle, #video-learning-system .question-inner-toggle, #video-learning-system .question-advanced > summary';
   function publish(kind, reason) {
     state = {kind, reason};
     global.PocketDeviceSyncUI?.sessionState?.(state);

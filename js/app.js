@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/app.js", "2026.12.06-archive-diag.1-b7ea0ed78f2c", "8ed069ed5c9ac5b5e4d7f7fb323445638743bf5fe535d78f0b5d3c77017e105f");
+globalThis.PocketBuild?.register("js/app.js", "2026.12.06-archive-diag.1-4f1eeb77c66b", "3a8388110b435a748681a09325308d6e52e55efa98f0115b5c7d389b5d24d3ce");
 (function () {
   'use strict';
   const storage = window.PocketStorage;
@@ -72,11 +72,7 @@ globalThis.PocketBuild?.register("js/app.js", "2026.12.06-archive-diag.1-b7ea0ed
       try{
         const learning=window.PocketRelearning;
         if(!learning)throw Error('重学功能尚未加载，请刷新后重试。');
-        if(!learning.pending(state) || materialsFromSelectedReview)state=storage.updateState(state,next=>{
-          if(!learning.pending(next))learning.start(next,[...selectedMaterials]);
-          if(materialsFromSelectedReview)window.PocketReviewAdmission?.trackEntry(next,'selected');
-        });
-        closeMaterialsDialog();learning.open();
+        learning.request([...selectedMaterials],{onContinue:closeMaterialsDialog,selectedReview:materialsFromSelectedReview});
       }catch(error){materialsStatus.textContent='重学未启动：'+error.message;}
       finally{startingRelearn=false;updateMaterialSelection();}
     });
@@ -666,6 +662,7 @@ globalThis.PocketBuild?.register("js/app.js", "2026.12.06-archive-diag.1-b7ea0ed
       const records=element('section','','output-records');records.append(metrics,keyStatus,keyQuestions);
       window.PocketReviewUI.output(task, {
         reviewGuidance: isDailyReview || isMaterialReview || session.mode === 'review',
+        guidanceKey: 'learning:'+JSON.stringify(expected),
         records,
         view: outputView, video: renderVideoContents,
         outputLinks: () => renderMaterialLink(material, expected, 'output'),

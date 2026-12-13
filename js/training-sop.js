@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/training-sop.js", "2026.12.06-archive-diag.1-b7ea0ed78f2c", "a82e52b56cb391a7ed0d51bd1f8ddfc89598526aac1904b10d31c8f729265090");
+globalThis.PocketBuild?.register("js/training-sop.js", "2026.12.06-archive-diag.1-4f1eeb77c66b", "9f281b2cb75a5a65e2d085acf19eb2cb35dd348db495b57739d9c32e89a00742");
 (function () {
   'use strict';
   const pocketLocalStore = globalThis.PocketEnvironment.requireStorage();
@@ -261,13 +261,15 @@ globalThis.PocketBuild?.register("js/training-sop.js", "2026.12.06-archive-diag.
           <li><div><h3>截图归档</h3><p>关闭视频，将全部截图放入 OneNote 对应的笔记中。</p></div></li>
         </ol>
       </section>
-      <section class="fragment-stage"><h2>02 主动回忆</h2>
+      <section class="fragment-stage fragment-recall-stage"><h2>02 主动回忆</h2>
         <p>看着截图，回忆老师是怎么讲的。</p>
         <div class="fragment-question"><h3>我学会了什么？</h3><p>自己口述回答</p></div>
-        <div class="fragment-standard"><h3>本次学习达标标准</h3><p>能够用自己的话正确讲出核心内容的大概即可。</p></div>
-        <div class="fragment-optional"><h3>时间充足时<span>（选做）</span></h3>
-          <ol><li>将截图发送给 AI。</li><li>向 AI 口述自己学到了什么。</li><li>通过互动补强理解，获得心得。</li><li>将心得复制到对应的 OneNote 笔记。</li></ol>
+        <div class="fragment-recording"><h3><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg>OneNote 口述录音</h3>
+          <p>在 OneNote 中看着截图，使用 OneNote 自带的录音功能，记录自己每次口述的内容。</p>
+          <p class="fragment-recording-aside">（较为重要的心得可以写一句话）</p>
+          <hr><p class="fragment-recording-aside">不必每次发送给 AI 核对，定期整理截图录音，向 AI 提问并积累心得即可。</p>
         </div>
+        <div class="fragment-standard"><h3>本次学习达标标准</h3><p>能够用自己的话正确讲出核心内容的大概即可。</p></div>
         <p class="fragment-next">继续观看下一个视频<span aria-hidden="true"> →</span></p>
       </section>
       <section class="fragment-stage"><h2>03 长期循环内化</h2>

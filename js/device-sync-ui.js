@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-diag.1-b7ea0ed78f2c", "91dbf4009d724d0282a29afb54089946fed5ca011a62a9adb6a9d4b8d003eb1f");
+globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-diag.1-4f1eeb77c66b", "bcdd4f56a2dc9e437e11e9723b1a44fa918e75c6f32ec9cd07bbd3a2b671715e");
 (function (global) {
   'use strict';
   const get = id => document.getElementById(id);
@@ -83,6 +83,7 @@ globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-dia
       }
     }
     finally { archiveBusy = false; accountControls(); archiveVisibility(); updateArchiveTime(); global.PocketCloudSession?.invalidate(); await global.PocketCloudSession?.check(); }
+    if(success && action==='load')global.PocketRelearning?.resumeSelection();
     return success;
   }
   function updateArchiveTime() {

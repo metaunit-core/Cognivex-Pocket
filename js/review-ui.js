@@ -1,10 +1,11 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/review-ui.js", "2026.12.06-archive-diag.1-b7ea0ed78f2c", "d94821306b16752a4ee51e67c205d8490a42046c71f6964df87b86c0ba887ebb");
+globalThis.PocketBuild?.register("js/review-ui.js", "2026.12.06-archive-diag.1-4f1eeb77c66b", "cb60d311fde23eac023d401310349cb06bba50a34886b44c35c9fd1151bde813");
 (function (global) {
   'use strict';
   let videoPage, videoSources=[], videoStateApi;
+  let basicReviewKey, basicReviewSequence = 0, basicReviewFolds = {};
   function assistanceIcon(name) {
-    const paths={target:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10M12 11v2',repeat:'M20 7H7a4 4 0 0 0-4 4M16 3l4 4-4 4M4 17h13a4 4 0 0 0 4-4M8 21l-4-4 4-4',play:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M10 8l6 4-6 4Z',note:'M5 3h12v7M5 3v18h14v-7M3 7h4M3 11h4M3 15h4M12 16l7-7 2 2-7 7-3 1Z',right:'m9 5 7 7-7 7',down:'M12 4v16m-6-6 6 6 6-6'};
+    const paths={target:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10M12 11v2',repeat:'M20 7H7a4 4 0 0 0-4 4M16 3l4 4-4 4M4 17h13a4 4 0 0 0 4-4M8 21l-4-4 4-4',play:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M10 8l6 4-6 4Z',note:'M5 3h12v7M5 3v18h14v-7M3 7h4M3 11h4M3 15h4M12 16l7-7 2 2-7 7-3 1Z',right:'m9 5 7 7-7 7',down:'M12 4v16m-6-6 6 6 6-6',bulb:'M9 18h6m-5 3h4M8 14a6 6 0 1 1 8 0c-1 .9-1 1.6-1 2H9c0-.4 0-1.1-1-2Z'};
     const icon=document.createElementNS('http://www.w3.org/2000/svg','svg'),path=document.createElementNS('http://www.w3.org/2000/svg','path');
     icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');path.setAttribute('d',paths[name]);icon.append(path);return icon;
   }
@@ -246,24 +247,67 @@ step('4、边看边速记（一个字：快！）', [['优先检查课前问题�
     let basicReview, deepReview, questionTemplate;
     if (options.reviewGuidance) {
       basicReview = element('section','','output-basic-review');
-      const questionsToRecord = element('ul'), insightSteps = element('ol');
-      questionsToRecord.append(element('li','直接复制AI的原话到聊天框。'),element('li','在自己手写答案的过程中，对不懂的地方标记❓。'));
-      insightSteps.append(element('li','AI 简单总结一句心得。'),element('li','自己手写一句心得（写不出就抄写一句AI的心得）。'));
-      const timeline = element('div','','basic-review-timeline'), questionNotes = element('aside','','basic-review-notes');
-      questionNotes.append(element('strong','❓ 记录不懂的地方'),questionsToRecord);
-      const stepTitles = ['看答案，动手模仿','集中向 AI 提问','在笔记标重难点','再次独立重做'];
-      stepTitles.forEach((title,index)=>{
-        const step = element('div','','basic-review-step'), content = element('div','','basic-review-step-content');
-        content.append(element('strong',title));
-        if (index === 0) content.append(element('p','边抄答案，边逐步推导、理解。'),questionNotes);
-        if (index === 1) content.append(element('p','一次性发送所有疑问，让AI逐个解决（顺便积累提问模板）。'));
-        step.append(element('span',['①','②','③','④'][index],'basic-review-number'),content);
-        timeline.append(step);
+      if (basicReviewKey !== options.guidanceKey) {basicReviewKey=options.guidanceKey;basicReviewFolds={};}
+      const folds = basicReviewFolds;
+      function fold(title,name,className) {
+        const wrapper=element('section','',className),toggle=element('button',title,'basic-review-fold-toggle'),body=element('div','','basic-review-fold-body');
+        body.id='basic-review-fold-'+(++basicReviewSequence);toggle.type='button';toggle.setAttribute('aria-controls',body.id);
+        const update=()=>{toggle.setAttribute('aria-expanded',String(!!folds[name]));body.hidden=!folds[name];};
+        update();toggle.addEventListener('click',()=>{folds[name]=!folds[name];update();});wrapper.append(toggle,body);
+        return {wrapper,body};
+      }
+      function result(title,text,symbol,className,withArrow=false) {
+        const branch=element('div','','basic-review-result '+className),heading=element('h6',title),icon=element('span',symbol);
+        icon.setAttribute('aria-hidden','true');heading.prepend(icon);branch.append(heading);
+        if(withArrow)branch.append(element('div','↓','basic-review-flow-arrow'));
+        branch.append(element('p',text));return branch;
+      }
+      const help=fold('做不出旧做法/学习新做法','help','basic-review-help');
+      const steps=[['截图 · 精准提问','截图，按模板向 AI 提问自己的卡点。'],
+        ['持续提问 · 理解断点','对看不懂的地方继续提问，直到理解。'],
+        ['独立口述 · 动手重做','能够独立完整口述思考过程后，再动手重做。'],
+        ['循环补强','循环第 1—3 步，直到独立做对。'],
+        ['整理学会的过程','按模板让 AI 整理聊天记录，总结学会的过程。'],
+        ['OneNote 存档','将题目截图与学会的过程存档至 OneNote。']];
+      let timeline=element('div','','basic-review-timeline');help.body.append(timeline);
+      steps.forEach(([title,text],index)=>{
+        if (index===3) {
+          const loop=element('aside','','basic-review-loop'),heading=element('h6','④ '+title);
+          heading.prepend(assistanceIcon('repeat'));loop.append(heading,element('p',text));help.body.append(loop,element('hr'));
+          timeline=element('div','','basic-review-timeline');help.body.append(timeline);return;
+        }
+        const step=element('div','','basic-review-step'),content=element('div','','basic-review-step-content');
+        content.append(element('strong',title),element('p',text));step.append(element('span',['①','②','③','④','⑤','⑥'][index],'basic-review-number'),content);timeline.append(step);
       });
+      const insight=fold('02 心得迭代','insight','basic-review-insight'),insightSteps=element('ol');
+      const firstInsight=element('li'),firstInsightText=element('div');
+      firstInsightText.append(document.createTextNode('查看已有的 '),element('strong','OneNote 存档'),document.createTextNode('及'),element('strong','手写思考过程'),document.createTextNode('。'));
+      firstInsight.append(element('span','① ','basic-review-insight-number'),firstInsightText);
+      const secondInsight=element('li'),secondInsightText=element('div');
+      secondInsightText.append(element('span','用红色笔记','basic-review-insight-red'),element('strong','标注、修改、新增'),element('strong','原有的手写思考过程','basic-review-insight-original'));
+      secondInsight.append(element('span','② ','basic-review-insight-number'),secondInsightText);insightSteps.append(firstInsight,secondInsight);
+      const improvement=element('aside','','basic-review-note basic-review-update');
+      const improvementText=element('div','','basic-review-update-copy');
+      improvementText.append(element('span','按需更新，','basic-review-update-lead'),element('span','非必要不完整重写手写思考过程。','basic-review-update-emphasis'));
+      improvement.append(assistanceIcon('repeat'),improvementText);
+      insight.body.append(insightSteps,improvement);
+      const success=result('能独立做出来','进入 02 心得迭代。','✓','basic-review-first-success');
+      const retry=fold('重做失败','retry','basic-review-retry');
+      const retryLabel=retry.wrapper.querySelector('button');retryLabel.replaceChildren(assistanceIcon('note'),element('span','重做失败'));
+      const different=element('section','','basic-review-method basic-review-different'),differentTitle=element('h6','自己的做法不同于旧笔记');
+      differentTitle.prepend(assistanceIcon('bulb'));
+      const differentFlow=element('div','','basic-review-method-flow');
+      differentFlow.append(element('p','保留自己的思路'),element('div','↓','basic-review-flow-arrow'),element('strong','直接进入下方补强流程，学自己的新做法'));
+      different.append(differentTitle,differentFlow);
+      const same=element('section','','basic-review-method'),sameTitle=element('h6','自己的做法与旧笔记一致');sameTitle.prepend(assistanceIcon('note'));
+      const sameFlow=element('div','','basic-review-method-flow'),outcomes=element('div','','basic-review-outcomes');
+      const correct=result('独立做对','心得迭代','✓','basic-review-outcome-success',true),blocked=result('仍不懂或做不对','下方补强流程','ⓘ','basic-review-outcome-help',true);
+      outcomes.append(correct,blocked);
+      sameFlow.append(element('p','理解旧笔记，再次独立重做'),element('div','↓','basic-review-flow-arrow'),outcomes);same.append(sameTitle,sameFlow);
+      retry.body.append(element('p','查看旧笔记及 OneNote 存档。'),element('hr'),different,element('hr'),same);
+      const next=element('p','马上进入下一题。','basic-review-next');next.append(element('span',' →'));
       basicReview.append(element('h4','基础复习'),element('h5','01 独立重做'),element('strong','直接独立重做','basic-review-primary'),
-        element('p','做不出来 / 学习新的做法','basic-review-condition'),timeline,
-        element('p','循环直到能够独立做对。','basic-review-goal'),element('hr'),
-        element('h5','02 一句话心得'),insightSteps,element('p','马上进入下一题。','basic-review-next'));
+        success,retry.wrapper,element('div','↓','basic-review-between'),help.wrapper,element('hr'),insight.wrapper,next);
       questionTemplate = element('a','','review-question-template');
       questionTemplate.href = 'https://app.notion.com/p/432e7fc1a2c780d18309cec4f2454df7?source=copy_link';
       questionTemplate.target = '_blank'; questionTemplate.rel = 'noopener noreferrer';

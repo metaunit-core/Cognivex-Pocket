@@ -1,10 +1,83 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/relearning.js", "2026.12.06-archive-diag.1-b7ea0ed78f2c", "f938eaa7041dabaf154602c8152b981a2dca7ffbf8b51b903aec7730ef566cd0");
+globalThis.PocketBuild?.register("js/relearning.js", "2026.12.06-archive-diag.1-4f1eeb77c66b", "4b7c88bc551def42574bc108b8dea671025baf95a7e11ad05519feb4a39d69bb");
 (function (global) {
   'use strict';
   const clone = value => JSON.parse(JSON.stringify(value));
   const stamp = material => JSON.stringify(material.groups.map(group => [group.id ?? null, group.start ?? null, group.end ?? null, group.questionRange ?? null, group.questionsInactive === true]));
   let api, page, message, outputView = '', viewKey = '';
+  let selectionDialog, selectionBusy = false, resumingCreated = false;
+  function selectionSnapshot(state, selected) {
+    return ordered(state,selected).map(source=>{
+      const material=global.PocketGrouping.reviewMaterial(source,global.PocketGrouping.reviewId(source));
+      const rows=material.groups.filter(group=>group.questionsInactive!==true).flatMap(group=>global.PocketGrouping.sourceRows(material,group));
+      if(!rows.length || new Set(rows.map(row=>row.number)).size!==rows.length)throw Error('待确认资料题目为空或重复，请重新选择。');
+      return {materialId:source.id,subject:source.subject,rows:rows.sort((left,right)=>left.number-right.number)};
+    });
+  }
+  function selectionRecord(state) {
+    const record=state.pendingRelearningSelection;
+    if(record===undefined)return null;
+    if(!record || record.version!==1 || typeof record.id!=='string' || !record.id || typeof record.boundBatchId!=='string' || !record.boundBatchId ||
+      !Array.isArray(record.boundTasks) || !record.boundTasks.length || new Set(record.boundTasks.map(task=>task?.taskId)).size!==record.boundTasks.length ||
+      record.boundTasks.some(task=>!task || typeof task.taskId!=='string' || !task.taskId || typeof task.materialId!=='string' || !task.materialId) ||
+      !Array.isArray(record.selection) || !record.selection.length || new Set(record.selection.map(item=>item?.materialId)).size!==record.selection.length ||
+      record.selection.some(item=>!item || typeof item.materialId!=='string' || typeof item.subject!=='string' || !Array.isArray(item.rows) || !item.rows.length ||
+        new Set(item.rows.map(row=>row?.number)).size!==item.rows.length || item.rows.some(row=>!row || !Number.isSafeInteger(row.number) || row.number<0 || !Number.isSafeInteger(row.originalNumber) || row.originalNumber<0 ||
+          ['title','sourceId','originGroupId'].some(key=>typeof row[key]!=='string' || !row[key]))) ||
+      record.createdBatchId!==undefined && (typeof record.createdBatchId!=='string' || !record.createdBatchId) ||
+      record.selectedReview!==undefined && typeof record.selectedReview!=='boolean')throw Error('待确认重学记录格式异常，原记录已保留，请先导出核对。');
+    return record;
+  }
+  function boundStatus(state,record=selectionRecord(state)) {
+    if(!record)return 'none';
+    if(record.createdBatchId){
+      const batch=state.relearning;
+      if(batch?.id!==record.createdBatchId || batch.cancelledAt!=null || JSON.stringify(batch.queue?.map(item=>[item.materialId,item.taskId]))!==JSON.stringify(record.selection.map(item=>[item.materialId,record.createdBatchId+':'+item.materialId])))throw Error('已创建的新重学任务身份不一致，待确认记录已保留。');
+      if(pending(state))current(state);
+      else if(batch.phase!=='complete' || !Number.isFinite(batch.completedAt))throw Error('已创建的新任务状态异常，待确认记录已保留。');
+      return 'created';
+    }
+    const batch=state.relearning;
+    if(!batch || batch.id!==record.boundBatchId || batch.cancelledAt!=null || JSON.stringify(batch.queue?.map(({taskId,materialId})=>({taskId,materialId})))!==JSON.stringify(record.boundTasks))throw Error('原重学批次已变化或被结束，待确认内容已保留，未启动新任务。');
+    if(pending(state)){current(state);return 'waiting';}
+    if(batch.phase!=='complete' || !Number.isFinite(batch.completedAt) || record.boundTasks.some(task=>!state.materials.find(material=>material.id===task.materialId)?.relearningHistory?.some(history=>history.taskId===task.taskId && history.batchId===record.boundBatchId && history.completedAt===batch.completedAt)))throw Error('原重学任务尚无完整结算证据，未启动新任务。');
+    return 'ready';
+  }
+  function validateSelection(state,selection) {
+    const actual=selectionSnapshot(state,selection.map(item=>item.materialId));
+    if(JSON.stringify(actual)!==JSON.stringify(selection))throw Error('待确认资料的题目、来源或原题号已变化，原记录已保留，请重新核对选择。');
+    return actual;
+  }
+  function stageSelection(state,selection,expectedRecord,expectedBatch,selectedReview=false) {
+    const previous=selectionRecord(state);
+    if(JSON.stringify(previous)!==JSON.stringify(expectedRecord) || JSON.stringify(state.relearning)!==expectedBatch)throw Error('重学任务或待确认内容已变化，请重新打开后选择。');
+    validateSelection(state,selection);
+    if(previous)boundStatus(state,previous);
+    else {if(!pending(state))throw Error('原重学任务已变化，请重新选择。');current(state);}
+    if(previous?.createdBatchId)throw Error('新任务已经创建，请先继续该任务，未替换待确认记录。');
+    if(previous && JSON.stringify(previous.selection)===JSON.stringify(selection))return;
+    state.pendingRelearningSelection={version:1,id:global.crypto.randomUUID(),boundBatchId:state.relearning.id,
+      boundTasks:state.relearning.queue.map(({taskId,materialId})=>({taskId,materialId})),selection:clone(selection),...(selectedReview?{selectedReview:true}:{})};
+  }
+  function beginSelection(state,id) {
+    const record=selectionRecord(state);
+    if(!record || record.id!==id)throw Error('待确认内容已变化，未创建任务。');
+    const status=boundStatus(state,record);
+    if(status==='created')return record.createdBatchId;
+    if(status!=='ready')throw Error('请先完成原有重学任务。');
+    validateSelection(state,record.selection);
+    if(!start(state,record.selection.map(item=>item.materialId),Date.now(),record.id))throw Error('新重学任务未创建，待确认内容已保留。');
+    record.createdBatchId=state.relearning.id;
+    if(record.selectedReview)global.PocketReviewAdmission?.trackEntry(state,'selected');
+    return record.createdBatchId;
+  }
+  function clearSelection(state,id,created=false) {
+    const record=selectionRecord(state);
+    if(!record || record.id!==id)throw Error('待确认内容已变化，原记录未清理。');
+    const status=boundStatus(state,record);
+    if(status!==(created?'created':'ready'))throw Error('任务状态未满足确认条件，待确认记录已保留。');
+    delete state.pendingRelearningSelection;
+  }
   function count(material) {
     if (material.relearningCount === undefined) return 0;
     if (!Number.isSafeInteger(material.relearningCount) || material.relearningCount < 0) throw Error('重学次数格式异常，请先导出 JSON 核查。');
@@ -52,8 +125,10 @@ globalThis.PocketBuild?.register("js/relearning.js", "2026.12.06-archive-diag.1-
     global.PocketExecutor.startRun(batch.engine,{groupIndex:first,mode:'new',schedulerState:{phase:'new',newGroupIndex:first,reviewGroupIndex:first}});
     batch.phase='learning';
   }
-  function start(state, selected, at = Date.now()) {
+  function start(state, selected, at = Date.now(), selectionId) {
     if (pending(state)) return false; // Resume the saved batch; never silently replace it.
+    const waiting=selectionRecord(state);
+    if(waiting && (waiting.id!==selectionId || boundStatus(state,waiting)!=='ready'))throw Error('请先处理已有待确认的重学内容，原记录已保留。');
     const sources = ordered(state, selected);
     sources.forEach(count);
     const id = global.crypto.randomUUID();
@@ -176,6 +251,106 @@ globalThis.PocketBuild?.register("js/relearning.js", "2026.12.06-archive-diag.1-
   }
   const el = (tag, text = '', className = '') => { const node = document.createElement(tag); if (text) node.textContent = text; if (className) node.className = className; return node; };
   function button(text, action, className = 'secondary') { const node = el('button',text,className); node.type='button'; node.addEventListener('click',action); return node; }
+  function selectionList(selection, progress) {
+    const list=el('div','','relearning-selection-list');
+    selection.forEach(item=>{
+      const entry=el('section'),sources=new Map();
+      item.rows.forEach(row=>{
+        const key=JSON.stringify([row.sourceId,row.title]);
+        if(!sources.has(key))sources.set(key,{title:row.title,numbers:[]});
+        sources.get(key).numbers.push(row.originalNumber);
+      });
+      sources.forEach(source=>{
+        const numbers=[...new Set(source.numbers)].sort((left,right)=>left-right),ranges=[];
+        numbers.forEach(number=>{const last=ranges.at(-1);if(last && last[1]+1===number)last[1]=number;else ranges.push([number,number]);});
+        entry.append(el('strong',item.subject+' · '+source.title),el('p','第'+ranges.map(([first,last])=>first===last?first:first+'—'+last).join('、')+'题'));
+      });
+      if(progress)entry.append(el('small',progress(item)));
+      list.append(entry);
+    });
+    return list;
+  }
+  function unfinishedSelection(state) {
+    const batch=state.relearning;current(state);
+    const materials=batch.engine.materials.filter(material=>{
+      const item=batch.queue.find(task=>task.materialId===material.id);
+      return batch.phase==='reverse' || item?.learningCompletedAt==null;
+    });
+    return materials.map(material=>({materialId:material.id,subject:material.subject,
+      rows:material.groups.filter(group=>group.questionsInactive!==true).flatMap(group=>global.PocketGrouping.sourceRows(material,group))}));
+  }
+  function dismissSelection() {
+    if(!selectionDialog)return;
+    selectionDialog.close();selectionDialog.remove();selectionDialog=null;
+  }
+  function selectionWindow(title,text,content,actions) {
+    if(selectionDialog?.open)return false;
+    const dialog=el('dialog','','relearning-selection-dialog'),status=el('p','','field-error'),buttons=el('div','','relearning-selection-actions');
+    dialog.setAttribute('aria-labelledby','relearning-selection-title');
+    const heading=el('h2',title);heading.id='relearning-selection-title';status.setAttribute('role','status');
+    actions.forEach(([label,action])=>buttons.append(button(label,()=>{
+      if(selectionBusy)return;
+      selectionBusy=true;[...buttons.children].forEach(node=>node.disabled=true);
+      try{action();}catch(error){status.textContent='未完成：'+error.message;}
+      finally{selectionBusy=false;[...buttons.children].forEach(node=>node.disabled=false);}
+    })));
+    dialog.append(heading,el('p',text),content,status,buttons);
+    dialog.addEventListener('cancel',event=>{event.preventDefault();if(!selectionBusy)dismissSelection();});
+    dialog.addEventListener('close',()=>{if(selectionDialog===dialog)selectionDialog=null;dialog.remove();});
+    document.body.append(dialog);selectionDialog=dialog;dialog.showModal();return true;
+  }
+  function verifySaved() {
+    const stored=global.PocketEnvironment.requireStorage().getItem('cognivex-pocket-state');
+    if(stored===null || JSON.stringify(JSON.parse(stored))!==JSON.stringify(api.get()))throw Error('本机读回与应用状态不一致，待确认记录及原任务已保留，请刷新核对。');
+  }
+  function offerSelection() {
+    const state=api.get(),record=selectionRecord(state);
+    if(!record || resumingCreated)return;
+    const store=global.PocketEnvironment.requireStorage();
+    if(store.getItem('pocket-device-sync-journal-v1') || store.getItem('pocket-relearning-repair-journal-v1'))return;
+    const status=boundStatus(state,record);
+    if(!['ready','created'].includes(status))return;
+    const content=el('section');content.append(el('h3','新重学内容'),selectionList(record.selection));
+    selectionWindow('原有重学任务已完成','是否继续重学之前新选择的内容？',content,[
+      ['取消',()=>{
+        if(status==='created')throw Error('新重学任务已创建，不能当作未开始的选择取消；请点击重学继续原任务。');
+        api.save(next=>clearSelection(next,record.id));verifySaved();dismissSelection();document.getElementById('pocket-home-button').click();
+      }],
+      ['重学',()=>{
+        api.save(next=>beginSelection(next,record.id));verifySaved();
+        resumingCreated=true;
+        try{open();api.save(next=>clearSelection(next,record.id,true));verifySaved();dismissSelection();}
+        finally{resumingCreated=false;}
+      }]
+    ]);
+  }
+  function request(selected,{onContinue=()=>{},selectedReview=false}={}) {
+    if(!api || selectionDialog?.open)return false;
+    const state=api.get(),record=selectionRecord(state),selection=selectionSnapshot(state,selected),batchText=JSON.stringify(state.relearning);
+    if(record?.createdBatchId){onContinue();open();offerSelection();return true;}
+    if(!record && !pending(state)){
+      api.save(next=>{start(next,selected);if(selectedReview)global.PocketReviewAdmission?.trackEntry(next,'selected');});
+      onContinue();open();return true;
+    }
+    if(record)boundStatus(state,record);else current(state);
+    const resume=()=>{onContinue();dismissSelection();open();offerSelection();};
+    if(record){
+      const content=el('section');content.append(el('h3','原有待确认内容'),selectionList(record.selection),el('hr'),el('h3','本次新选择内容'),selectionList(selection));
+      return selectionWindow('已有待确认的重学内容','替换不影响正在进行的旧任务及原有学习数据。'+(pending(state)?'接下来仍将从原断点继续旧任务。':'原任务已完成，接下来确认待重学内容。'),content,[
+        ['继续旧内容',()=>{if(JSON.stringify(selectionRecord(api.get()))!==JSON.stringify(record) || JSON.stringify(api.get().relearning)!==batchText)throw Error('重学状态已变化，请重新选择。');resume();}],
+        ['替换为新内容',()=>{api.save(next=>stageSelection(next,selection,record,batchText,selectedReview));verifySaved();resume();}]
+      ]);
+    }
+    const content=el('section'),active=current(state);
+    content.append(el('h3','未完成的重学内容'),selectionList(unfinishedSelection(state),item=>{
+      const material=state.relearning.engine.materials.find(source=>source.id===item.materialId);
+      if(item.materialId!==active.material.id)return '尚未完成';
+      return (state.relearning.phase==='reverse'?'资料间倒序复习 · ':'')+'当前进度：第'+(active.session.currentGroupIndex+1)+'/'+material.groups.length+'组（按分组记录进度）';
+    }));
+    return selectionWindow('存在未完成的重学任务','请先完成之前的重学内容，本次新选择的内容将在旧任务完成后等待确认。',content,[
+      ['取消',dismissSelection],['重学',()=>{api.save(next=>stageSelection(next,selection,null,batchText,selectedReview));verifySaved();resume();}]
+    ]);
+  }
   function save(change) {
     let persisted=false;
     try { api.save(change); persisted=true; message.textContent=''; render(); return true; }
@@ -203,6 +378,7 @@ globalThis.PocketBuild?.register("js/relearning.js", "2026.12.06-archive-diag.1-
         page.append(el('p','本轮重学已完成，今日新增资料已解锁。'));
       }
       page.append(button('回到主页',() => document.getElementById('pocket-home-button').click()));
+      try{offerSelection();}catch(error){message.textContent=error.message;}
       return;
     }
     let active;
@@ -230,7 +406,7 @@ globalThis.PocketBuild?.register("js/relearning.js", "2026.12.06-archive-diag.1-
     } else {
       const key=JSON.stringify(expected);
       if (key !== viewKey) {viewKey=key;outputView='';}
-      global.PocketReviewUI.output(task,{reviewGuidance:true,view:outputView,onView:name=>{
+      global.PocketReviewUI.output(task,{reviewGuidance:true,guidanceKey:'relearning:'+JSON.stringify(expected),view:outputView,onView:name=>{
         outputView=name;global.PocketNavigation.remember({page:'relearning',outputPage:name});
       },video:container=>{
         container.append(el('span','VIDEO','step-badge'));global.PocketReviewUI.videoIntroduction(container,{materialId:source.id,groupKey:group.id || JSON.stringify([session.currentGroupIndex,group.start,group.end])});
@@ -238,6 +414,7 @@ globalThis.PocketBuild?.register("js/relearning.js", "2026.12.06-archive-diag.1-
       },outputLinks:()=>links(source,'output'),videoLinks:()=>links(source,'video'),complete:()=>button('输出达标 → 下一步',()=>act('outputDone'),'')});
     }
     page.append(task,el('p','重学进度和成绩独立保存，不改变原学习记录。','data-management-help'),end);
+    try{offerSelection();}catch(error){message.textContent=error.message;}
     global.PocketNavigation.remember({page:'relearning',outputPage:outputView});
   }
   function open(saved = {}) {
@@ -249,6 +426,8 @@ globalThis.PocketBuild?.register("js/relearning.js", "2026.12.06-archive-diag.1-
     outputView=saved.outputPage || '';
     render();global.PocketNavigation.remember({page:'relearning',outputPage:outputView});return true;
   }
-  global.PocketRelearning = Object.freeze({count,pending,ordered,start,current,checkpoint,transition,metrics,cancel,removeMaterials,open,attach:value=>{api=value;}});
+  global.PocketRelearning = Object.freeze({count,pending,ordered,start,current,checkpoint,transition,metrics,cancel,removeMaterials,open,
+    request,selectionRecord,selectionSnapshot,boundStatus,stageSelection,beginSelection,clearSelection,
+    resumeSelection(){if(page && !page.hidden){try{offerSelection();}catch(error){message.textContent=error.message;}}},attach:value=>{api=value;}});
   global.PocketNavigation?.register('relearning',open);
 })(globalThis);

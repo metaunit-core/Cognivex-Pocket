@@ -1,9 +1,10 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-diag.1-b7ea0ed78f2c", "ef9b419b75b39815b8d0eded2639fdf2b70ea5627cc4de632b5e976e19199879");
+globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-diag.1-4f1eeb77c66b", "2206d1e42ee116d2f164e043b93623128c0ab87c8c53fd5103aa03fd19e328de");
 (function (global) {
   'use strict';
   const model=global.PocketVideoLearning;
   let api,page,segmentSelection=0;
+  let questionFoldKey, questionFolds = {};
   const element=(tag,text='',className='')=>{const node=document.createElement(tag);node.textContent=text;if(className)node.className=className;return node;};
   const button=(text,action,className='secondary')=>{const node=element('button',text,className);node.type='button';node.addEventListener('click',action);return node;};
   const recallTemplateEntry=()=>button('查看 AI 提问模板',()=>global.PocketNavigation.navigate({page:'training',view:'recall-template'}),'secondary video-recall-template-entry');
@@ -168,6 +169,7 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
     icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');path.setAttribute('d',paths[name]);icon.append(path);return icon;
   }
   function questionBodies(go) {
+    let folds = {};
     const body=()=>element('div','','video-question-body');
     const card=(gold=false)=>element('section','',`question-card ${gold?'question-gold':'question-blue'}`);
     function line(text,icon,tag='h3') {const node=element(tag);node.append(questionIcon(icon),document.createTextNode(text));return node;}
@@ -180,34 +182,73 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
     const clip=element('div','','question-video-clip'),track=element('div','','question-video-track');track.append(element('span','','question-video-highlight'));clip.append(questionIcon('play'),track,element('p','对应讲解片段'));locate.append(clip);
     const explain=operation('02','带着问题看讲解','看老师是否讲到了第2步中自己标注的问题。'),notes=element('div','','question-subcard question-gold');
     notes.append(element('h4','老师讲到了标注的问题'),line('记下笔记到答案讲义','notebook','p'));explain.append(notes);watchCard.append(locate,explain);watching.append(watchCard);
-    const review=body(),reviewCard=card(),teaching=operation('01','教学法','把自己当成老师，去教空气做这道题。');
-    review.classList.add('question-teaching-review');
+    const review=body(),reviewCard=card(),teaching=operation('01','先复述后重做','把自己当成老师，去教空气做这道题。');
+    review.classList.add('question-teaching-review','question-step4-final');
     reviewCard.classList.add('question-teaching-card');
     function centered(text,graphic,gold=false){const item=element('div','',`question-subcard question-center${gold?' question-gold-subcard':''}`);item.append(questionIcon(graphic),element('strong',text));return item;}
-    teaching.append(centered('独立讲解＋独立做题','presentation'));
-    const reflection=operation('02','复盘笔记格式'),insight=element('div','','question-subcard');insight.append(line('一句话心得','notebook','h4'),element('p','写最简单的一句心得即可。'));reflection.append(insight);reviewCard.append(teaching,reflection);
-    const advanced=element('details','','question-advanced'),summary=element('summary'),advancedBody=element('div','','question-advanced-body');
-    summary.append(questionIcon('book'),element('strong','进阶选做'),element('small','非必需'),questionIcon('chevron'));
-    advancedBody.append(element('p','如果自己可以独立教学和做出这道题了，就整理自己遇到的问题。'));
-    const organize=element('div','','question-subcard'),pair=element('div','','question-pair');
-    [['help','问题'],['file','答案']].forEach(([icon,text])=>{const item=element('div','','question-small');item.append(questionIcon(icon),element('strong',text));pair.append(item);});
-    organize.append(line('交给AI整理','message','h4'),element('p','让AI根据我这道题提问的重点问题，整理成问题＋答案的形式。'),pair);
-    const handwrite=centered('自己尝试手写答案','pencil'),verify=element('div','','question-subcard question-gold question-teaching-standard');verify.append(questionIcon('check'),element('h4','核对，对了就行'));
-    advancedBody.append(organize,arrow(),handwrite,arrow('',true),verify);advanced.append(summary,advancedBody);
-    const results=element('section','','question-teaching-results'),failed=card(true),cycle=element('div','','question-result-cycle'),choices=element('div','','question-pair');
-    failed.classList.add('question-teaching-failed');failed.append(line('教学或重做失败','refresh'),element('p','无法独立讲清楚，或者无法独立做出这道题。'));
-    choices.append(centered('发语音向AI提问','message'),centered('重新看视频','play'));
-    const until=element('p','','question-result-until');until.append(questionIcon('refresh'),document.createTextNode('直到达标'));
-    cycle.append(element('strong','定位卡住的地方','question-gold-text question-center'),arrow('',true),choices,arrow('',true),element('strong','再次独立教学＋独立做题','question-center'),until);
+    function guideSteps(items,offset=0) {
+      const list=element('ol','','question-final-steps');
+      items.forEach(([title,text],index)=>{
+        const item=element('li'),content=element('div');
+        content.append(element('strong',title),element('p',text));
+        item.append(element('span',['①','②','③','④'][index+offset],'question-final-number'),content);list.append(item);
+      });
+      return list;
+    }
+    function loopNote(title,text) {
+      const item=element('aside','','question-final-loop');item.append(line(title,'refresh','h4'),element('p',text));return item;
+    }
+    const order=element('div','','question-order-hint');order.append(element('strong','先能独立讲解，再独立做题'));teaching.append(order);
+    const reflection=element('details','','question-operation question-card question-reflection-card'),reflectionSummary=element('summary','','question-reflection-toggle'),reflectionTitle=element('h3');
+    reflectionTitle.append(element('span','02','question-number'),document.createTextNode('复盘笔记'));reflectionSummary.append(reflectionTitle);reflection.append(reflectionSummary);
+    function innerFold(title,icon,className) {
+      const panel=element('details','','question-learning-archive '+className),toggle=element('summary','','question-inner-toggle');
+      toggle.append(line(title,icon,'h4'));panel.append(toggle);return panel;
+    }
+    const thinking=innerFold('手写思考过程','pencil','question-thinking-process');
+    thinking.append(guideSteps([
+      ['独立手写思考过程','能够独立重做后，在答案讲义上独立手写完整的思考过程。'],
+      ['定位卡点 · 持续补强','写不下去时，将自己已写的思考过程交给 AI，发截图按模版针对卡点提问。理解后，自己继续写。']
+    ]),loopNote('循环补强与手写','直到能够独立、完整地写出自己的思考过程。'),arrow('',true),guideSteps([
+      ['AI 核验与优化','将最终手写的完整思考过程交给 AI，按模板核验并优化自己的解题思维。'],
+      ['红笔标注与修正','将有价值的优化建议及心得用红笔标注在原有思考过程上，存在问题则理解后自行修正。']
+    ],2));
+    const achieved=element('aside','','question-thinking-standard');
+    achieved.append(line('本次达标标准','tick','h4'),element('p','能够独立写出完整、正确的思考过程，经 AI 核验无明显错误及重要逻辑断点。'));
+    thinking.append(achieved,element('p','进入学习过程存档 ↓','question-thinking-next'));
+    const archive=innerFold('存档怎么学会','file','question-learning-storage');
+    archive.append(guideSteps([
+      ['整理学会的过程','按模板让 AI 整理聊天记录，总结学会的过程。'],
+      ['OneNote 存档','将题目截图与学会的过程存档至 OneNote。']
+    ]));
+    const note=innerFold('一句话心得与存档标记','pencil','question-archive-note');
+    note.append(element('p','在答案讲义上写一句心得，并标注「学会的过程已存档于 OneNote，复习时可查看」。'));
+    reflection.append(thinking,archive,note);
+    const results=element('section','','question-teaching-results'),failed=element('details','','question-card question-gold question-teaching-failed');
+    const failureSummary=element('summary','','question-failure-toggle');failureSummary.append(line('教学或重做失败','help'));
+    failed.append(failureSummary,guideSteps([
+      ['截图 · 精准提问','将题目截图固定在手机页面上，按模板向 AI 提问自己的卡点。'],
+      ['持续沟通 · 补强理解','对不懂的地方不断向 AI 提问，必要时重新看视频。'],
+      ['独立复述 · 教学验证','尝试完整、正确地讲解思考过程，有疑问就继续向 AI 提问。']
+    ]),loopNote('循环沟通与教学','直到能够独立、完整、正确地讲解思考过程，没有未解决的疑问。'),arrow('',true),
+      guideSteps([['独立动手重做','能够独立教学后，再动手独立做题。']],3),
+      loopNote('重做失败，继续循环','定位新的卡点，循环第1—4步，直到独立做对。'));
     const retry=button('',()=>go(1),'question-retry');retry.append(questionIcon('undo'),document.createTextNode('回到标注问题'));
-    failed.append(cycle,retry,element('p','小问题直接在当前步骤解决，必要时返回标注问题。','question-result-note'));
-    const success=card();success.classList.add('question-teaching-success');success.append(line('教学与重做成功','check'),element('p','能够独立教学，并独立做出这道题。'));
+    failed.append(retry,element('p','小问题直接在当前步骤解决，必要时返回标注问题。','question-result-note'));
+    const success=card();success.classList.add('question-teaching-success');success.append(line('教学与重做成功','check'));
     const standards=element('div','','question-subcard question-result-standards');
     ['能独立讲清楚解题思路','能独立完成解题过程'].forEach(text=>{const row=element('p');row.append(questionIcon('tick'),document.createTextNode(text));standards.append(row);});
     const successNext=button('下一步 →',()=>go(4),'question-success-next');
     success.append(standards);results.append(element('h3','教学与重做结果'),failed,success);
-    reflection.classList.add('question-card','question-reflection-card');
-    reflection.append(advanced);review.append(reviewCard,arrow(),results,arrow(),reflection);return {first,watching,review,successNext};
+    reviewCard.append(teaching,element('hr'),results);
+    failed.addEventListener('toggle',()=>{folds.failed=failed.open;});
+    reflection.addEventListener('toggle',()=>{folds.reflection=reflection.open;});
+    thinking.addEventListener('toggle',()=>{folds.thinking=thinking.open;});
+    archive.addEventListener('toggle',()=>{folds.archive=archive.open;});
+    note.addEventListener('toggle',()=>{folds.note=note.open;});
+    reflection.append(element('p','下一步 →','question-reflection-next'));review.append(reviewCard,reflection);return {first,watching,review,successNext,
+      syncFolds(next){folds=next;failed.open=!!folds.failed;reflection.open=!!folds.reflection;
+        thinking.open=!!folds.thinking;archive.open=!!folds.archive;note.open=!!folds.note;}};
   }
   function open(view={}) {
     if(!api)return false;
@@ -316,6 +357,13 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
     card.append(current,preview,details,notice,actions,handoff);
     function refresh() {
       const progress=model.progress(api.get()),index=progress[mode];
+      if(bodies){
+        let task=null;
+        try{task=global.PocketLearningContinuation?.localScene({...view,page:'video-learning',view:'question'},api.get())?.anchor?.task || null;}catch(_){}
+        const key=JSON.stringify([progress.currentQuestion,view.videoId || null,task]);
+        if(key!==questionFoldKey){questionFoldKey=key;questionFolds={};}
+        bodies.syncFolds(questionFolds);
+      }
       const finalStep=mode==='question' && index===4;
       page.classList.toggle('video-question-final',finalStep);
       if(finalStep){
