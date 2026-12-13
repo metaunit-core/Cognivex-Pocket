@@ -4,7 +4,8 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const playwright = require(path.join(path.dirname(process.execPath),'node_modules/playwright'));
 const root = path.resolve(__dirname,'..');
-const output = path.join(root,'artifacts/controlled-cloud-recovery-20261214');
+const resetTest = process.env.POCKET_RESET_TEST === '1';
+const output = path.join(root,resetTest ? 'artifacts/reset-protection-20261214' : 'artifacts/controlled-cloud-recovery-20261214');
 const url = 'https://metaunit-core.github.io/Cognivex-Pocket/';
 (async()=>{
   fs.mkdirSync(output,{recursive:true});
@@ -25,7 +26,7 @@ const url = 'https://metaunit-core.github.io/Cognivex-Pocket/';
       const page = await context.newPage();
       const errors = [];page.on('pageerror',error=>errors.push(error.message));
       await page.goto(url,{waitUntil:'networkidle'});
-      await page.evaluate(async()=>{
+      await page.evaluate(async resetTest=>{
         const store = PocketEnvironment.requireStorage(), api = PocketLearningBackup, uid='isolated-recovery-user', generation='isolated_dynamic_generation';
         const state = PocketStorage.getInitialState();
         state.review={...state.review,policyVersion:2,generation:0};
@@ -43,6 +44,19 @@ const url = 'https://metaunit-core.github.io/Cognivex-Pocket/';
         const sum='a'.repeat(64);
         const meta={version:2,uid,generation,revision:41,snapshotId:'isolated-parent',conflict:true,base:JSON.stringify(PocketDeviceSync.KEYS.map(key=>[key,null])),approval:{phoneVerified:true,authority:'ipad',authorityHash:sum,phoneReceivedChecksum:sum,sourceChecksums:{ipad:sum,phone:sum,cloud:sum}}};
         store.setItem(PocketDeviceSync.META,JSON.stringify(meta));
+        if (resetTest) {
+          const marker=JSON.stringify({version:1,status:'complete',uid,failed:false});
+          const original=await api.create();
+          meta.base=JSON.stringify(PocketDeviceSync.KEYS.map(key=>[key,original.entries.find(entry=>entry.key===key).content]));
+          store.setItem(PocketDeviceSync.META,JSON.stringify(meta));
+          const safety=await PocketSyncVault.save({version:1,local:original,remote:original,handoff:{originalMarker:marker}});
+          const previousHead={uid,generation,revision:41,snapshotId:'isolated-parent'};
+          store.setItem('pocket-local-reset-v1',marker);
+          store.setItem('pocket-reset-handoff-v1',JSON.stringify({version:1,status:'complete',uid,originalMarker:marker,head:previousHead,safety}));
+          store.setItem('pocket-sync-bootstrap-v1',JSON.stringify({version:1,phase:'uploaded',uid,uploadedHead:previousHead,safety}));
+          store.setItem('pocket-cloud-control-v1',JSON.stringify({version:1,owner:uid,generation,bound:true,pause:null}));
+          if (!PocketTransactionEvidence.pending()) throw Error('protection-only evidence omitted');
+        }
         PocketLearning.showHome();document.querySelector('#pocket-settings').open=false;
         PocketEnvironment.setMode('cloud-sync');
         let cloudWrites=0;
@@ -52,7 +66,18 @@ const url = 'https://metaunit-core.github.io/Cognivex-Pocket/';
         window.isolatedRecovery={engine,remote,local,cloudWrites,original:store.getItem('cognivex-pocket-state'),meta:store.getItem(PocketDeviceSync.META)};
         window.PocketDeviceCloud={archive:action=>engine.archive(action),acceptedCloudRecovery:plan=>engine.acceptedCloudRecovery(plan),accountStatus:()=>({state:'signed-in'}),dataStatus:()=>({state:'ready'}),requestSync(){}};
         PocketDeviceSyncUI.setAccountState('signed-in');PocketDeviceSyncUI.setDataState('ready');
-      });
+      },resetTest);
+      if (resetTest && width===402) {
+        const before=await page.evaluate(()=>{const store=PocketEnvironment.requireStorage();return JSON.stringify(PocketTransactionEvidence.RECORDS.concat(PocketLearningBackup.KEYS.map(item=>item.key)).map(key=>[key,store.getItem(key)]));});
+        const download=page.waitForEvent('download');
+        await page.evaluate(()=>document.querySelector('#export-sync-transaction-evidence').click());
+        const file=await download;
+        const evidence=JSON.parse(fs.readFileSync(await file.path(),'utf8'));
+        assert.ok(evidence.protections.some(item=>item.key==='pocket-local-reset-v1'));
+        assert.equal(evidence.protections.find(item=>item.key==='pocket-sync-bootstrap-v1').safety[0].result.status,'verified');
+        const after=await page.evaluate(()=>{const store=PocketEnvironment.requireStorage();return JSON.stringify(PocketTransactionEvidence.RECORDS.concat(PocketLearningBackup.KEYS.map(item=>item.key)).map(key=>[key,store.getItem(key)]));});
+        assert.equal(after,before);
+      }
       await page.locator('#cloud-archive-actions [data-action="load"]').click();
       await page.locator('#controlled-cloud-confirm').waitFor({state:'visible'});
       const geometry=await page.locator('#controlled-cloud-confirm').evaluate(node=>({overflow:node.scrollWidth>node.clientWidth,buttons:[...node.querySelectorAll('button')].map(button=>({width:button.getBoundingClientRect().width,height:button.getBoundingClientRect().height}))}));
@@ -72,6 +97,7 @@ const url = 'https://metaunit-core.github.io/Cognivex-Pocket/';
           navigation:PocketNavigation.current(),journal:store.getItem(PocketDeviceSync.JOURNAL),pageOverflow:document.documentElement.scrollWidth>innerWidth};
       });
       assert.equal(result.exact,true);assert.equal(result.memory,true);assert.equal(result.saved,true);assert.equal(result.valid,true);assert.equal(result.conflict,false);assert.equal(result.phase,'complete');assert.equal(result.journal,null);assert.equal(result.navigation.page,'video-learning');assert.equal(result.navigation.view,'question');assert.equal(result.pageOverflow,false);
+      if (resetTest) assert.equal(await page.evaluate(()=>PocketEnvironment.requireStorage().getItem('pocket-local-reset-v1')),null);
       if ([402,768,1280].includes(width)) await page.screenshot({path:path.join(output,'restored-'+width+'.png'),fullPage:true});
       const originalCore=await page.evaluate(()=>PocketEnvironment.requireStorage().getItem('cognivex-pocket-state'));
       if (width===402) {

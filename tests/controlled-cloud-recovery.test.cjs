@@ -134,5 +134,62 @@ async function fault(phase,change) {
     target.options.memory=()=>{target.store.set('pocket-sync-deletion-v1','new protection');return target.memory();};
     await assert.rejects(execute(await prepare()),/其他保护记录/);assert.equal(target.store.get('pocket-sync-deletion-v1'),'new protection');
   });
+  async function resetProtection() {
+    const marker=JSON.stringify({version:1,status:'complete',uid:'A',failed:false});
+    const local=await target.context.PocketLearningBackup.create();
+    const binding=JSON.parse(target.store.get(metaKey));
+    binding.base=JSON.stringify(target.context.PocketDeviceSync.KEYS.map(key=>[key,local.entries.find(entry=>entry.key===key).content]));
+    target.store.set(metaKey,JSON.stringify(binding));
+    const safety=await target.options.vault.save({version:1,local,remote:local,handoff:{originalMarker:marker}});
+    const head={uid:'A',generation:binding.generation,revision:binding.revision,snapshotId:binding.snapshotId};
+    target.store.set('pocket-local-reset-v1',marker);
+    target.store.set('pocket-reset-handoff-v1',JSON.stringify({version:1,status:'complete',uid:'A',originalMarker:marker,head,safety}));
+    target.store.set('pocket-sync-bootstrap-v1',JSON.stringify({version:1,phase:'uploaded',uid:'A',uploadedHead:head,safety}));
+    target.store.set('pocket-cloud-control-v1',JSON.stringify({version:1,owner:'A',generation:binding.generation,bound:true,pause:null}));
+    return {marker,safety};
+  }
+  await scenario('verified historical reset ends only after completion and preserves evidence',async()=>{
+    const {marker}=await resetProtection(); const before=state(),plan=await prepare();assert.equal(state(),before);
+    await execute(plan);assert.equal(target.store.has('pocket-local-reset-v1'),false);
+    const receipt=JSON.parse(target.store.get(receiptKey)).value;assert.equal(receipt.phase,'complete');assert.equal(receipt.resetProof.marker,marker);
+    const archive=await target.options.vault.read(receipt.backup);assert.equal(archive.recovery.resetEvidence.handoff.originalMarker,marker);
+    assert.ok(target.store.has('pocket-reset-handoff-v1'));assert.ok(target.store.has('pocket-sync-bootstrap-v1'));
+    assert.equal(target.store.get(main),authority);assert.equal(JSON.stringify(target.memory()),authority);
+    assert.doesNotThrow(()=>target.context.PocketDeviceSync.recoveryReady());await target.sync.archive('load');
+    const meta=JSON.parse(target.store.get(metaKey));meta.conflict=true;target.store.set(metaKey,JSON.stringify(meta));
+    await execute(await prepare());assert.equal(target.store.get(main),authority);
+    meta.conflict=true;target.store.set(metaKey,JSON.stringify({...JSON.parse(target.store.get(metaKey)),conflict:true}));
+    await execute(await prepare());assert.equal(target.store.get(main),authority);
+    vm.runInContext(fs.readFileSync(path.join(__dirname,'../js/device-sync.js'),'utf8'),target.context);
+    assert.doesNotThrow(()=>target.context.PocketDeviceSync.recoveryReady());
+  });
+  for (const [name,change] of [
+    ['clearing',()=>target.store.set('pocket-local-reset-v1',JSON.stringify({version:1,status:'clearing',uid:'A'}))],
+    ['failed',()=>target.store.set('pocket-local-reset-v1',JSON.stringify({version:1,status:'complete',uid:'A',failed:true}))],
+    ['damaged',()=>target.store.set('pocket-local-reset-v1','{')],
+    ['wrong account',()=>target.store.set('pocket-local-reset-v1',JSON.stringify({version:1,status:'complete',uid:'B'}))],
+    ['missing copy',proof=>target.options.vault.records.delete(proof.safety.id)],
+    ['corrupt copy',proof=>target.options.vault.records.set(proof.safety.id,'corrupt')],
+    ['unresolved related journal',()=>target.store.set('pocket-device-clear-journal-v1','{}')],
+    ['unknown baseline',()=>{const meta=JSON.parse(target.store.get(metaKey));meta.base='unknown';target.store.set(metaKey,JSON.stringify(meta));}],
+    ['no handoff proof',()=>target.store.delete('pocket-reset-handoff-v1')]
+  ]) await scenario('reset refuses '+name,async()=>{const proof=await resetProtection();change(proof);const before=state();await assert.rejects(prepare());assert.equal(state(),before);});
+  await scenario('reset cancel preserves all protection',async()=>{await resetProtection();const before=state(),plan=await prepare();await execute({...plan,cancel:true});assert.equal(state(),before);});
+  await scenario('reset confirmation invalidated by marker change',async()=>{await resetProtection();const plan=await prepare();target.store.set('pocket-local-reset-v1','{}');await assert.rejects(execute(plan));assert.equal(target.store.get('pocket-local-reset-v1'),'{}');});
+  await scenario('reset confirmation invalidated by cloud change',async()=>{await resetProtection();const plan=await prepare(),head=cloud.heads.get('A'),snapshotId=head.snapshotId;head.snapshotId='changed';try{await assert.rejects(execute(plan));assert.ok(target.store.has('pocket-local-reset-v1'));}finally{head.snapshotId=snapshotId;}});
+  for (const phase of ['core-written','verified','complete']) await scenario('reset failure keeps marker '+phase,async()=>{const proof=await resetProtection();await fault(phase);assert.equal(target.store.get('pocket-local-reset-v1'),proof.marker);});
+  await scenario('reset ordinary receive remains protected',async()=>{await resetProtection();const before=state();await assert.rejects(target.sync.archive('load'));assert.equal(state(),before);});
+  await scenario('reset final removal failure preserves transaction and marker',async()=>{
+    const proof=await resetProtection(),plan=await prepare(),storage=target.context.localStorage,remove=storage.removeItem;
+    storage.removeItem=key=>{if(key==='pocket-local-reset-v1')throw Error('injected reset handoff failure');remove(key);};
+    await assert.rejects(execute(plan),/handoff failure/);storage.removeItem=remove;
+    assert.equal(target.store.get('pocket-local-reset-v1'),proof.marker);assert.ok(target.store.has(journalKey));
+    assert.equal(JSON.parse(target.store.get(receiptKey)).value.phase,'interrupted');
+  });
+  await scenario('evidence detection covers every recovery blocker without sync journal',async()=>{
+    vm.runInContext(fs.readFileSync(path.join(__dirname,'../js/transaction-evidence.js'),'utf8'),target.context);
+    const evidence=target.context.PocketTransactionEvidence;
+    for(const key of target.context.PocketDeviceSync.RECOVERY_BLOCKERS){assert.ok(evidence.RECORDS.includes(key));assert.equal(evidence.pending({getItem:entry=>entry===key?'{}':null}),true,key);}
+  });
   console.log(JSON.stringify({passed:results.length,results},null,2));
 })().catch(error=>{console.error(error);process.exitCode=1;});

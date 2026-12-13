@@ -98,5 +98,14 @@ const copy = value => JSON.parse(JSON.stringify(value));
   controlledValue.backup.checksum=returnedRecord.checksum; store.set('pocket-controlled-cloud-recovery-v1',JSON.stringify({value:controlledValue,checksum:sha(JSON.stringify(controlledValue))}));
   result=await collect(); assert.equal(result.transactions[2].status,'failed'); assert.equal(result.collectionComplete,false);
   console.log('PASS controlled recovery receipt-only export and archive identity verification, no writes');
+  for (const key of [...api.PROTECTIONS,'pocket-reset-handoff-v1','pocket-current-receive-finish-v1']) {
+    reset();store.delete(api.JOURNALS[1]);store.set(key,JSON.stringify({version:1,status:'complete',uid:head.uid,safety:reference}));
+    assert.equal(api.pending(storage),true,key);result=await collect();
+    assert.ok(result.local.records.some(entry=>entry.key===key && entry.content!==null));
+    const protection=result.protections.find(entry=>entry.key===key);assert.ok(protection,key);
+    assert.equal(protection.safety[0].result.status,'verified');assert.equal(result.collectionComplete,false);
+  }
+  reset();store.delete(api.JOURNALS[1]);store.set('pocket-local-reset-v1','{');result=await collect();assert.equal(result.protections[0].status,'failed');assert.equal(api.pending(storage),true);
+  console.log('PASS protection-only export covers all recovery blockers, reset/handoff/finish and malformed records without writes');
   assert.equal(writes, 0); console.log('PASS incomplete/unverified evidence remains exportable; strict storage allowlist; no auth reads, writes, uploads or memory mutation.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

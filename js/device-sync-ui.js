@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-diag.1-fedc0151c01c", "e8430b6dbf4633364fc5ddbc61708d12ce54d4603f600371bf334d2b67901d60");
+globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-diag.1-3001085fd8be", "e8430b6dbf4633364fc5ddbc61708d12ce54d4603f600371bf334d2b67901d60");
 (function (global) {
   'use strict';
   const get = id => document.getElementById(id);

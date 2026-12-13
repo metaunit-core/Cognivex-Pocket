@@ -1,14 +1,17 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/transaction-evidence.js", "2026.12.06-archive-diag.1-fedc0151c01c", "e02ff6432c4222f52f1432d6a22b282dcdabe89c3769df4716371b282f7ee2d9");
+globalThis.PocketBuild?.register("js/transaction-evidence.js", "2026.12.06-archive-diag.1-3001085fd8be", "abc5498061df75cdc93be2814e51dce7730b60bedbfb5c9d446f9314f3bc1cd2");
 (function (global) {
   'use strict';
   const JOURNALS = ['pocket-relearning-repair-journal-v1', 'pocket-device-sync-journal-v1'];
   const RECOVERY = 'pocket-controlled-cloud-recovery-v1';
+  const PROTECTIONS = global.PocketDeviceSync?.RECOVERY_BLOCKERS || ['pocket-relearning-repair-journal-v1', 'pocket-local-reset-v1',
+    'pocket-offline-restore-pause-v1', 'pocket-fresh-start-v1', 'pocket-cloud-new-start-v1', 'pocket-cloud-restore-journal-v1',
+    'pocket-device-clear-journal-v1', 'pocket-sync-bootstrap-v1', 'pocket-conflict-handoff-20261204-v1'];
   const RECORDS = [...JOURNALS, 'pocket-device-sync-v1', 'pocket-cloud-control-v1', 'pocket-local-reset-v1', 'pocket-offline-restore-pause-v1',
     'pocket-fresh-start-v1', 'pocket-cloud-new-start-v1', 'pocket-cloud-restore-journal-v1', 'pocket-device-clear-journal-v1',
     'pocket-sync-bootstrap-v1', 'pocket-reset-handoff-v1', 'pocket-conflict-handoff-20261204-v1', 'pocket-data-epoch-v1',
     'pocket-learning-continuation-v1', 'pocket-learning-continuation-control-v1', 'pocket-sync-vault-latest-v1', 'pocket-sync-deletion-v1',
-    'pocket-controlled-cloud-recovery-v1'];
+    'pocket-controlled-cloud-recovery-v1', 'pocket-current-receive-finish-v1'];
   const clone = value => JSON.parse(JSON.stringify(value));
   const sha = async text => Array.from(new Uint8Array(await global.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))), byte => byte.toString(16).padStart(2, '0')).join('');
   const reason = error => {
@@ -18,7 +21,10 @@ globalThis.PocketBuild?.register("js/transaction-evidence.js", "2026.12.06-archi
   };
   function pending(storage = global.PocketEnvironment.requireStorage()) {
     try {
-      if (JOURNALS.some(key => storage.getItem(key) !== null)) return true;
+      if ([...PROTECTIONS, ...JOURNALS, 'pocket-reset-handoff-v1'].some(key => storage.getItem(key) !== null)) return true;
+      const finish = storage.getItem('pocket-current-receive-finish-v1');
+      if (finish !== null && JSON.parse(finish)?.value?.phase !== 'complete') return true;
+      if (JSON.parse(storage.getItem('pocket-cloud-control-v1') || 'null')?.pause || JSON.parse(storage.getItem('pocket-device-sync-v1') || 'null')?.conflict === true) return true;
       const raw = storage.getItem(RECOVERY);
       return raw !== null && JSON.parse(raw)?.value?.phase !== 'complete';
     } catch (_) { return true; }
@@ -83,6 +89,26 @@ globalThis.PocketBuild?.register("js/transaction-evidence.js", "2026.12.06-archi
       evidence.local.validation = await global.PocketLearningBackup.verify(JSON.stringify(evidence.local.backup));
       evidence.local.status = !before.errors.length && evidence.local.validation.valid ? 'verified' : 'failed';
     } catch (error) { evidence.local.status = 'failed'; evidence.local.reason = reason(error); }
+    evidence.protections = [];
+    for (const {key,content} of before.records.filter(entry => [...PROTECTIONS,'pocket-reset-handoff-v1','pocket-current-receive-finish-v1'].includes(entry.key) && entry.content !== null)) {
+      const item = {key,raw:content,status:'unverified',meaning:'仅保全原文及关联副本，不据此判断历史事务完成或允许解除保护',safety:[]};
+      evidence.protections.push(item);
+      try {
+        const record = JSON.parse(content);
+        item.parsed = record;
+        for (const reference of [record.safety,record.rescue,record.backup,record.value?.backup].filter(Boolean)) {
+          const result = await readExisting(reference, options.indexedDB || global.indexedDB, options.databaseName || (global.PocketEnvironment.prefix + 'pocket-sync-safety-v1'));
+          if (result.status === 'verified') {
+            const archive = JSON.parse(result.record.text);
+            result.nativeBackups = {};
+            for (const field of ['local','remote']) {
+              result.nativeBackups[field] = archive[field] ? await global.PocketLearningBackup.verify(JSON.stringify(archive[field])) : {valid:false,reason:'副本未包含该完整学习存档'};
+            }
+          }
+          item.safety.push({reference,result});
+        }
+      } catch (error) { item.status = 'failed'; item.reason = reason(error); }
+    }
     const core = backup => JSON.stringify(global.PocketDeviceSync.KEYS.map(key => [key, backup.entries.find(entry => entry.key === key)?.content ?? null]));
     for (const key of [...JOURNALS,RECOVERY]) {
       const raw = before.records.find(entry => entry.key === key).content;
@@ -147,7 +173,7 @@ globalThis.PocketBuild?.register("js/transaction-evidence.js", "2026.12.06-archi
     evidence.account.after = finalIdentity;
     evidence.stability.account = { status: initialIdentity.status === 'read' && finalIdentity.status === 'read' ? 'checked' : 'unverified', changed: JSON.stringify(initialIdentity) !== JSON.stringify(finalIdentity) };
     const present = evidence.transactions.filter(value => value.status !== 'absent');
-    evidence.collectionComplete = evidence.build.state === 'verified' && evidence.local.status === 'verified' && present.length > 0 && present.every(value => value.status === 'verified') &&
+    evidence.collectionComplete = evidence.protections.length === 0 && evidence.build.state === 'verified' && evidence.local.status === 'verified' && present.length > 0 && present.every(value => value.status === 'verified') &&
       evidence.memory.comparison.status === 'checked' && !evidence.memory.comparison.changedDuringExport && evidence.cloud.status === 'verified' &&
       evidence.stability.local.status === 'checked' && !evidence.stability.local.changed && evidence.stability.cloud.status === 'checked' && !evidence.stability.cloud.changed &&
       evidence.stability.account.status === 'checked' && !evidence.stability.account.changed;
@@ -155,7 +181,7 @@ globalThis.PocketBuild?.register("js/transaction-evidence.js", "2026.12.06-archi
     evidence.checksum = { algorithm: 'SHA-256', value: await sha(JSON.stringify(evidence)) };
     return evidence;
   }
-  global.PocketTransactionEvidence = Object.freeze({ collect, pending, readExisting, RECORDS, JOURNALS });
+  global.PocketTransactionEvidence = Object.freeze({ collect, pending, readExisting, RECORDS, JOURNALS, PROTECTIONS });
   const button = global.document?.getElementById('export-sync-transaction-evidence');
   if (!button) return;
   const status = global.document.getElementById('sync-transaction-evidence-status');
@@ -167,11 +193,7 @@ globalThis.PocketBuild?.register("js/transaction-evidence.js", "2026.12.06-archi
     status.hidden = false;
     try {
       const storage = global.PocketEnvironment.requireStorage();
-      const logs = JOURNALS.map(key => storage.getItem(key));
-      const control = storage.getItem(RECOVERY);
-      let controlledPending = control !== null;
-      try { if (control !== null) controlledPending = JSON.parse(control)?.value?.phase !== 'complete'; } catch (_) {}
-      if (!logs.some(value => value !== null) && !controlledPending) {
+      if (!pending(storage)) {
         status.textContent = '未检测到相关未完成同步事务日志';
         return;
       }
@@ -184,7 +206,7 @@ globalThis.PocketBuild?.register("js/transaction-evidence.js", "2026.12.06-archi
       const evidence = await collect();
       const url = global.URL.createObjectURL(new Blob([JSON.stringify(evidence, null, 2)], { type: 'application/json' }));
       const anchor = global.document.createElement('a'); anchor.href = url; anchor.download = 'Pocket-sync-transaction-evidence-' + evidence.capturedAt.replace(/[:.]/g, '-') + '.json';
-      global.document.body.append(anchor); anchor.click(); anchor.remove(); global.setTimeout(() => global.URL.revokeObjectURL(url), 60000);
+      button.after(anchor); anchor.click(); anchor.remove(); global.setTimeout(() => global.URL.revokeObjectURL(url), 60000);
       status.textContent = evidence.collectionComplete ? '已生成事务证据文件，采集核验完整；尚未判定事务完成，也未恢复或清理。文件包含私人学习数据，请自行妥善保存。' : '已导出取得的证据，但有缺失、失败、未核验或期间变化，不能视为完整可恢复证据。原数据和保护记录未修改。';
     } catch (_) { status.textContent = '证据导出未完成；未执行恢复、清理或上传，请保留原数据。'; }
     finally { button.disabled = false; refresh(); }
