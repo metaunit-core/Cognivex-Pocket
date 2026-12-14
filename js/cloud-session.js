@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/cloud-session.js", "2026.12.06-archive-diag.1-62d371df1da5", "26307df49799e4e70b3fee9ee4de95a3280b656f6e17835dab03289235b639ac");
+globalThis.PocketBuild?.register("js/cloud-session.js", "2026.12.06-archive-diag.1-5a4f4c103775", "ff54df3c3ca773cc8c7a98043500862e810de18c374fbf2963475fba0a31b19a");
 (function (global) {
   'use strict';
   const core = ['cognivex-pocket-state', 'pocket-training-sop-model-v1', 'pocket-listening-start-v1'];
@@ -107,7 +107,8 @@ globalThis.PocketBuild?.register("js/cloud-session.js", "2026.12.06-archive-diag
         else {
           const devices = await global.PocketDeviceStatus?.check(result);
           if (token !== epoch) return state;
-          if (devices?.blocked) publish('peer-dirty', devices.reason);
+          if (devices?.peerConflict) publish('conflict', devices.reason);
+          else if (devices?.blocked) publish('peer-dirty', devices.reason);
           else publish('ready', '云端版本已核验');
         }
         if (!unsubscribe) unsubscribe = global.PocketDeviceCloud.watchLearningHead(head => {

@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/device-status.js", "2026.12.06-archive-diag.1-62d371df1da5", "4d70ec2f107114226a3f8a9b1ef8b74b4d2a9304c86fe45d3e3e8a1ee424a36c");
+globalThis.PocketBuild?.register("js/device-status.js", "2026.12.06-archive-diag.1-5a4f4c103775", "678c2daaf178709f4af71438abb12fec0ed60fd9f0b5a877c793ef887feef1a8");
 (function (global) {
   'use strict';
   const IDENTITY = 'pocket-device-identity-v1', CONTROL = 'pocket-device-status-control-v1';
@@ -13,7 +13,11 @@ globalThis.PocketBuild?.register("js/device-status.js", "2026.12.06-archive-diag
     const changed = !sameBase(meta, head);
     if (meta.conflict || changed && dirty) return {kind:meta.conflict ? 'F' : 'E', reason:'本机与云端均有不同进度，请核对后接续', blocked:false};
     const risk = peers.find(peer => peer.generation === head.generation && (peer.pending === 'dirty' || peer.hasChanges === true));
-    if (risk) return {kind:'D', reason:(risk.deviceType === 'tablet' ? '平板' : risk.deviceType === 'phone' ? '手机' : '其他设备') + '存在未上传的学习进度，请先在对应设备保存至云端', blocked:true};
+    if (risk && dirty) return {kind:'F',reason:'本机与其他设备均有未上传进度，请核对后接续',blocked:true,peerConflict:true};
+    if (risk) {
+      const device = risk.deviceType === 'tablet' ? '平板' : risk.deviceType === 'phone' ? '手机' : '其他设备';
+      return {kind:'D',reason:device + '存在未上传的学习进度，请先在' + device + '保存至云端',blocked:true};
+    }
     if (changed) return {kind:'C', reason:'发现更新的云端学习进度', blocked:false};
     if (dirty) return {kind:'B', reason:'本机有新的学习进度尚未上传', blocked:false};
     const fresh = peer => peer.schemaVersion === 1 && Number.isSafeInteger(peer.sequence) && peer.sequence > 0 &&
@@ -25,7 +29,7 @@ globalThis.PocketBuild?.register("js/device-status.js", "2026.12.06-archive-diag
       all.some(peer=>peer.deviceType === 'phone') && all.some(peer=>peer.deviceType === 'tablet');
     return {kind:'A', reason:both ? '手机、平板学习进度已同步' : '本机与云端已核验一致；其他设备状态未完全核验', blocked:false, both};
   }
-  function create({adapter, store, uid, deviceType = 'unknown', sha, localState, readVersion, current = () => true, onChange = () => {}, now = Date.now, setTimer = setTimeout, clearTimer = clearTimeout}) {
+  function create({adapter, store, uid, deviceType = 'unknown', sha, localState, readVersion, current = () => true, reportAllowed = () => true, onChange = () => {}, now = Date.now, setTimer = setTimeout, clearTimer = clearTimeout}) {
     let identity;
     try { identity = JSON.parse(store.getItem(IDENTITY)); } catch (_) {}
     if (!identity || identity.version !== 1 || !/^[a-f0-9-]{36}$/.test(identity.id)) {
@@ -36,6 +40,7 @@ globalThis.PocketBuild?.register("js/device-status.js", "2026.12.06-archive-diag
     let view = {kind:'unknown',reason:'其他设备状态尚未核验',blocked:false};
     let lastHead = null, checkedAt = 0, versionCheckedAt = 0, pendingChange = false, observedAt = null;
     let expiryTimer = null, presentationEpoch = 0, started = false;
+    let latestLocal = null, latestPosition = null;
     function cancelExpiry() { clearTimer(expiryTimer); expiryTimer = null; presentationEpoch++; }
     function presentAgain() {
       cancelExpiry();
@@ -62,21 +67,34 @@ globalThis.PocketBuild?.register("js/device-status.js", "2026.12.06-archive-diag
     const ensure = token => { if (!active() || token !== epoch) throw Error('设备状态会话已变化'); };
     const readControl = () => { try { return JSON.parse(store.getItem(key)) || {}; } catch (_) { return {}; } };
     peers = Array.isArray(readControl().peers) ? readControl().peers : [];
-    function collect(records) {
+    function collect(records, confirmed = false) {
+      let needsVerification = false;
       const known = new Map([...peers,...(own ? [own] : [])].map(record=>[record.deviceId,record]));
       for (const record of records) {
         if (!record || typeof record.deviceId !== 'string') continue;
         const previous = known.get(record.deviceId);
+        if (previous && Number.isSafeInteger(previous.sequence) && Number.isSafeInteger(record.sequence) && record.sequence <= previous.sequence) continue;
+        if (previous && (previous.pending === 'dirty' || previous.hasChanges === true) && record.pending !== 'dirty' && record.hasChanges !== true) {
+          const verified = confirmed && versionCheckedAt && now()-versionCheckedAt >= 0 && now()-versionCheckedAt < 5000 &&
+            record.pending === 'clean' && record.hasChanges === false && sameBase(record.baseline,lastHead) && record.generation === lastHead?.generation &&
+            Number.isSafeInteger(record.sequence) && record.sequence > previous.sequence && timestamp(record.reportedAt) !== null &&
+            now()-timestamp(record.reportedAt) >= 0 && now()-timestamp(record.reportedAt) < FRESH_MS &&
+            /^[a-f0-9]{64}$/.test(record.coreHash || '') && /^[a-f0-9]{64}$/.test(record.positionHash || '');
+          if (!verified) { needsVerification = true; continue; }
+        }
         if (!previous || Number.isSafeInteger(record.sequence) && (!Number.isSafeInteger(previous.sequence) || record.sequence >= previous.sequence)) known.set(record.deviceId,record);
       }
       peers = [...known.values()].filter(record=>record.deviceId !== identity.id);
       own = known.get(identity.id) || null;
+      return needsVerification;
     }
     function retainPeers() {
       store.setItem(key,JSON.stringify({...readControl(),peers:peers.map(peer=>({...peer,reportedAt:timestamp(peer.reportedAt)}))}));
     }
     function publish(local) {
       cancelExpiry();
+      const wasBlocked = view.blocked;
+      latestLocal = local; latestPosition = store.getItem('pocket-learning-continuation-v1');
       const time = now();
       view = {...classify({...local,head:lastHead,peers,own,complete,now:time}),modifiedAt:readControl().modifiedAt || null,cloudSavedAt:timestamp(lastHead?.updatedAt)};
       if (view.kind === 'A' && (!versionCheckedAt || time < versionCheckedAt || time - versionCheckedAt >= FRESH_MS)) {
@@ -88,10 +106,12 @@ globalThis.PocketBuild?.register("js/device-status.js", "2026.12.06-archive-diag
         expiryTimer = setTimer(() => { if (active() && token === presentationEpoch) presentAgain(); },Math.min(...deadlines) - time);
       }
       onChange({...view});
+      if (wasBlocked && !view.blocked && complete) { global.PocketCloudSession?.invalidate(); global.PocketCloudSession?.schedule(); }
     }
-    async function refresh({report = false, changed = false, version = null} = {}) {
+    async function refresh({report = false, changed = false, version = null, force = false} = {}) {
       if (!active()) return {kind:'unknown',blocked:false,reason:'设备状态会话已变化，请重新核验'};
-      if (!report && checkedAt && now()-checkedAt < 5000) return view;
+      if (!reportAllowed()) return view;
+      if (!force && !report && checkedAt && now()-checkedAt < 5000) return view;
       if (task) { reschedule ||= changed; pendingChange ||= changed; return task; }
       const token = epoch;
       task = (async () => {
@@ -133,7 +153,7 @@ globalThis.PocketBuild?.register("js/device-status.js", "2026.12.06-archive-diag
             }
           }
           const records = await wait(()=>adapter.readDeviceStates(uid)); check();
-          collect(records);
+          collect(records,true);
           retainPeers();
           complete = true;
           checkedAt = now();
@@ -144,7 +164,7 @@ globalThis.PocketBuild?.register("js/device-status.js", "2026.12.06-archive-diag
             cancelExpiry();
             versionCheckedAt = 0;
             const risk = peers.find(peer=>peer.generation === lastHead?.generation && (peer.pending === 'dirty' || peer.hasChanges === true));
-            view = risk ? {kind:'D',blocked:true,reason:'其他设备曾报告未上传进度，当前状态核验失败，请先在该设备保存'} : {kind:'unknown',blocked:false,reason:'其他设备状态未核验：' + error.message};
+            view = risk ? {kind:view.peerConflict ? 'F' : 'D',peerConflict:!!view.peerConflict,blocked:true,reason:view.peerConflict ? '本机与其他设备均有未上传进度，请核对后接续' : '其他设备曾报告未上传进度，当前状态核验失败，请先在该设备保存'} : {kind:'unknown',blocked:false,reason:'其他设备状态未核验：' + error.message};
             onChange({...view});
           }
         } finally { task = null; if (reschedule && active()) { reschedule = false; schedule(); } }
@@ -167,33 +187,60 @@ globalThis.PocketBuild?.register("js/device-status.js", "2026.12.06-archive-diag
       if (typeof adapter.watchDeviceStates !== 'function') { onChange(view); return; }
       unsubscribe = adapter.watchDeviceStates(uid, records => {
         if (!active()) return;
-        collect(records);
+        const needsVerification = collect(records,true);
         complete = true;
         checkedAt = 0;
         try { retainPeers(); } catch (_) { complete = false; }
         presentAgain();
+        if (needsVerification) { versionCheckedAt = 0; global.PocketCloudSession?.invalidateVersion(); void refresh({force:true}); }
         if (peers.some(peer=>peer.generation === lastHead?.generation && (peer.pending === 'dirty' || peer.hasChanges === true))) global.PocketCloudSession?.invalidate();
       }, error => {
         if (!active()) return;
         complete = false;
         cancelExpiry();
-        view = {kind:view.blocked ? 'D' : 'unknown',blocked:!!view.blocked,both:false,reason:'设备状态监听中断：' + error.message}; onChange({...view});
+        view = {kind:view.peerConflict ? 'F' : view.blocked ? 'D' : 'unknown',peerConflict:!!view.peerConflict,blocked:!!view.blocked,both:false,reason:'设备状态监听中断：' + error.message}; onChange({...view});
       });
       schedule();
     }
-    return Object.freeze({start,refresh,schedule,view:()=>({...view}),identity:identity.id,
+    const riskSignature = () => {
+      const meta = JSON.parse(store.getItem('pocket-device-sync-v1') || 'null');
+      if (meta?.uid && meta.uid !== uid) throw Error('设备状态账号已变化，请重新核验。');
+      return JSON.stringify(peers.filter(peer=>peer.generation === (meta?.generation || lastHead?.generation) && (peer.pending === 'dirty' || peer.hasChanges === true)).map(peer=>[peer.deviceId,peer.sequence,peer.generation]));
+    };
+    function assertSync(action, {controlled = false, permit = null} = {}) {
+      if (!['save','load'].includes(action)) return;
+      if (!active()) throw Error('设备状态会话已变化，请重新核验。');
+      const signature = riskSignature();
+      if (signature === '[]') return signature;
+      if (action === 'load' && permit === signature) return signature;
+      if (permit !== null) throw Object.assign(Error('同步期间其他设备状态变化，原有数据及保护已保留。'),{code:'PEER_DIRTY_LOCKED'});
+      const meta = latestLocal?.meta;
+      if (action === 'load' && controlled && latestLocal?.dirty && meta?.uid === uid &&
+          latestLocal.core === JSON.stringify(core.map(key=>[key,store.getItem(key)])) &&
+          latestPosition === store.getItem('pocket-learning-continuation-v1') &&
+          sameBase(meta,JSON.parse(store.getItem('pocket-device-sync-v1') || 'null'))) return signature;
+      throw Object.assign(Error(view.reason || '其他设备存在未上传进度，请先在对应设备保存至云端。'),{code:'PEER_DIRTY_LOCKED'});
+    }
+    return Object.freeze({start,refresh,schedule,assertSync,view:()=>({...view}),identity:identity.id,
       invalidateVersion(){versionCheckedAt=0;checkedAt=0;presentAgain();},
       diagnostics:()=>({deviceId:identity.id,deviceType,uid,state:{...view},serverConfirmed:complete,peerCount:peers.length}),
       stop(){stopped=true;epoch++;clearTimer(timer);cancelExpiry();unsubscribe?.();unsubscribe=null;
         global.document?.removeEventListener?.('visibilitychange',foreground);
         global.removeEventListener?.('pageshow',foreground);global.removeEventListener?.('focus',foreground);}});
   }
-  let session = null, suspended = 0;
+  let session = null, suspended = 0, operation = null;
   global.PocketDeviceStatus = Object.freeze({IDENTITY,CONTROL,FRESH_MS,classify,create,
-    attach(options){session?.stop();session=create({...options,current:()=>!suspended && options.current()});session.start();return session;},
+    attach(options){session?.stop();session=create({...options,current:options.current,reportAllowed:()=>!suspended});session.start();return session;},
     detach(){session?.stop();session=null;},
     changed(key){if(!suspended && (core.includes(key) || key === 'pocket-learning-continuation-v1'))session?.schedule(true);},
-    async manual(work){suspended++;try{return await work();}finally{suspended--;session?.schedule();}},
+    async prepareSync(action, controlled = false){await session?.refresh({force:true});session?.assertSync(action,{controlled});},
+    assertSync(action, options = {}){return session?.assertSync(action || operation?.action,{...options,permit:operation?.session === session && action !== 'save' ? operation?.permit : null});},
+    async manual(work, {action, controlled = false} = {}){
+      if (operation) throw Error('云端存档操作正在执行，请等待完成。');
+      const permit = session?.assertSync(action,{controlled});
+      operation = {action,permit,session};suspended++;
+      try{return await work();}finally{suspended--;operation=null;session?.schedule();}
+    },
     schedule(){session?.schedule();},
     invalidateVersion(){session?.invalidateVersion();},
     check(version){return session?.refresh({version}) || Promise.resolve({kind:'unknown',blocked:false});},

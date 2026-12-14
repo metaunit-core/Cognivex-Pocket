@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-diag.1-62d371df1da5", "2cb04c4639afd8cab4ec3d7be4586a6dfd7aa8e31a3946f57675eeaed133fd36");
+globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-diag.1-5a4f4c103775", "672a68a21773a23946a7c337f0a7b884ae2212b9843458f94b7c1dfe8c2c5884");
 (function (global) {
   'use strict';
   const get = id => document.getElementById(id);
@@ -20,6 +20,8 @@ globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-dia
   const archiveHint = document.createElement('p');archiveHint.id='cloud-archive-reminder';archiveHint.setAttribute('role','status');
   archive.append(archiveHint);
   let deviceView = null;
+  const peerLocked = () => env.mode === 'cloud-sync' && deviceView?.kind === 'D' && deviceView.blocked;
+  archive.querySelectorAll('button strong').forEach(node => node.insertAdjacentHTML('afterbegin','<svg class="sync-lock-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>'));
   function archiveReminders(reminder = {unknown:true}) {
     const save=archive.querySelector('[data-action="save"]'),load=archive.querySelector('[data-action="load"]');
     const loadNeeded = reminder.load || session?.kind === 'newer';
@@ -32,6 +34,7 @@ globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-dia
     archiveHint.textContent=[reminder.save?'离开本设备前，请保存最新学习进度':'',reminder.load?'开始学习前，请接续最新云端进度':'',
       reminder.conflict?'双方状态需核对，保留现有冲突保护，请勿覆盖':'',reminder.unknown?'云端状态待核验':''].filter(Boolean).join('；');
     if (deviceView && !reminder.conflict && !reminder.unknown) archiveHint.textContent = deviceView.reason;
+    if (peerLocked()) archiveHint.textContent = deviceView.reason;
   }
   let archiveBusy = false, session = null;
   function confirmCloudRecovery() {
@@ -64,6 +67,11 @@ globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-dia
   function accountControls() {
     archive.querySelectorAll('button').forEach(node => { node.disabled = archiveBusy || accountState !== 'signed-in' || dataState !== 'ready'; });
     if (session && !['ready','local'].includes(session.kind)) archive.querySelector('[data-action="save"]').disabled = true;
+    if (deviceView?.peerConflict) archive.querySelector('[data-action="save"]').disabled = true;
+    archive.querySelectorAll('button').forEach(node => {
+      node.classList.toggle('peer-sync-locked',!!peerLocked());
+      if (peerLocked()) node.disabled = true;
+    });
     accountRetry.hidden = accountState !== 'error' && dataState !== 'error' && session?.kind !== 'unknown';
     accountRetry.textContent = accountState === 'signed-in' ? dataState === 'ready' ? '重新核验云端状态' : '重新核验学习数据' : '重新核验云端账号';
     if (env.mode === 'cloud-sync' && accountState !== 'signed-in') homeStatus.textContent = accountState === 'loading' ? '正在核验云端账号…' : accountState === 'signed-out' ? '尚未登录云端账号，请主动打开设置登录。' : accountReason || '云端账号核验失败，请重新核验。';
@@ -81,7 +89,7 @@ globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-dia
     if (button) void archiveAction(button.dataset.action);
   });
   async function archiveAction(action) {
-    if (archiveBusy) return false;
+    if (archiveBusy || peerLocked()) return false;
     const button = archive.querySelector('[data-action="' + action + '"]');
     if (!button) return false;
     let success = false;
@@ -94,7 +102,7 @@ globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-dia
       get('cloud-archive-result').textContent = button.dataset.action === 'save' ? '保存成功，完整学习存档已读回校验。' : '接续成功，已恢复最新完整学习状态。';
     } catch (error) {
       get('cloud-archive-result').textContent = '未完成：' + error.message + ' 原有学习数据已保留，可在排除原因后重试。';
-      if (button.dataset.action === 'load') {
+      if (button.dataset.action === 'load' && !(error.code === 'PEER_DIRTY_LOCKED' && peerLocked())) {
         try {
           const plan = await global.PocketDeviceCloud.acceptedCloudRecovery();
           if (await confirmCloudRecovery()) {
@@ -269,6 +277,7 @@ globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-dia
       archiveHint.textContent = value.reason;
       archiveHint.style.color = value.both ? '#94CDA9' : ['D','E','F'].includes(value.kind) ? 'var(--warning)' : '';
       archiveHint.hidden = archiveHint.textContent === homeStatus.textContent;
+      accountControls();
     },
     preserveInput(node) { if (editable(node)) pending.add(node); },
     sessionState(value) {

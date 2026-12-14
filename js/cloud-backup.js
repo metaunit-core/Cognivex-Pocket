@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/cloud-backup.js", "2026.12.06-archive-diag.1-62d371df1da5", "ecd572759862d1b1da7772e07af38a17f9afbe5f5e4061485af7fb1e663e3fe6");
+globalThis.PocketBuild?.register("js/cloud-backup.js", "2026.12.06-archive-diag.1-5a4f4c103775", "e596ee63c61eaa82c311cdf9757c0a9bbb654e2951d24c82fa58768e1839f4e1");
 (function (global) {
   'use strict';
   const pocketLocalStore = globalThis.PocketEnvironment.requireStorage();
@@ -303,7 +303,7 @@ globalThis.PocketBuild?.register("js/cloud-backup.js", "2026.12.06-archive-diag.
       timer = setTimer(() => { timer = null; return sync().catch(() => {}); }, delay);
     }
     async function upload(captured, expected, token, uid, deleting = false, generation = null, uploadId = null, beforeCommit = () => {}, operationGuard = () => {}) {
-      const guard = () => { check(token, uid, deleting); operationGuard(); };
+      const guard = () => { check(token, uid, deleting); global.PocketDeviceStatus?.assertSync('save'); operationGuard(); };
       const text = JSON.stringify(captured.backup);
       const bytes = new TextEncoder().encode(text).length;
       if (bytes > 32 * 1024 * 1024) throw Error('完整备份超过 32 MiB 安全上限，请导出并联系维护者升级。');
@@ -488,10 +488,12 @@ globalThis.PocketBuild?.register("js/cloud-backup.js", "2026.12.06-archive-diag.
       return { uid, token, id, snapshot, original, rescueKey, rescueText };
     }
     async function applyRestore(prepared) {
+      global.PocketDeviceStatus?.assertSync('load');
       check(prepared.token, prepared.uid); signal.ensureReady();
       if (pocketLocalStore.getItem(prepared.rescueKey) !== prepared.rescueText) throw Error('应急副本已变化或丢失，禁止恢复。');
       if (JSON.stringify(rawEntries()) !== JSON.stringify(prepared.original)) throw Error('本地数据已变化，请重新预览恢复。');
       const head = await adapter.head(prepared.uid); check(prepared.token, prepared.uid);
+      global.PocketDeviceStatus?.assertSync('load');
       const originalControl = control();
       pocketLocalStore.setItem(JOURNAL, JSON.stringify({ version: 1, entries: prepared.original, originalControl }));
       try {

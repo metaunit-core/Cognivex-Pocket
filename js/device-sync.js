@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/device-sync.js", "2026.12.06-archive-diag.1-62d371df1da5", "907b1e3b9a9be03ebcebc36169f79a6d28e7afc098a6e95514d92b7eb32e4a5e");
+globalThis.PocketBuild?.register("js/device-sync.js", "2026.12.06-archive-diag.1-5a4f4c103775", "391c6ed86ce157594f08974f7e78f17a5642e84a732cdd60ea33bf5a70dca5a5");
 (function (global) {
   'use strict';
   const STORE = global.PocketEnvironment.requireStorage();
@@ -169,6 +169,7 @@ globalThis.PocketBuild?.register("js/device-sync.js", "2026.12.06-archive-diag.1
     }
     function guard(token, uid) {
       global.PocketEnvironment.assertFirebaseAllowed();
+      global.PocketDeviceStatus?.assertSync();
       if (controlledReceive) recoveryRead(() => global.PocketCloudSignal?.ensureReady());
       else global.PocketCloudSignal?.ensureReady();
       if (disposed || epoch !== token || user?.uid !== uid) throw Error('同步会话已取消。');
@@ -485,6 +486,7 @@ globalThis.PocketBuild?.register("js/device-sync.js", "2026.12.06-archive-diag.1
         if (authorization.id === recoveryPlan?.id) recoveryPlan = null;
         return {cancelled:true};
       }
+      global.PocketDeviceStatus?.assertSync('load',{controlled:true});
       const work = async () => {
         const token = epoch, uid = user.uid;
         const continuation = global.PocketLearningContinuation;
@@ -912,6 +914,7 @@ globalThis.PocketBuild?.register("js/device-sync.js", "2026.12.06-archive-diag.1
       request();
     });
     async function archive(action) {
+      global.PocketDeviceStatus?.assertSync(action);
       if (action === 'load') {
         const meta = readMeta(), receipt = JSON.parse(STORE.getItem(RECOVERY) || 'null');
         if (STORE.getItem(JOURNAL) || receipt && receipt.value?.phase !== 'complete' || meta?.conflict || meta && text(entries()) !== meta.base) {

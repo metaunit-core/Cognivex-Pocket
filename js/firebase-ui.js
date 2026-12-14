@@ -1,6 +1,6 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/firebase-ui.js", "2026.12.06-archive-diag.1-62d371df1da5", "3d337631e22f0312be33fb028b392fbcab710229c753bdac762c0533d6b69af3");
-import { connectFirebase } from './firebase-adapter.js?v=2026.12.06-archive-diag.1-62d371df1da5';
+globalThis.PocketBuild?.register("js/firebase-ui.js", "2026.12.06-archive-diag.1-5a4f4c103775", "bb51de512dc78402b8dfd2511a6203afe2c529359763cf8d84a30606b8177be4");
+import { connectFirebase } from './firebase-adapter.js?v=2026.12.06-archive-diag.1-5a4f4c103775';
   const pocketLocalStore = globalThis.PocketEnvironment.requireStorage();
 
 const get = id => document.getElementById(id);
@@ -386,11 +386,15 @@ globalThis.PocketDeviceCloud = Object.freeze({
     await connect();
     if (accountState !== 'signed-in') throw Error(accountState === 'loading' ? '正在核验云端账号，请稍后重试。' : accountState === 'signed-out' ? '尚未登录，请主动打开设置登录。' : '云端账号核验失败，请先重新核验。');
     if (dataState !== 'ready') throw Error(dataReason || '学习数据安全核验尚未完成：' + dataStage);
-    const devices = await globalThis.PocketDeviceStatus?.check();
-    if (action === 'save' && devices?.blocked) throw Error(devices.reason);
-    return globalThis.PocketDeviceStatus ? globalThis.PocketDeviceStatus.manual(()=>deviceSync.archive(action)) : deviceSync.archive(action);
+    await globalThis.PocketDeviceStatus?.prepareSync(action);
+    return globalThis.PocketDeviceStatus ? globalThis.PocketDeviceStatus.manual(()=>deviceSync.archive(action),{action}) : deviceSync.archive(action);
   },
-  async acceptedCloudRecovery(confirmed) { await connect(); return globalThis.PocketDeviceStatus ? globalThis.PocketDeviceStatus.manual(()=>deviceSync.acceptedCloudRecovery(confirmed)) : deviceSync.acceptedCloudRecovery(confirmed); },
+  async acceptedCloudRecovery(confirmed) {
+    await connect();
+    if (confirmed?.cancel) return deviceSync.acceptedCloudRecovery(confirmed);
+    await globalThis.PocketDeviceStatus?.prepareSync('load',true);
+    return globalThis.PocketDeviceStatus ? globalThis.PocketDeviceStatus.manual(()=>deviceSync.acceptedCloudRecovery(confirmed),{action:'load',controlled:true}) : deviceSync.acceptedCloudRecovery(confirmed);
+  },
   requestSync(delay = 0) { deviceSync?.request(delay); },
   identity: () => { const user = engine?.view().user; return user ? { uid: user.uid } : null; },
   async readTransactionCloud({ metadataOnly = false } = {}) {
