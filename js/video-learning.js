@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/video-learning.js", "2026.12.06-archive-diag.1-ac18e8fc2937", "33cdb9c40fd477f6eddd175f5bd65d59d88c307c5e4c3738cbf1746c41bda1f5");
+globalThis.PocketBuild?.register("js/video-learning.js", "2026.12.06-archive-diag.1-62d371df1da5", "33cdb9c40fd477f6eddd175f5bd65d59d88c307c5e4c3738cbf1746c41bda1f5");
 (function (global) {
   'use strict';
   const modes=Object.freeze({intro:'知识模块速通',continuous:'分段看＋独立重做',question:'逐题突破'});

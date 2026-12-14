@@ -124,6 +124,34 @@ service cloud.firestore {
         allow delete: if owner(uid) && staleUpload(uid, id);
       }
     }
+    function validDeviceStatus(uid, deviceId) {
+      let d = request.resource.data;
+      return d.keys().hasAll(['schemaVersion', 'clientBuild', 'uid', 'deviceId', 'deviceType', 'generation', 'baseline', 'coreHash', 'positionHash', 'pending', 'hasChanges', 'modifiedAt', 'sequence', 'reportedAt'])
+        && d.keys().hasOnly(['schemaVersion', 'clientBuild', 'uid', 'deviceId', 'deviceType', 'generation', 'baseline', 'coreHash', 'positionHash', 'pending', 'hasChanges', 'modifiedAt', 'sequence', 'reportedAt'])
+        && d.schemaVersion == 1 && d.uid == uid && d.deviceId == deviceId
+        && deviceId.matches('^[a-f0-9-]{36}$')
+        && d.clientBuild is string && d.clientBuild.size() > 0 && d.clientBuild.size() <= 100
+        && d.deviceType in ['phone', 'tablet', 'unknown']
+        && d.pending in ['clean', 'dirty', 'unknown', 'protected']
+        && d.hasChanges is bool && (d.pending != 'clean' || d.hasChanges == false) && (d.pending != 'dirty' || d.hasChanges == true)
+        && active(uid, d.generation)
+        && d.baseline.keys().hasAll(['generation', 'revision', 'snapshotId'])
+        && d.baseline.keys().hasOnly(['generation', 'revision', 'snapshotId'])
+        && d.baseline.generation == d.generation && d.baseline.revision is int
+        && d.baseline.revision >= 1 && d.baseline.revision <= get(cyclePath(uid)).data.lastRevision
+        && d.baseline.snapshotId is string && d.baseline.snapshotId.size() > 0 && d.baseline.snapshotId.size() <= 64
+        && hash(d.coreHash) && hash(d.positionHash)
+        && (d.modifiedAt == null || (d.modifiedAt is int && d.modifiedAt >= 0 && d.modifiedAt <= request.time.toMillis()))
+        && d.sequence is int && d.sequence > 0 && d.sequence <= 9007199254740991
+        && d.reportedAt == request.time;
+    }
+    match /users/{uid}/deviceStates/{deviceId} {
+      allow read: if owner(uid);
+      allow create: if owner(uid) && validDeviceStatus(uid, deviceId) && request.resource.data.sequence == 1;
+      allow update: if owner(uid) && validDeviceStatus(uid, deviceId)
+        && request.resource.data.sequence == resource.data.sequence + 1;
+      allow delete: if false;
+    }
     match /{document=**} { allow read, write: if false; }
   }
 }

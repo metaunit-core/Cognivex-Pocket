@@ -1,7 +1,7 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/firebase-adapter.js", "2026.12.06-archive-diag.1-ac18e8fc2937", "7c167b46b9c126ff3a6535a80ad35aef16e7d7f0b1ea3a2944d93e4af2a2248a");
+globalThis.PocketBuild?.register("js/firebase-adapter.js", "2026.12.06-archive-diag.1-62d371df1da5", "1b72f803742872b2bd14796bbfe1af27fa5cb1f89b0290f8cdc1ebc1802b18c2");
 // Browser-only official modular SDK; tests inject an isolated adapter instead.
-import { firebaseConfig, SDK_VERSION } from './firebase-config.js?v=2026.12.06-archive-diag.1-ac18e8fc2937';
+import { firebaseConfig, SDK_VERSION } from './firebase-config.js?v=2026.12.06-archive-diag.1-62d371df1da5';
 
 export async function connectFirebase() {
   if (globalThis.PocketEnvironment?.firebaseAllowed !== true) throw Error('测试环境或环境配置未就绪：禁止连接 Firebase。');
@@ -24,6 +24,32 @@ export async function connectFirebase() {
   const data = async ref => { const snap = await dbSDK.getDocFromServer(ref); return snap.exists() ? snap.data() : null; };
   function assertUser(uid) { globalThis.PocketEnvironment.assertFirebaseAllowed(); if (auth.currentUser?.uid !== uid) throw Error('账号不匹配，已停止云端操作。'); }
   const adapter = {
+    async readDeviceStates(uid) {
+      assertUser(uid);
+      const result = await dbSDK.getDocsFromServer(dbSDK.collection(db, root(uid) + '/deviceStates'));
+      assertUser(uid);
+      return result.docs.map(item=>item.data());
+    },
+    watchDeviceStates(uid, handler, failed) {
+      assertUser(uid);
+      return dbSDK.onSnapshot(dbSDK.collection(db, root(uid) + '/deviceStates'), {includeMetadataChanges:true}, snapshot=>{
+        if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return;
+        try { assertUser(uid); handler(snapshot.docs.map(item=>item.data())); } catch(error) { failed(error); }
+      },failed);
+    },
+    async reportDeviceStatus(uid, id, value, guard) {
+      assertUser(uid); guard();
+      const ref = dbSDK.doc(db,root(uid) + '/deviceStates/' + id);
+      await dbSDK.runTransaction(db,async transaction=>{
+        const previous = await transaction.get(ref);
+        assertUser(uid); guard();
+        if (previous.exists() && Object.keys(value).every(key=>JSON.stringify(value[key]) === JSON.stringify(previous.data()[key]))) return;
+        transaction.set(ref,{...value,sequence:(previous.data()?.sequence || 0)+1,reportedAt:dbSDK.serverTimestamp()});
+      });
+      const result = await data(ref); assertUser(uid); guard();
+      if (!result || Object.keys(value).some(key=>JSON.stringify(value[key]) !== JSON.stringify(result[key]))) throw Error('设备状态报告读回不一致');
+      return result;
+    },
     watchHead(uid, handler, failed) {
       assertUser(uid);
       return dbSDK.onSnapshot(headRef(uid), { includeMetadataChanges: true }, snapshot => {

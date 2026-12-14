@@ -2034,4 +2034,4 @@ button.video-path-card { cursor:pointer; }
 .controlled-cloud-confirm .cloud-archive-grid > button { min-width: 0; min-height: 48px; padding: 10px; overflow-wrap: anywhere; }
 
 /* pocket-build-css */
-:root { --pocket-running-build: "2026.12.06-archive-diag.1-ac18e8fc2937"; }
+:root { --pocket-running-build: "2026.12.06-archive-diag.1-62d371df1da5"; }

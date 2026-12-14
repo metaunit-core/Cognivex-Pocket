@@ -1,6 +1,6 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/firebase-ui.js", "2026.12.06-archive-diag.1-ac18e8fc2937", "b5a7734d1c4478bb38b9c3ae664dabbd69a532c0a23e29df5ad01af78fc7de0b");
-import { connectFirebase } from './firebase-adapter.js?v=2026.12.06-archive-diag.1-ac18e8fc2937';
+globalThis.PocketBuild?.register("js/firebase-ui.js", "2026.12.06-archive-diag.1-62d371df1da5", "3d337631e22f0312be33fb028b392fbcab710229c753bdac762c0533d6b69af3");
+import { connectFirebase } from './firebase-adapter.js?v=2026.12.06-archive-diag.1-62d371df1da5';
   const pocketLocalStore = globalThis.PocketEnvironment.requireStorage();
 
 const get = id => document.getElementById(id);
@@ -132,6 +132,7 @@ async function connect() {
       globalThis.PocketCloudSession?.invalidate();
       bootstrapController = null; bootstrapUid = null;
       const token = ++authEpoch, currentSync = deviceSync, currentEngine = engine;
+      globalThis.PocketDeviceStatus?.detach();
       const work = (async () => { try {
         const next = user ? { uid: user.uid, email: user.email } : null;
         await setupStage('学习同步任务准备', () => currentSync.setUser(null), token);
@@ -139,7 +140,26 @@ async function connect() {
         await setupStage('账号绑定检查', () => currentEngine.setUser(next), token);
         if (token !== authEpoch) return;
         await setupStage('学习同步引擎及云端版本检查', () => currentSync.setUser(next), token);
-        if (token === authEpoch) dataStatus('ready');
+        if (token === authEpoch) {
+          dataStatus('ready');
+          if (next) { try { globalThis.PocketDeviceStatus?.attach({adapter:service.adapter,store:pocketLocalStore,uid:next.uid,
+            deviceType:/iPad/.test(navigator.userAgent) || /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1 ? 'tablet' : /iPhone/.test(navigator.userAgent) ? 'phone' : 'unknown',
+            sha:globalThis.PocketCloudBackup.sha,
+            readVersion:()=>globalThis.PocketDeviceCloud.learningHead(),
+            current:()=>token === authEpoch && globalThis.PocketEnvironment.firebaseAllowed && accountState === 'signed-in',
+            localState:async()=>{
+              const original = pocketLocalStore.getItem('pocket-device-sync-v1'), meta = JSON.parse(original || 'null');
+              const core = JSON.stringify(globalThis.PocketDeviceSync.KEYS.map(key=>[key,pocketLocalStore.getItem(key)]));
+              const dirtyPosition = await globalThis.PocketLearningContinuation.archivePending(next.uid);
+              if (!meta || meta.uid !== next.uid || original !== pocketLocalStore.getItem('pocket-device-sync-v1') || core !== JSON.stringify(globalThis.PocketDeviceSync.KEYS.map(key=>[key,pocketLocalStore.getItem(key)]))) throw Error('设备状态绑定或学习数据变化');
+              const position = JSON.stringify(JSON.parse(pocketLocalStore.getItem(dirtyPosition ? 'pocket-learning-continuation-v1' : 'pocket-learning-continuation-control-v1') || 'null')?.position || null);
+              let protectedState = false;
+              try { globalThis.PocketDeviceSync.recoveryReady(); globalThis.PocketCloudSignal.ensureReady(); } catch (_) { protectedState = true; }
+              return {meta,core,position,dirty:core !== meta.base || dirtyPosition,protected:protectedState};
+            },onChange:value=>globalThis.PocketDeviceSyncUI?.deviceState?.(value)}); }
+            catch(error) { globalThis.PocketDeviceSyncUI?.deviceState?.({kind:'unknown',blocked:false,reason:'其他设备状态未核验：'+error.message}); }
+          }
+        }
       } catch (error) {
         if (token === authEpoch && attempt === accountAttempt) {
           authEpoch++;
@@ -150,7 +170,7 @@ async function connect() {
       })();
       setupTask = {uid:user?.uid || null,promise:work};
       return work;
-    }, () => { if (attempt === accountAttempt) { authEpoch++; setupTask = null; accountStatus('error', '云端账号加载失败，请点击「重新核验云端账号」；本机数据已保留。'); } });
+    }, () => { if (attempt === accountAttempt) { authEpoch++; globalThis.PocketDeviceStatus?.detach(); setupTask = null; accountStatus('error', '云端账号加载失败，请点击「重新核验云端账号」；本机数据已保留。'); } });
     render(engine.view());
     return service;
   })();
@@ -309,6 +329,7 @@ function modeControls() {
   globalThis.PocketSyncWizard?.refresh();
 }
 async function stopCloud() {
+  globalThis.PocketDeviceStatus?.detach();
   accountAttempt++; clearTimeout(accountTimer); accountTimer = null;
   accountStatus('local');
   dataStatus('idle'); setupTask = null;
@@ -350,6 +371,7 @@ globalThis.PocketDeviceCloud = Object.freeze({
     if (!globalThis.PocketEnvironment.firebaseAllowed) return;
     if (connecting) return;
     accountAttempt++; authEpoch++; clearTimeout(accountTimer); accountTimer = null;
+    globalThis.PocketDeviceStatus?.detach();
     accountStatus('loading');
     dataStatus('idle'); setupTask = null;
     stopAuth?.(); stopAuth = null;
@@ -364,9 +386,11 @@ globalThis.PocketDeviceCloud = Object.freeze({
     await connect();
     if (accountState !== 'signed-in') throw Error(accountState === 'loading' ? '正在核验云端账号，请稍后重试。' : accountState === 'signed-out' ? '尚未登录，请主动打开设置登录。' : '云端账号核验失败，请先重新核验。');
     if (dataState !== 'ready') throw Error(dataReason || '学习数据安全核验尚未完成：' + dataStage);
-    return deviceSync.archive(action);
+    const devices = await globalThis.PocketDeviceStatus?.check();
+    if (action === 'save' && devices?.blocked) throw Error(devices.reason);
+    return globalThis.PocketDeviceStatus ? globalThis.PocketDeviceStatus.manual(()=>deviceSync.archive(action)) : deviceSync.archive(action);
   },
-  async acceptedCloudRecovery(confirmed) { await connect(); return deviceSync.acceptedCloudRecovery(confirmed); },
+  async acceptedCloudRecovery(confirmed) { await connect(); return globalThis.PocketDeviceStatus ? globalThis.PocketDeviceStatus.manual(()=>deviceSync.acceptedCloudRecovery(confirmed)) : deviceSync.acceptedCloudRecovery(confirmed); },
   requestSync(delay = 0) { deviceSync?.request(delay); },
   identity: () => { const user = engine?.view().user; return user ? { uid: user.uid } : null; },
   async readTransactionCloud({ metadataOnly = false } = {}) {

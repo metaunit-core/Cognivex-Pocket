@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/environment.js", "2026.12.06-archive-diag.1-ac18e8fc2937", "d5a31eadd30dcd165e689605845104a3950f087c2f98e974e2148577c8024a67");
+globalThis.PocketBuild?.register("js/environment.js", "2026.12.06-archive-diag.1-62d371df1da5", "e7e01ebd94f50ce8923e1802fe90a21f8faf2b00aae653d4584d4441b8f59489");
 (function (global) {
   'use strict';
   const BLOCKED = '安全阻断：环境初始化失败，已停止学习存储与 Firebase。请检查页面文件后重新加载。';
@@ -41,13 +41,17 @@ globalThis.PocketBuild?.register("js/environment.js", "2026.12.06-archive-diag.1
       getItem(key) { ready(); return native.getItem(key); },
       setItem(key, value) {
         ready();
-        if (native.getItem(String(key)) !== String(value)) learningWrite(key);
+        const changed = native.getItem(String(key)) !== String(value);
+        if (changed) learningWrite(key);
         native.setItem(String(key), String(value));
+        if (changed) global.PocketDeviceStatus?.changed(String(key));
       },
       removeItem(key) {
         ready();
-        if (native.getItem(String(key)) !== null) learningWrite(key);
+        const changed = native.getItem(String(key)) !== null;
+        if (changed) learningWrite(key);
         native.removeItem(String(key));
+        if (changed) global.PocketDeviceStatus?.changed(String(key));
       },
       clear() { throw Error('禁止批量清除正式学习存储。'); }
     });

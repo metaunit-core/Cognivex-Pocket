@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-diag.1-ac18e8fc2937", "e8430b6dbf4633364fc5ddbc61708d12ce54d4603f600371bf334d2b67901d60");
+globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-diag.1-62d371df1da5", "2cb04c4639afd8cab4ec3d7be4586a6dfd7aa8e31a3946f57675eeaed133fd36");
 (function (global) {
   'use strict';
   const get = id => document.getElementById(id);
@@ -19,6 +19,7 @@ globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-dia
   homeStatus.after(archive);
   const archiveHint = document.createElement('p');archiveHint.id='cloud-archive-reminder';archiveHint.setAttribute('role','status');
   archive.append(archiveHint);
+  let deviceView = null;
   function archiveReminders(reminder = {unknown:true}) {
     const save=archive.querySelector('[data-action="save"]'),load=archive.querySelector('[data-action="load"]');
     const loadNeeded = reminder.load || session?.kind === 'newer';
@@ -30,6 +31,7 @@ globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-dia
     load.querySelector('span').textContent=loadNeeded?'发现更新的云端存档':'恢复最新完整状态';
     archiveHint.textContent=[reminder.save?'离开本设备前，请保存最新学习进度':'',reminder.load?'开始学习前，请接续最新云端进度':'',
       reminder.conflict?'双方状态需核对，保留现有冲突保护，请勿覆盖':'',reminder.unknown?'云端状态待核验':''].filter(Boolean).join('；');
+    if (deviceView && !reminder.conflict && !reminder.unknown) archiveHint.textContent = deviceView.reason;
   }
   let archiveBusy = false, session = null;
   function confirmCloudRecovery() {
@@ -38,6 +40,12 @@ globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-dia
       dialog.id = 'controlled-cloud-confirm';
       dialog.className = 'controlled-cloud-confirm';
       dialog.innerHTML = '<h2>以云端学习进度为准？</h2><p>云端存档已通过完整性核验。</p><p>本机尚未上传的学习进度将被替换，原有数据及学习位置会先完整备份并核验。</p><div class="cloud-archive-grid"><button type="button" class="secondary" data-choice="cancel">取消</button><button type="button" data-choice="receive">从云端接续</button></div>';
+      if (['E','F'].includes(global.PocketDeviceStatus?.state()?.kind)) {
+        dialog.querySelector('h2').textContent = '使用最新云端进度？';
+        const status = global.PocketDeviceStatus.state(), time = value=>value ? new Date(value).toLocaleString() : '未知';
+        dialog.querySelectorAll('p')[0].textContent = '本地未上传进度：' + time(status.modifiedAt) + '；云端保存时间：' + time(status.cloudSavedAt) + '（实际学习修改时间未知）。';
+        dialog.querySelectorAll('p')[1].textContent = '接续后将使用云端学习进度，本机尚未上传的进度会先生成安全副本。';
+      }
       let settled = false;
       const finish = confirmed => { if (settled) return; settled = true; dialog.close(); dialog.remove(); resolve(confirmed); };
       dialog.addEventListener('click', event => { const button = event.target.closest('[data-choice]'); if (button) finish(button.dataset.choice === 'receive'); });
@@ -61,6 +69,7 @@ globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-dia
     if (env.mode === 'cloud-sync' && accountState !== 'signed-in') homeStatus.textContent = accountState === 'loading' ? '正在核验云端账号…' : accountState === 'signed-out' ? '尚未登录云端账号，请主动打开设置登录。' : accountReason || '云端账号核验失败，请重新核验。';
     else if (env.mode === 'cloud-sync') homeStatus.textContent = dataState === 'error' ? '云端账号已连接；' + dataReason : dataState === 'loading' || dataState === 'idle' ? '云端账号已连接；正在核验学习数据' + (dataStage ? '：' + dataStage : '…') : '云端账号已连接；' + syncStatus;
     if (env.mode === 'cloud-sync' && accountState === 'signed-in' && dataState === 'ready' && session && !['ready','local'].includes(session.kind)) homeStatus.textContent = session.reason;
+    archiveHint.hidden = archiveHint.textContent === homeStatus.textContent;
   }
   function archiveVisibility() {
     const hidden = env.mode !== 'cloud-sync';
@@ -158,6 +167,7 @@ globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-dia
       const report = await global.PocketDeviceCloud.inspect();
       const counts = value => `资料 ${value.materials} · Group ${value.groups} · Run ${value.runs}`;
       get('device-sync-report').textContent = `本机：${counts(report.counts.local)}\n云端：${counts(report.counts.remote)}\n学习数据：${report.localText === report.remoteText ? '一致' : '不同，禁止自动覆盖'}\n差异字段（包含历史及学习断点）：${report.differences.changedFields.join('、') || '无'}\n本机独有资料 ID：${report.differences.onlyLocal.join('、') || '无'}\n云端独有资料 ID：${report.differences.onlyCloud.join('、') || '无'}\n云端版本：${report.remote.head.revision}\n生产自动同步仍锁定。请分别导出手机、平板和云端备份，核对历史、学习断点及权威版本；本次检查没有初始化同步。`;
+      get('device-sync-report').textContent += '\n设备状态（只读）：' + JSON.stringify(global.PocketDeviceStatus?.diagnostics() || {state:'unavailable'});
     } catch (error) { get('device-sync-report').textContent = '检查未完成：' + error.message; }
     finally { get('device-sync-inspect').disabled = env.mode !== 'cloud-sync'; }
   });
@@ -254,6 +264,12 @@ globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-dia
     return pending.size > 0;
   }
   global.PocketDeviceSyncUI = Object.freeze({ render, hasUnsubmitted, archiveAction,
+    deviceState(value) {
+      deviceView = value;
+      archiveHint.textContent = value.reason;
+      archiveHint.style.color = value.both ? '#94CDA9' : ['D','E','F'].includes(value.kind) ? 'var(--warning)' : '';
+      archiveHint.hidden = archiveHint.textContent === homeStatus.textContent;
+    },
     preserveInput(node) { if (editable(node)) pending.add(node); },
     sessionState(value) {
       session = value; accountControls();

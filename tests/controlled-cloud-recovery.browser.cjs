@@ -5,7 +5,8 @@ const assert = require('node:assert/strict');
 const playwright = require(path.join(path.dirname(process.execPath),'node_modules/playwright'));
 const root = path.resolve(__dirname,'..');
 const resetTest = process.env.POCKET_RESET_TEST === '1';
-const output = path.join(root,resetTest ? 'artifacts/reset-protection-20261214' : 'artifacts/controlled-cloud-recovery-20261214');
+const task06Test = process.env.POCKET_TASK06_TEST === '1';
+const output = path.join(root,task06Test ? 'artifacts/task06-device-status/recovery-integration' : resetTest ? 'artifacts/reset-protection-20261214' : 'artifacts/controlled-cloud-recovery-20261214');
 const url = 'https://metaunit-core.github.io/Cognivex-Pocket/';
 (async()=>{
   fs.mkdirSync(output,{recursive:true});
@@ -67,6 +68,23 @@ const url = 'https://metaunit-core.github.io/Cognivex-Pocket/';
         window.PocketDeviceCloud={archive:action=>engine.archive(action),acceptedCloudRecovery:plan=>engine.acceptedCloudRecovery(plan),accountStatus:()=>({state:'signed-in'}),dataStatus:()=>({state:'ready'}),requestSync(){}};
         PocketDeviceSyncUI.setAccountState('signed-in');PocketDeviceSyncUI.setDataState('ready');
       },resetTest);
+      if (task06Test) await page.evaluate(async()=>{
+        const store=PocketEnvironment.requireStorage(),remote=isolatedRecovery.remote,records=new Map(),original=PocketDeviceCloud;
+        window.PocketDeviceCloud={...original,
+          archive:action=>PocketDeviceStatus.manual(()=>original.archive(action)),
+          acceptedCloudRecovery:plan=>PocketDeviceStatus.manual(()=>original.acceptedCloudRecovery(plan)),
+          learningHead:async()=>({uid:remote.uid,head:remote.head,generation:remote.generation}),watchLearningHead:()=>()=>{}};
+        const adapter={watchDeviceStates:()=>()=>{},readDeviceStates:async()=>[...records.values()],
+          reportDeviceStatus:async(uid,id,value,guard)=>{guard();const result={...value,sequence:(records.get(id)?.sequence||0)+1,reportedAt:Date.now()};records.set(id,result);return result;}};
+        const status=PocketDeviceStatus.attach({adapter,store,uid:remote.uid,deviceType:'tablet',sha:PocketCloudBackup.sha,
+          readVersion:PocketDeviceCloud.learningHead,current:()=>PocketEnvironment.mode==='cloud-sync',
+          localState:async()=>{
+            const meta=JSON.parse(store.getItem(PocketDeviceSync.META)),core=JSON.stringify(PocketDeviceSync.KEYS.map(key=>[key,store.getItem(key)]));
+            const dirty=await PocketLearningContinuation.archivePending(remote.uid);
+            return {meta,core,position:JSON.stringify(JSON.parse(store.getItem(dirty?PocketLearningContinuation.KEY:PocketLearningContinuation.CONTROL)||'null')?.position||null),dirty:core!==meta.base||dirty};
+          },onChange:value=>PocketDeviceSyncUI.deviceState(value)});
+        await status.refresh({report:true});
+      });
       if (resetTest && width===402) {
         const before=await page.evaluate(()=>{const store=PocketEnvironment.requireStorage();return JSON.stringify(PocketTransactionEvidence.RECORDS.concat(PocketLearningBackup.KEYS.map(item=>item.key)).map(key=>[key,store.getItem(key)]));});
         const download=page.waitForEvent('download');

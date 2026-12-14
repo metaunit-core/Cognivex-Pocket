@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/cloud-session.js", "2026.12.06-archive-diag.1-ac18e8fc2937", "def11358c5cfc3923a95dc487c36ec622962df61d6bff5684707be6991a4312d");
+globalThis.PocketBuild?.register("js/cloud-session.js", "2026.12.06-archive-diag.1-62d371df1da5", "26307df49799e4e70b3fee9ee4de95a3280b656f6e17835dab03289235b639ac");
 (function (global) {
   'use strict';
   const core = ['cognivex-pocket-state', 'pocket-training-sop-model-v1', 'pocket-listening-start-v1'];
@@ -16,7 +16,7 @@ globalThis.PocketBuild?.register("js/cloud-session.js", "2026.12.06-archive-diag
   const inputEpoch = new WeakMap();
   let versionTask = null, versionEpoch = 0, scheduled = null;
   const transient = error => ['unavailable','deadline-exceeded','network-request-failed','auth/network-request-failed','CLOUD_VERSION_TIMEOUT'].includes(error?.code);
-  function invalidateVersion() { versionEpoch++; versionTask = null; }
+  function invalidateVersion() { versionEpoch++; versionTask = null; global.PocketDeviceStatus?.invalidateVersion(); }
   function readVersion({uid, generation, scope, read: fetchVersion, current}) {
     const key = JSON.stringify([uid,generation,scope,global.PocketEnvironment.mode]);
     if (versionTask?.key === key) return versionTask.promise;
@@ -104,7 +104,12 @@ globalThis.PocketBuild?.register("js/cloud-session.js", "2026.12.06-archive-diag
         if (store.getItem('pocket-device-sync-journal-v1') || store.getItem('pocket-relearning-repair-journal-v1') || receipt && receipt.value?.phase !== 'complete') publish('protected', '存在未完成事务，请使用原从云端接续或事务证据导出入口处理。');
         else if (meta.conflict || changed && localChanged) publish('conflict', '双方存在不同的新进度或既有冲突，已暂停学习写入；请使用现有冲突诊断和安全备份。');
         else if (changed) publish('newer', '云端存在更新的学习进度。请先从云端接续。');
-        else publish('ready', '云端版本已核验');
+        else {
+          const devices = await global.PocketDeviceStatus?.check(result);
+          if (token !== epoch) return state;
+          if (devices?.blocked) publish('peer-dirty', devices.reason);
+          else publish('ready', '云端版本已核验');
+        }
         if (!unsubscribe) unsubscribe = global.PocketDeviceCloud.watchLearningHead(head => {
           if (token !== epoch || local()) return;
           if (!same(head, remote) || head?.dataHash !== remote?.dataHash) {
@@ -198,6 +203,7 @@ globalThis.PocketBuild?.register("js/cloud-session.js", "2026.12.06-archive-diag
     if (local() || replayDepth || event.target.closest?.(safe)) return;
     const target = event.type === 'submit' ? event.target : event.target.closest?.('button, a, summary, input, textarea, select, [contenteditable="true"]');
     if (!target) return;
+    if (state.kind === 'peer-dirty' && event.type === 'click' && target.matches?.('#learned-material-details, .video-link-edit, summary')) return;
     if (event.type === 'click' || event.type === 'submit') {
       event.preventDefault(); event.stopImmediatePropagation();
       if (busy || exited) return;
@@ -238,6 +244,7 @@ globalThis.PocketBuild?.register("js/cloud-session.js", "2026.12.06-archive-diag
       scheduled = null;
       if (local()) return;
       global.PocketDeviceCloud?.requestSync?.(0);
+      global.PocketDeviceStatus?.schedule();
       void check();
     },0);
   };

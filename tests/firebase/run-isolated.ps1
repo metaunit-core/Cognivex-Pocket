@@ -1,3 +1,4 @@
+param([string]$TestCommand = 'node rules.spec.cjs && node generation-rules.spec.cjs && node head-integrity.spec.cjs', [string]$LogName = 'firebase-emulator-results.log')
 $ErrorActionPreference = 'Stop'
 $repository = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $tools = Join-Path $repository 'artifacts\firebase-emulator-tools'
@@ -13,7 +14,7 @@ if (Get-NetTCPConnection -LocalPort 8085 -State Listen -ErrorAction SilentlyCont
 $names = @('PATH','JAVA_HOME','HOME','USERPROFILE','APPDATA','LOCALAPPDATA','XDG_CONFIG_HOME','FIREBASE_EMULATORS_PATH','FIREBASE_CLI_DISABLE_USAGE_REPORTING','FIREBASE_DEBUG_PATH','DEBUG','CI','FIREBASE_TOKEN','GOOGLE_APPLICATION_CREDENTIALS','CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE','GOOGLE_CLOUD_PROJECT','GCLOUD_PROJECT','GCE_METADATA_HOST')
 $original = @{}
 foreach ($name in $names) { $original[$name] = [Environment]::GetEnvironmentVariable($name, 'Process') }
-$log = Join-Path $repository 'artifacts\sync-acceptance\firebase-emulator-results.log'
+$log = Join-Path $repository ('artifacts\sync-acceptance\' + $LogName)
 $code = 1
 try {
     $profile = Join-Path $tools 'isolated-user'
@@ -37,7 +38,7 @@ try {
     Push-Location $PSScriptRoot
     try {
         $ErrorActionPreference = 'Continue'
-        & $node $cli --non-interactive emulators:exec --only firestore --project demo-pocket-backup-test --config ../../firebase.emulator.json 'node rules.spec.cjs && node generation-rules.spec.cjs && node head-integrity.spec.cjs' 2>&1 | ForEach-Object { $line = $_.ToString(); if ($line -match 'with environment\s+\{') { '[redacted: emulator process environment]' } else { $line } } | Tee-Object -FilePath $log
+        & $node $cli --non-interactive emulators:exec --only firestore --project demo-pocket-backup-test --config ../../firebase.emulator.json $TestCommand 2>&1 | ForEach-Object { $line = $_.ToString(); if ($line -match 'with environment\s+\{') { '[redacted: emulator process environment]' } else { $line } } | Tee-Object -FilePath $log
         $code = $LASTEXITCODE
     } finally { Pop-Location; $ErrorActionPreference = 'Stop' }
 } finally {
