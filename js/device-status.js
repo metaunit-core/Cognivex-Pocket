@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/device-status.js", "2026.12.06-archive-diag.1-be3464a2c7d2", "4d70ec2f107114226a3f8a9b1ef8b74b4d2a9304c86fe45d3e3e8a1ee424a36c");
+globalThis.PocketBuild?.register("js/device-status.js", "2026.12.06-archive-diag.1-c7f87ca76e59", "4d70ec2f107114226a3f8a9b1ef8b74b4d2a9304c86fe45d3e3e8a1ee424a36c");
 (function (global) {
   'use strict';
   const IDENTITY = 'pocket-device-identity-v1', CONTROL = 'pocket-device-status-control-v1';

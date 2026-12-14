@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/learning-continuation.js", "2026.12.06-archive-diag.1-be3464a2c7d2", "0a4cd7b8e8868e8fec26229950815ac6754612260ee6d8b975c0bb917a13e620");
+globalThis.PocketBuild?.register("js/learning-continuation.js", "2026.12.06-archive-diag.1-c7f87ca76e59", "7dc1a8dcc47fd8e268f3812187be3ba84b5c4b8d766a4d5f2ea44424b50e031a");
 (function (global) {
   'use strict';
   const store = global.PocketEnvironment.requireStorage();
@@ -212,6 +212,7 @@ globalThis.PocketBuild?.register("js/learning-continuation.js", "2026.12.06-arch
   }
   for (const name of ['click', 'input', 'change', 'keydown']) global.document?.addEventListener?.(name, event => {
     if (!event.isTrusted || applying || global.PocketEnvironment.mode !== 'cloud-sync') return;
+    if (global.PocketReviewUI?.isPaperGuideInteraction(event)) return;
     if (event.target?.closest?.('#cloud-session-dialog, #controlled-cloud-confirm, #pocket-exit-button, .review-question-template, .basic-review-fold-toggle, .question-failure-toggle, .question-reflection-toggle, #video-learning-system .question-inner-toggle, #video-learning-system .question-advanced > summary, .relearning-selection-dialog')) return;
     if (event.target?.closest?.('#cloud-archive-actions')?.id === 'cloud-archive-actions') return;
     engaged = true;

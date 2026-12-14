@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-diag.1-be3464a2c7d2", "caada1f0a9ff6b34914503887420da18d7a5e4bcb885e58ecf68be667404ddbb");
+globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-diag.1-c7f87ca76e59", "f55d9106bf54e19f16a17df9199eb3f33259c0a9a058a7807860270116085f99");
 (function (global) {
   'use strict';
   const model=global.PocketVideoLearning;
@@ -223,7 +223,7 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
     ]));
     const note=innerFold('一句话心得与标记存档','pencil','question-archive-note');
     note.append(element('p','在答案讲义上写一句心得，并标注「学会的过程已存档于 OneNote，复习时可查看」。'));
-    reflection.append(thinking,archive,note);
+    reflection.append(thinking,archive,note,global.PocketReviewUI.createPaperDigitalReminder());
     const results=element('section','','question-teaching-results'),failed=element('details','','question-card question-gold question-teaching-failed');
     const failureSummary=element('summary','','question-failure-toggle');failureSummary.append(line('教学或重做失败','help'));
     failed.append(failureSummary,guideSteps([

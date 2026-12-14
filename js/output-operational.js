@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/output-operational.js", "2026.12.06-archive-diag.1-be3464a2c7d2", "074ef66c48f210269b2fdb9f0e20b5007408607f512a6dbd8b75c377ced5ce4b");
+globalThis.PocketBuild?.register("js/output-operational.js", "2026.12.06-archive-diag.1-c7f87ca76e59", "074ef66c48f210269b2fdb9f0e20b5007408607f512a6dbd8b75c377ced5ce4b");
 (function () {
   'use strict';
   const data = window.PocketOutputOperationalData;

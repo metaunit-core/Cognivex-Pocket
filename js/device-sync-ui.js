@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-diag.1-be3464a2c7d2", "3fba8a1680abdb130b0077b318248c1ad5f7eacc7750122086ce9c1b86b3c761");
+globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-diag.1-c7f87ca76e59", "972f22da8f4fc84b505451cfce5fe26b63c27113a4e9f29461aa19df50881ef7");
 (function (global) {
   'use strict';
   const get = id => document.getElementById(id);
@@ -20,6 +20,57 @@ globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-dia
   const archiveHint = document.createElement('p');archiveHint.id='cloud-archive-reminder';archiveHint.setAttribute('role','status');
   archive.append(archiveHint);
   let deviceView = null;
+  const statusIcons = {
+    check: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+    upload: '<path d="M12 16V4m-4 4 4-4 4 4M4 16v4h16v-4"/>',
+    download: '<path d="M7 17H6a4 4 0 0 1-1-8 7 7 0 0 1 13-1 5 5 0 0 1 0 10h-1M12 11v10m-3-3 3 3 3-3"/>',
+    warning: '<path d="m12 3 10 18H2L12 3Z"/><path d="M12 9v5m0 3v1"/>',
+    phone: '<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4"/>',
+    tablet: '<rect x="3" y="2" width="18" height="20" rx="2"/><path d="M10 18h4"/>',
+    shield: '<path d="m12 2 8 4v6c0 5-8 10-8 10S4 17 4 12V6l8-4Z"/><path d="m8 12 3 3 5-6"/>'
+  };
+  function statusPresentation(value) {
+    if (value?.kind === 'A') return {tone:'green',icon:'check'};
+    if (value?.kind === 'B') return {tone:'red',icon:'upload'};
+    if (value?.kind === 'C' || value?.kind === 'newer') return {tone:'gold',icon:'download'};
+    if (value?.kind === 'D' || value?.kind === 'peer-dirty') return {tone:'red',icon:value.reason?.startsWith('平板存在') ? 'tablet' : value.reason?.startsWith('手机存在') ? 'phone' : 'warning'};
+    if (value?.kind === 'E' || value?.kind === 'conflict' || value?.kind === 'protected' || value?.kind === 'F' && value.reason !== '同步安全状态待核验') return {tone:'red',icon:'warning'};
+    return {tone:/失败|冲突|损坏|完整性异常|绑定周期异常|版本、账号或绑定周期异常/.test(value?.reason || '') ? 'red' : 'gray',icon:'shield'};
+  }
+  function decorateStatus(node, presentation) {
+    const text = node.textContent;
+    node.classList.remove('sync-status-card','sync-status-red','sync-status-gold','sync-status-green','sync-status-gray');
+    if (!text || !presentation) { node.textContent = text; return; }
+    node.classList.add('sync-status-card','sync-status-' + presentation.tone);
+    const icon = document.createElementNS('http://www.w3.org/2000/svg','svg');
+    icon.setAttribute('viewBox','0 0 24 24'); icon.setAttribute('aria-hidden','true');
+    icon.innerHTML = statusIcons[presentation.icon];
+    const content = document.createElement('span'); content.className = 'sync-status-copy';
+    const split = text === '本机与云端已核验一致；其他设备最新状态待核验' ? text.indexOf('；') + 1 : /^(手机|平板|其他设备)存在未上传的学习进度，/.test(text) ? text.indexOf('，') + 1 : 0;
+    const primary = document.createElement('strong'); primary.textContent = split ? text.slice(0,split) : text; content.append(primary);
+    if (split) {
+      const secondary = document.createElement('span'); secondary.className = 'sync-status-detail';
+      if (presentation.tone === 'green') secondary.classList.add('sync-status-muted');
+      secondary.textContent = text.slice(split); content.append(secondary);
+    }
+    node.replaceChildren(icon,content);
+  }
+  function decorateHomeStatus() {
+    let presentation = null;
+    if (env.mode === 'cloud-sync') {
+      const text = homeStatus.textContent;
+      if (accountState === 'error' || dataState === 'error') presentation = {tone:'red',icon:'warning'};
+      else if (session && text === session.reason && !['ready','local'].includes(session.kind)) presentation = statusPresentation(session);
+      else if (/正在|尚未核验|状态待核验|同步尚未初始化/.test(text)) presentation = {tone:'gray',icon:'shield'};
+      else if (/冲突|失败|操作未完成/.test(text)) presentation = {tone:'red',icon:'warning'};
+      else if (/云端.*成功|保存至云端成功|云端数据已同步/.test(text)) presentation = {tone:'green',icon:'check'};
+    }
+    decorateStatus(homeStatus,presentation);
+  }
+  function showArchiveResult(text, tone) {
+    const node = get('cloud-archive-result'); node.textContent = text;
+    decorateStatus(node,{tone,icon:tone === 'green' ? 'check' : tone === 'red' ? 'warning' : 'shield'});
+  }
   function archiveReminders(reminder = {unknown:true}) {
     const save=archive.querySelector('[data-action="save"]'),load=archive.querySelector('[data-action="load"]');
     const loadNeeded = reminder.load || session?.kind === 'newer';
@@ -32,6 +83,7 @@ globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-dia
     archiveHint.textContent=[reminder.save?'离开本设备前，请保存最新学习进度':'',reminder.load?'开始学习前，请接续最新云端进度':'',
       reminder.conflict?'双方状态需核对，保留现有冲突保护，请勿覆盖':'',reminder.unknown?'云端状态待核验':''].filter(Boolean).join('；');
     if (deviceView && !reminder.conflict && !reminder.unknown) archiveHint.textContent = deviceView.reason;
+    decorateStatus(archiveHint,deviceView && !reminder.conflict && !reminder.unknown ? statusPresentation(deviceView) : {tone:reminder.conflict || reminder.save ? 'red' : reminder.unknown ? 'gray' : reminder.load ? 'gold' : 'gray',icon:reminder.conflict ? 'warning' : reminder.save ? 'upload' : reminder.load && !reminder.unknown ? 'download' : 'shield'});
   }
   let archiveBusy = false, session = null;
   function confirmCloudRecovery() {
@@ -62,7 +114,6 @@ globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-dia
   homeStatus.after(accountRetry);
   accountRetry.addEventListener('click', () => accountState === 'signed-in' && dataState === 'ready' ? global.PocketCloudSession?.check() : global.PocketDeviceCloud?.retryAccount());
   function accountControls() {
-    for (const node of [homeStatus, archiveHint]) node.classList.toggle('peer-dirty-emphasis', env.mode === 'cloud-sync' && deviceView?.kind === 'D');
     archive.querySelectorAll('button').forEach(node => { node.disabled = archiveBusy || accountState !== 'signed-in' || dataState !== 'ready'; });
     if (session && !['ready','local'].includes(session.kind)) archive.querySelector('[data-action="save"]').disabled = true;
     accountRetry.hidden = accountState !== 'error' && dataState !== 'error' && session?.kind !== 'unknown';
@@ -71,6 +122,7 @@ globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-dia
     else if (env.mode === 'cloud-sync') homeStatus.textContent = dataState === 'error' ? '云端账号已连接；' + dataReason : dataState === 'loading' || dataState === 'idle' ? '云端账号已连接；正在核验学习数据' + (dataStage ? '：' + dataStage : '…') : '云端账号已连接；' + syncStatus;
     if (env.mode === 'cloud-sync' && accountState === 'signed-in' && dataState === 'ready' && session && !['ready','local'].includes(session.kind)) homeStatus.textContent = session.reason;
     archiveHint.hidden = archiveHint.textContent === homeStatus.textContent;
+    decorateHomeStatus();
   }
   function archiveVisibility() {
     const hidden = env.mode !== 'cloud-sync';
@@ -88,25 +140,25 @@ globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-dia
     let success = false;
     archiveBusy = true;
     const buttons = archive.querySelectorAll('button'); buttons.forEach(node => { node.disabled = true; });
-    get('cloud-archive-result').textContent = button.dataset.action === 'save' ? '正在保存完整学习状态并读回校验…' : '正在获取并校验完整学习状态…';
+    showArchiveResult(button.dataset.action === 'save' ? '正在保存完整学习状态并读回校验…' : '正在获取并校验完整学习状态…','gray');
     try {
       await global.PocketDeviceCloud.archive(button.dataset.action);
       success = true;
-      get('cloud-archive-result').textContent = button.dataset.action === 'save' ? '保存成功，完整学习存档已读回校验。' : '接续成功，已恢复最新完整学习状态。';
+      showArchiveResult(button.dataset.action === 'save' ? '保存成功，完整学习存档已读回校验。' : '接续成功，已恢复最新完整学习状态。','green');
     } catch (error) {
-      get('cloud-archive-result').textContent = '未完成：' + error.message + ' 原有学习数据已保留，可在排除原因后重试。';
+      showArchiveResult('未完成：' + error.message + ' 原有学习数据已保留，可在排除原因后重试。','red');
       if (button.dataset.action === 'load') {
         try {
           const plan = await global.PocketDeviceCloud.acceptedCloudRecovery();
           if (await confirmCloudRecovery()) {
             await global.PocketDeviceCloud.acceptedCloudRecovery(plan);
             success = true;
-            get('cloud-archive-result').textContent = '云端学习进度接续成功。';
+            showArchiveResult('云端学习进度接续成功。','green');
           } else {
             await global.PocketDeviceCloud.acceptedCloudRecovery({...plan,cancel:true});
-            get('cloud-archive-result').textContent = '已取消，原有学习数据及保护记录保持不变。';
+            showArchiveResult('已取消，原有学习数据及保护记录保持不变。','gray');
           }
-        } catch (recovery) { get('cloud-archive-result').textContent = '未完成：' + recovery.message + ' 原数据及保护记录已保留。'; }
+        } catch (recovery) { showArchiveResult('未完成：' + recovery.message + ' 原数据及保护记录已保留。','red'); }
       }
     }
     finally { archiveBusy = false; accountControls(); archiveVisibility(); updateArchiveTime(); global.PocketCloudSession?.invalidate(); await global.PocketCloudSession?.check(); }
@@ -268,7 +320,7 @@ globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-dia
     deviceState(value) {
       deviceView = value;
       archiveHint.textContent = value.reason;
-      archiveHint.style.color = value.both ? '#94CDA9' : ['D','E','F'].includes(value.kind) ? 'var(--warning)' : '';
+      decorateStatus(archiveHint,statusPresentation(value));
       archiveHint.hidden = archiveHint.textContent === homeStatus.textContent;
     },
     preserveInput(node) { if (editable(node)) pending.add(node); },
@@ -278,6 +330,7 @@ globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-dia
         const load = archive.querySelector('[data-action="load"]'); load.classList.add('cloud-archive-attention','daily-review-attention');
       }
       if (accountState === 'signed-in' && !['ready','local'].includes(value.kind)) homeStatus.textContent = value.reason;
+      decorateHomeStatus();
     },
     setAccountState(state, reason = '') { accountState = state; accountReason = reason; accountControls(); },
     setDataState(state, stage = '', reason = '') { dataState = state; dataStage = stage; dataReason = reason; accountControls(); },

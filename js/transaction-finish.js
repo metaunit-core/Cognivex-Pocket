@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/transaction-finish.js", "2026.12.06-archive-diag.1-be3464a2c7d2", "ba3bd4ac133fb6d22c585f328592eb110bb8bd260a79bae158f6b7cfb8b3b714");
+globalThis.PocketBuild?.register("js/transaction-finish.js", "2026.12.06-archive-diag.1-c7f87ca76e59", "ba3bd4ac133fb6d22c585f328592eb110bb8bd260a79bae158f6b7cfb8b3b714");
 (function (global) {
   'use strict';
   const store = global.PocketEnvironment.requireStorage();

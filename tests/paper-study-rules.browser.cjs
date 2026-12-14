@@ -24,25 +24,29 @@ const server=http.createServer((request,response)=>{
       await page.goto(origin,{waitUntil:'networkidle'});
       assert.equal(await page.locator('#environment-banner').textContent(),'测试环境｜不会连接 Firebase');
       const before=await page.evaluate(key=>localStorage.getItem(key),key);
-      async function check(card){
-        assert.equal(await card.getAttribute('open'),null);assert.equal(await card.locator('summary').textContent(),'纸质资料做题规则');
-        assert.equal(await card.locator('svg[aria-hidden="true"]').count(),1);
+      async function check(card,home=false){
+        assert.equal(await card.getAttribute('open'),null);assert.ok((await card.locator('summary').textContent()).includes(home?'纸质题目学习规范':'纸质资料做题规则'));
+        if(!home)assert.equal(await card.locator('svg[aria-hidden="true"]').count(),1);
         await card.locator('summary').click();assert.equal(await card.getAttribute('open'),'');
-        assert.deepEqual(await card.locator('p').allTextContents(),['✏️ 铅笔： 先写过程','✓ 红勾： 快速做对 → 水笔写答案、红笔打勾','☆ 五角星： 值得重做 → 画星、擦掉过程','↻ 循环： 只重做五角星题，过关后打红勾']);
-        assert.deepEqual(await card.locator('p strong').allTextContents(),['铅笔：','红勾：','五角星：','循环：']);
+        if(home)assert.deepEqual(await card.locator('.paper-guide-card > h3').allTextContents(),['01 独立做题','02 核对答案','03 错题与重点题处理','04 电子化积累']);
+        else {
+          assert.deepEqual(await card.locator('p').allTextContents(),['✏️ 铅笔： 先写过程','✓ 红勾： 快速做对 → 水笔写答案、红笔打勾','☆ 五角星： 值得重做 → 画星、擦掉过程','↻ 循环： 只重做五角星题，过关后打红勾']);
+          assert.deepEqual(await card.locator('p strong').allTextContents(),['铅笔：','红勾：','五角星：','循环：']);
+        }
         assert.equal(await card.locator('input,button,a').count(),0);
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
         await card.locator('summary').click();assert.equal(await card.getAttribute('open'),null);
         await card.locator('summary').focus();await page.keyboard.press('Enter');assert.equal(await card.getAttribute('open'),'');
         await page.keyboard.press('Enter');assert.equal(await card.getAttribute('open'),null);
       }
-      const homeCard=page.locator('.learning-card #paper-study-home > .paper-study-rules');await check(homeCard);
+      const homeCard=page.locator('.learning-card #paper-study-home > .paper-study-rules');await check(homeCard,true);
       assert.equal(await page.locator('#paper-study-home').evaluate(node=>node.nextElementSibling.id),'learning-content');
-      const sharedMarkup=await homeCard.innerHTML();await page.evaluate(()=>PocketLearning.resume());
+      await page.evaluate(()=>PocketLearning.resume());
+      const deep=page.locator('#learning-content .output-deep-review');if(await deep.count())await deep.locator(':scope > summary').click();
       await page.locator('#learning-content .output-entry').filter({has:page.locator('strong',{hasText:/^训练内化$/})}).click();
       await page.locator('#learning-content .output-entry').filter({has:page.locator('strong',{hasText:/^做题$/})}).click();
       const groupCard=page.locator('#output-sop > .paper-study-rules');await check(groupCard);
-      assert.equal(await groupCard.innerHTML(),sharedMarkup);
+      assert.equal(await groupCard.locator('.paper-guide').count(),0,'Out-of-scope training guidance remains unchanged');
       assert.ok(await page.locator('#output-model-home').isVisible());
       await page.locator('#output-model-home .output-operational-entry').click();
       assert.ok(await groupCard.isVisible());assert.ok(await page.locator('#output-operational-view').isVisible());

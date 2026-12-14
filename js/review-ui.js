@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/review-ui.js", "2026.12.06-archive-diag.1-be3464a2c7d2", "cb60d311fde23eac023d401310349cb06bba50a34886b44c35c9fd1151bde813");
+globalThis.PocketBuild?.register("js/review-ui.js", "2026.12.06-archive-diag.1-c7f87ca76e59", "3f2caadaee3558e278533860e825ee0d3f03e1a1d627223882fcc9a6c3ac22f7");
 (function (global) {
   'use strict';
   let videoPage, videoSources=[], videoStateApi;
@@ -58,6 +58,115 @@ globalThis.PocketBuild?.register("js/review-ui.js", "2026.12.06-archive-diag.1-b
     try {
       for (const line of global.PocketGrouping.sourceLines(material,group,numbers)) container.append(element('p',line,'question-source-note'));
     } catch (error) { container.append(element('p',error.message,'field-error')); }
+  }
+  const paperControls = new WeakSet(), paperBodies = new WeakSet(), paperBrowseNodes = new WeakSet();
+  const paperTitle = '纸质题目学习规范', paperSubtitle = '独立做题 · 核对标记 · 反复重做 · 电子沉淀';
+  let paperDialog;
+  function paperIcon(name) {
+    const shapes = {
+      book:'<path d="M12 5C8 2 3 3 2 4v15c4-2 7-1 10 1 3-2 6-3 10-1V4c-4-2-7-1-10 1Zm0 0v15"/>',
+      right:'<path d="m9 5 7 7-7 7"/>',
+      star:'<path d="m12 2 3 6 7 1-5 5 1 8-6-4-6 4 1-8-5-5 7-1 3-6Z"/>',
+      eraser:'<path d="m4 12 9-9 8 8-10 10H6l-4-4a3 3 0 0 1 0-4l2-1Zm0 0 8 8M13 22h9"/>',
+      write:'<path d="m16 3 5 5-12 12-6 1 1-6ZM13 6l5 5M3 23h18"/>',
+      answers:'<path d="M5 3h14v18H5ZM8 8h8M8 12h8M8 16h5"/>',
+      scan:'<path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M3 12h18M8 8h8v8H8Z"/>',
+      upload:'<path d="M12 16V3m-4 4 4-4 4 4M3 16v5h18v-5"/>',
+      note:'<path d="M4 3h13v6M4 3v18h16v-7m-9 1 8-8 3 3-8 8-4 1Z"/>',
+      black:'<path d="m16 2 6 6-13 13-7 1 1-7Z" fill="#171B22" stroke="#A5AFBE"/><path d="m3 15 6 6m7-19-3 3 6 6 3-3M2 22l3-1"/>',
+      red:'<path d="m16 2 6 6-13 13-7 1 1-7Z" fill="#C75A64" stroke="#E2A0A7"/><path d="m3 15 6 6m7-19-3 3 6 6 3-3M2 22l3-1"/>',
+      pencil:'<path d="m16 2 6 6-13 13-7 1 1-7Z" fill="#DDB35B" stroke="#F1D897"/><path d="m3 15 6 6-7 1Z" fill="#E8CBA2"/><path d="m16 2-3 3 6 6 3-3Z" fill="#C77B8A"/><path d="M6 16 16 6m-14 16 3-1"/>'
+    };
+    const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');icon.setAttribute('focusable','false');
+    icon.setAttribute('class','paper-tool-icon paper-tool-'+name);icon.innerHTML=shapes[name];return icon;
+  }
+  function paperParagraph(text, emphasis=[]) {
+    const paragraph=element('p');
+    while (text) {
+      const matches=emphasis.map(value=>({value,index:text.indexOf(value)})).filter(match=>match.index>=0).sort((left,right)=>left.index-right.index);
+      if (!matches.length) { paragraph.append(document.createTextNode(text)); break; }
+      const match=matches[0];paragraph.append(document.createTextNode(text.slice(0,match.index)),element('strong',match.value));text=text.slice(match.index+match.value.length);
+    }
+    return paragraph;
+  }
+  function paperRow(icon,title,paragraphs,emphasis=[]) {
+    const row=element('div','','paper-guide-row'),copy=element('div','','paper-guide-copy');
+    copy.append(element('h4',title));paragraphs.forEach(text=>copy.append(paperParagraph(text,emphasis)));row.append(paperIcon(icon),copy);return row;
+  }
+  function paperIllustration() {
+    const figure=element('figure','','paper-guide-illustration');figure.append(element('h3','纸质讲义实际操作示意'));
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','0 0 360 575');svg.setAttribute('role','img');svg.setAttribute('aria-label','纸质讲义操作示意：错题与做对的重点题标星，保留黑笔答案及红笔批改，擦除铅笔痕迹，正确答案集中记录。');
+    svg.innerHTML='<rect x="1" y="1" width="358" height="573" rx="10" fill="#FCFAF5" stroke="#D7D4CF"/>'+
+      '<g font-family="system-ui, sans-serif"><text x="22" y="32" fill="#272727" font-size="17" font-weight="700">纸质讲义 · 排版示例</text>'+
+      '<text x="12" y="69" fill="#B94250" font-size="26">☆</text><text x="40" y="65" fill="#222" font-size="15">1. 求图中三角形的面积。</text><path d="M174 70h31" stroke="#222" stroke-width="2"/>'+
+      '<path d="M55 163 106 89 161 163Z" fill="none" stroke="#222" stroke-width="2"/>'+
+      '<path d="M170 132h13" fill="none" stroke="#8A8A8A"/><text x="190" y="119" fill="#777" font-size="13">铅笔痕迹已擦除</text><text x="190" y="141" fill="#777" font-size="13">保留原始题目图形</text>'+
+      '<text x="40" y="197" fill="#222" font-size="16">原始答案：12</text><text x="155" y="199" fill="#B94250" font-size="25" font-weight="700">×</text><text x="40" y="224" fill="#777" font-size="14">保留错误答案</text>'+
+      '<path d="M22 244h316" stroke="#DDD"/><text x="12" y="280" fill="#B94250" font-size="26">☆</text><text x="40" y="276" fill="#222" font-size="15">2. 根据题目条件计算结果。</text>'+
+      '<text x="40" y="309" fill="#222" font-size="16">原始答案：8</text><text x="149" y="312" fill="#B94250" font-size="25" font-weight="700">√</text><text x="40" y="338" fill="#777" font-size="14">做对的重点题</text>'+
+      '<path d="M22 358h316" stroke="#DDD"/><text x="40" y="391" fill="#222" font-size="15">3. 完成讲义上的普通练习。</text><text x="40" y="426" fill="#222" font-size="16">原始答案：5</text><text x="149" y="429" fill="#B94250" font-size="25" font-weight="700">√</text>'+
+      '<rect x="22" y="458" width="316" height="88" rx="8" fill="#FBEAED" stroke="#C2636D" stroke-dasharray="5 4"/><text x="38" y="490" fill="#A53543" font-size="16" font-weight="700">本页正确答案记录区</text><text x="38" y="523" fill="#B94250" font-size="18">1. 16　　　2. 8</text></g>';
+    figure.append(svg,element('figcaption','错题和重点题标☆，保留自己的答案，正确答案集中记录。'),element('p','示意图中的题目文字和答案数字仅用于说明纸质资料排版，不作为真实数学例题。','paper-guide-secondary'));return figure;
+  }
+  function createPaperGuide() {
+    const guide=element('article','','paper-guide'),heading=element('header','','paper-guide-heading');
+    heading.append(element('h2',paperTitle),element('p',paperSubtitle));guide.append(heading);
+    const step=(title,tone)=>{const card=element('section','','paper-guide-card paper-guide-'+tone);card.append(element('h3',title));return card;};
+    const note=(title,text,tone)=>{const card=element('aside','','paper-guide-note paper-guide-'+tone);if(title)card.append(element('h4',title));card.append(paperParagraph(text));return card;};
+    const first=step('01 独立做题','blue');
+    first.append(paperRow('black','黑色水笔',['标注题目关键词，独立做题，书写自己的答案。']),paperRow('pencil','铅笔',['在原题图形上画图、画辅助线及添加临时标记，统一使用铅笔。'],['统一使用铅笔']),note('','黑笔做题，铅笔画图，方便后续擦除图形痕迹并重新做题。','blue'));
+    const second=step('02 核对答案','red'),marks=element('div','','paper-guide-marks');
+    for(const [symbol,label] of [['√','答案正确'],['×','答案错误']]){const item=element('div');item.append(element('strong',symbol),element('span',label));marks.append(item);}
+    second.append(paperRow('red','红色水笔',['做完题目后，核对答案，使用红色水笔打√或×。']),marks);
+    const third=step('03 错题与重点题处理','blue');third.querySelector('h3').prepend(paperIcon('star'));
+    third.append(note('','错题及重点题均执行以下操作','gold'),
+      paperRow('eraser','① 擦除铅笔痕迹',['擦除原图上的辅助线、临时图形及铅笔做题痕迹。','只擦除铅笔痕迹，不擦除或修改原题印刷图形。']),
+      paperRow('star','② 红笔标记五角星 ☆',['无论做对还是做错，只要属于重点题或错题，均标记五角星。','做对的重点题也需要标记五角星，不仅仅标记错题。']),
+      paperRow('write','③ 保留自己的原始答案',['保留黑笔标注的题目关键词及自己原来写的答案，不直接在原题处订正为正确答案。','即使自己的答案错误，也保留原来的答案及红笔批改标记。'],['不直接在原题处订正']),
+      paperRow('answers','④ 集中记录正确答案',['使用红色水笔，将正确答案按照题号统一写在本页的指定区域。','这里的指定区域指纸质讲义当前页面上用于集中记录正确答案的位置，不是 Cognivex 系统中的答案输入区域。'],['按照题号','本页的指定区域']));
+    const repeat=note('后续反复重做','根据五角星标记定位题目，遮住原始答案及正确答案记录区，再次独立做题。','blue');repeat.append(element('strong','保留原始做题结果，恢复独立思考环境。','paper-guide-gold-text'));third.append(repeat);
+    const fourth=step('04 电子化积累','gold');fourth.append(paperRow('scan','① 扫描标记题目',['将标记五角星的错题及重点题扫描成电子档。']),paperRow('upload','② 上传自由笔记',['将扫描后的题目图片上传至自由笔记。']),paperRow('note','③ 编写电子版笔记及资料',['整理有价值的思考过程、解题思想、心得笔记及学习资料。']));
+    const purpose=element('aside','','paper-guide-note paper-guide-gold paper-guide-purpose');purpose.append(element('strong','纸质资料用于反复训练。'),element('strong','电子资料用于沉淀解题思想与经验。'));fourth.append(purpose);
+    [first,second,third,fourth].forEach((card,index)=>{if(index){const arrow=element('div','↓','paper-guide-arrow');arrow.setAttribute('aria-hidden','true');guide.append(arrow);}guide.append(card);});
+    const tools=element('section','','paper-guide-tools');tools.append(element('h3','工具使用速查'));
+    for(const [icon,title,text] of [['black','黑色水笔','标注关键词、独立做题、书写自己的答案。'],['pencil','铅笔','在原题图形上画图、画辅助线及临时标记。'],['red','红色水笔','核对√×、标记☆、集中记录正确答案。'],['eraser','橡皮擦','擦除错题及重点题的铅笔痕迹。']])tools.append(paperRow(icon,title,[text]));
+    guide.append(paperIllustration(),tools);paperBodies.add(guide);paperBrowseNodes.add(guide);
+    guide.querySelectorAll('*').forEach(node=>paperBrowseNodes.add(node));return guide;
+  }
+  function isPaperGuideInteraction(event) {
+    if (!['click','keydown'].includes(event.type)) return false;
+    const target=event.target,control=target?.closest?.('button, a, summary, input, textarea, select, [contenteditable]');
+    if (control) {
+      const placed=control.matches('#paper-study-home > details.paper-study-rules > summary, .basic-review-insight > .basic-review-fold-body > .paper-digital-reminder > button.paper-guide-open, #video-learning-system .question-reflection-card > .paper-digital-reminder > button.paper-guide-open') || paperDialog?.open && control.matches('#paper-guide-dialog > .paper-guide > .paper-guide-heading > button.paper-guide-close');
+      return !!placed && control.isConnected && paperControls.has(control) && !control.querySelector('button, a, summary, input, textarea, select, [contenteditable]');
+    }
+    if (event.type==='keydown' && !['Escape','Tab','ArrowUp','ArrowDown','PageUp','PageDown','Home','End'].includes(event.key)) return false;
+    if (target===paperDialog && paperDialog?.open) return true;
+    const body=target?.closest?.('.paper-guide');
+    return paperBrowseNodes.has(target) && !!body && paperBodies.has(body) && !!body.closest('#paper-guide-dialog[open], #paper-study-home > details[open]');
+  }
+  function openPaperGuide() {
+    const origin=document.activeElement,position={x:global.scrollX || 0,y:global.scrollY || 0};
+    if (!paperDialog) {
+      paperDialog=element('dialog','','paper-guide-dialog');paperDialog.id='paper-guide-dialog';paperDialog.setAttribute('aria-label',paperTitle);
+      const content=createPaperGuide(),close=element('button','×','paper-guide-close');close.type='button';close.setAttribute('aria-label','关闭纸质题目学习规范');
+      paperControls.add(close);close.addEventListener('click',()=>paperDialog.close());content.querySelector('header').append(close);paperDialog.append(content);document.body.append(paperDialog);
+    }
+    if (paperDialog.open) return;
+    paperDialog.addEventListener('close',()=>{if(origin?.isConnected)origin.focus?.({preventScroll:true});global.scrollTo?.(position.x,position.y);},{once:true});
+    paperDialog.showModal();paperDialog.scrollTop=0;paperDialog.querySelector('button').focus({preventScroll:true});
+  }
+  function createPaperDigitalReminder() {
+    const card=element('section','','paper-digital-reminder'),entry=element('button','','paper-guide-open');entry.type='button';
+    card.append(element('h4','纸质题目电子化'),element('p','如果是有收获的纸质题目，将题目图片扫描上传至自由笔记，并编写电子版心得、笔记及资料。'));
+    entry.append(paperIcon('book'),element('span','查看完整纸质题目学习规范'),paperIcon('right'));paperControls.add(entry);entry.addEventListener('click',openPaperGuide);card.append(entry);return card;
+  }
+  function createPaperHomeEntry() {
+    const card=element('details','','paper-study-rules paper-study-home-rules'),summary=element('summary'),label=element('span','','paper-study-entry-copy');
+    label.append(element('strong',paperTitle),element('span',paperSubtitle));summary.append(paperIcon('book'),label,paperIcon('right'));
+    paperControls.add(summary);card.append(summary,createPaperGuide());return card;
   }
   function createPaperRules() {
     const card=element('details','','paper-study-rules'),summary=element('summary'),body=element('div','','paper-study-rules-body');
@@ -290,7 +399,7 @@ step('4、边看边速记（一个字：快！）', [['优先检查课前问题�
       const improvementText=element('div','','basic-review-update-copy');
       improvementText.append(element('span','按需更新，','basic-review-update-lead'),element('span','非必要不完整重写手写思考过程。','basic-review-update-emphasis'));
       improvement.append(assistanceIcon('repeat'),improvementText);
-      insight.body.append(insightSteps,improvement);
+      insight.body.append(insightSteps,improvement,createPaperDigitalReminder());
       const success=result('能独立做出来','进入 02 心得迭代。','✓','basic-review-first-success');
       const retry=fold('重做失败','retry','basic-review-retry');
       const retryLabel=retry.wrapper.querySelector('button');retryLabel.replaceChildren(assistanceIcon('note'),element('span','重做失败'));
@@ -420,6 +529,6 @@ step('4、边看边速记（一个字：快！）', [['优先检查课前问题�
     }
     return inputs;
   }
-  global.PocketReviewUI = Object.freeze({ output, metrics, questionSources, videoIntroduction, videoFurtherStages, videoProgress, firstStageSteps, createPaperRules, attachVideoState:api=>{videoStateApi=api;} });
-  document.getElementById('paper-study-home')?.append(createPaperRules());
+  global.PocketReviewUI = Object.freeze({ output, metrics, questionSources, videoIntroduction, videoFurtherStages, videoProgress, firstStageSteps, createPaperRules, createPaperDigitalReminder, isPaperGuideInteraction, attachVideoState:api=>{videoStateApi=api;} });
+  document.getElementById('paper-study-home')?.append(createPaperHomeEntry());
 })(globalThis);
