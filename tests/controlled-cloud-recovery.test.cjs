@@ -191,5 +191,54 @@ async function fault(phase,change) {
     const evidence=target.context.PocketTransactionEvidence;
     for(const key of target.context.PocketDeviceSync.RECOVERY_BLOCKERS){assert.ok(evidence.RECORDS.includes(key));assert.equal(evidence.pending({getItem:entry=>entry===key?'{}':null}),true,key);}
   });
+  async function completedConflict(targetReference = false) {
+    const local=await target.context.PocketLearningBackup.create(),remote=await target.transport.inspectSync({fresh:true});
+    const originalMeta=target.store.get(metaKey),originalText=JSON.stringify(target.context.PocketDeviceSync.KEYS.map(key=>[key,local.entries.find(item=>item.key===key).content]));
+    const candidate=JSON.stringify(target.context.PocketDeviceSync.KEYS.map(key=>[key,remote.snapshot.backup.entries.find(item=>item.key===key).content]));
+    vm.runInContext(fs.readFileSync(path.join(__dirname,'../js/conflict-handoff.js'),'utf8'),target.context);
+    target.context.PocketConflictHandoff=Object.freeze({...target.context.PocketConflictHandoff,reference:{ipad:sha(originalText),candidate:sha(candidate)}});
+    const copy={version:1,kind:'offline-conflict-20261204',uid:'A',role:'ipad',local,remote:remote.snapshot.backup,upload:remote.snapshot.backup,originalText,originalMeta};
+    const safety=await target.options.vault.save(copy);
+    const operation={version:1,kind:copy.kind,uid:'A',role:'ipad',phase:'done',head:remote.head,safety,completedAt:Date.now()};
+    if(targetReference)operation.targetReference=await target.options.vault.save({version:1,kind:copy.kind+'-target',uid:'A',role:'ipad',target:copy.upload});
+    target.store.set('pocket-conflict-handoff-20261204-v1',JSON.stringify(operation));return {copy,operation};
+  }
+  await scenario('completed reset and conflict evidence coexist with verified upload alternative',async()=>{
+    await resetProtection();const {operation}=await completedConflict();const original=target.store.get('pocket-conflict-handoff-20261204-v1');
+    await execute(await prepare());assert.equal(target.store.get(main),authority);assert.equal(target.store.get('pocket-conflict-handoff-20261204-v1'),original);
+    const receipt=JSON.parse(target.store.get(receiptKey)).value,archive=await target.options.vault.read(receipt.backup);
+    assert.equal(archive.recovery.conflictProof.targetEvidence,'verified-upload');assert.equal(receipt.conflictProof.raw,original);
+    assert.equal(archive.recovery.conflictEvidence.copy.uid,operation.uid);
+  });
+  await scenario('completed conflict target reference is actually verified',async()=>{await completedConflict(true);await execute(await prepare());const receipt=JSON.parse(target.store.get(receiptKey)).value;assert.equal(receipt.conflictProof.targetRead,'read');assert.equal(receipt.conflictProof.targetEvidence,'target-reference');});
+  for(const [name,change] of [
+    ['applying',proof=>{proof.operation.phase='applying';}],
+    ['wrong uid',proof=>{proof.operation.uid='B';}],
+    ['missing source copy',proof=>target.options.vault.records.delete(proof.operation.safety.id)],
+    ['unknown target',async proof=>{delete proof.copy.upload;proof.operation.safety=await target.options.vault.save(proof.copy);}],
+    ['wrong generation',proof=>{proof.operation.head={...proof.operation.head,generation:'unknown'};}]
+  ])await scenario('historical conflict blocks '+name,async()=>{const proof=await completedConflict();await change(proof);target.store.set('pocket-conflict-handoff-20261204-v1',JSON.stringify(proof.operation));const before=state();await assert.rejects(prepare());assert.equal(state(),before);});
+  await scenario('history confirmation cannot outlive changed completion evidence',async()=>{const proof=await completedConflict();const plan=await prepare();proof.operation.completedAt++;target.store.set('pocket-conflict-handoff-20261204-v1',JSON.stringify(proof.operation));await assert.rejects(execute(plan),/计划已失效/);});
+  async function positionFixture(change = () => {}) {
+    const view={page:'video-learning',view:'question',learningMode:'bottomUp',underlying:{page:'learning'}};
+    const task={type:'learning',materialId:'A',step:'output',group:0,run:0};
+    const anchor={kind:'video-guidance',mode:'question',position:3,question:2,task};
+    const actual={...view,context:{...task},outputPage:'',underlying:{page:'learning',context:{...task},outputPage:'',draftPage:null,sourceContext:null}};
+    const fixture={view,anchor,actual,unavailable:false};change(fixture);
+    target.context.PocketNavigation={current:()=>actual};
+    target.context.PocketLearningContinuation={canReceive:()=>true,plan:async()=>({envelope:{position:{view,anchor:fixture.anchor}}}),renderIncoming(){},
+      localScene(input){if(fixture.unavailable)return null;return {view:{page:input.page,view:input.view,learningMode:input.learningMode,underlying:{page:input.underlying.page},...(input.outputPage!==undefined?{outputPage:input.outputPage}:{})},anchor:{...anchor,question:input.isolatedQuestion||2}};}};
+    return execute(await prepare());
+  }
+  await scenario('normalized navigation additions retain exact position and task',async()=>{await positionFixture();assert.equal(JSON.parse(target.store.get(receiptKey)).value.phase,'complete');});
+  for(const [name,change] of [
+    ['same page wrong task',fixture=>{fixture.actual.context.materialId='other-task';}],
+    ['wrong underlying task',fixture=>{fixture.actual.underlying.context.materialId='other-task';}],
+    ['wrong learning checkpoint',fixture=>{fixture.actual.isolatedQuestion=3;}],
+    ['wrong route',fixture=>{fixture.actual.view='continuous';}],
+    ['missing anchor',fixture=>{fixture.anchor=null;}],
+    ['malformed anchor',fixture=>{fixture.anchor=[];}],
+    ['unverifiable scene',fixture=>{fixture.unavailable=true;}]
+  ])await scenario('position verification rejects '+name,async()=>{await assert.rejects(positionFixture(change),/位置|任务|anchor/);assert.ok(target.store.has(journalKey));assert.notEqual(JSON.parse(target.store.get(receiptKey)).value.phase,'complete');});
   console.log(JSON.stringify({passed:results.length,results},null,2));
 })().catch(error=>{console.error(error);process.exitCode=1;});
