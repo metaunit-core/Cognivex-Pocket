@@ -2032,11 +2032,7 @@ button.video-path-card { cursor:pointer; }
 .controlled-cloud-confirm h2 { color: #EDC36C; font-size: 19px; margin: 0 0 16px; }
 .controlled-cloud-confirm p { line-height: 1.65; overflow-wrap: anywhere; }
 .controlled-cloud-confirm .cloud-archive-grid > button { min-width: 0; min-height: 48px; padding: 10px; overflow-wrap: anywhere; }
-.cloud-archive-grid button .sync-lock-icon { display: none; width: 12px; height: 12px; margin-right: 5px; vertical-align: -1px; }
-.cloud-archive-grid button.peer-sync-locked:disabled { background: var(--surface-soft); color: var(--text-secondary); border-color: var(--border); animation: none; }
-.cloud-archive-grid button.peer-sync-locked:disabled span { color: var(--text-secondary); }
-.cloud-archive-grid button.peer-sync-locked .sync-lock-icon { display: inline-block; }
-#device-sync-status.peer-dirty-emphasis, #cloud-archive-reminder.peer-dirty-emphasis { color: #EDC36C !important; font-weight: 700; background: #352126; border: 1px solid #78434C; border-radius: 12px; padding: 12px; box-sizing: border-box; }
 
+#device-sync-status.peer-dirty-emphasis, #cloud-archive-reminder.peer-dirty-emphasis { color: #EDC36C !important; font-weight: 700; background: #352126; border: 1px solid #78434C; border-radius: 12px; padding: 12px; box-sizing: border-box; }
 /* pocket-build-css */
-:root { --pocket-running-build: "2026.12.06-archive-diag.1-8f65f191a990"; }
+:root { --pocket-running-build: "2026.12.06-archive-diag.1-be3464a2c7d2"; }

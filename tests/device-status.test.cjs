@@ -81,7 +81,7 @@ check('different hashes cannot assert both synced',()=>assert.equal(classify({co
  ordered.start();await ordered.refresh();
  listener([{...peer,sequence:9,pending:'dirty',hasChanges:true}]);await new Promise(resolve=>setImmediate(resolve));
  listener([{...peer,sequence:8,pending:'clean',hasChanges:false}]);await new Promise(resolve=>setImmediate(resolve));
- assert.equal(ordered.view().kind,'F');assert.equal(ordered.view().peerConflict,true);passed++;
+ assert.equal(ordered.view().kind,'D');passed++;
  listenerError(Error('offline'));assert.equal(ordered.view().blocked,true);ordered.stop();passed++;
  assert.equal(classify({complete:true,own:{...peer,deviceType:'phone'},peers:[{...peer,schemaVersion:0}]}).both,false);passed++;
  const sharedStore=new Map();let extraHeadReads=0;
@@ -98,7 +98,7 @@ check('different hashes cannot assert both synced',()=>assert.equal(classify({co
  await Promise.all([firstDevice.refresh({report:true}),secondDevice.refresh({report:true})]);
  clock+=5001;await firstDevice.refresh();assert.equal(firstDevice.view().both,true);passed++;
  firstDirty=true;secondDirty=true;await Promise.all([firstDevice.refresh({report:true,changed:true}),secondDevice.refresh({report:true,changed:true})]);
- assert.equal(firstDevice.view().kind,'F');assert.equal(secondDevice.view().kind,'F');passed++;
+ assert.equal(firstDevice.view().kind,'D');assert.equal(secondDevice.view().kind,'D');passed++;
  cloudHead={...head,revision:6,snapshotId:'six'};clock+=5001;await firstDevice.refresh();assert.equal(firstDevice.view().kind,'E');passed++;
  firstDevice.stop();secondDevice.stop();
  console.log(JSON.stringify({passed,reads,writes,versionReads,scope:'isolated synthetic unit tests only'}));

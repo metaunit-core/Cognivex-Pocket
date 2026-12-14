@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/daily-reverse-review.js", "2026.12.06-archive-diag.1-8f65f191a990", "3c1100ed9d362e6d3d9e614ccf6c957f86374485cebd2bdd9d4094a2b908d860");
+globalThis.PocketBuild?.register("js/daily-reverse-review.js", "2026.12.06-archive-diag.1-be3464a2c7d2", "3c1100ed9d362e6d3d9e614ccf6c957f86374485cebd2bdd9d4094a2b908d860");
 (function (global) {
   'use strict';
   const MESSAGE = '请先完成今日复习，再新增资料。';

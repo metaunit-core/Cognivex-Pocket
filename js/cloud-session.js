@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/cloud-session.js", "2026.12.06-archive-diag.1-8f65f191a990", "5c6df846af96c530f02a5ed70c691297eb02afc7faa6163bdd52dba704415590");
+globalThis.PocketBuild?.register("js/cloud-session.js", "2026.12.06-archive-diag.1-be3464a2c7d2", "26307df49799e4e70b3fee9ee4de95a3280b656f6e17835dab03289235b639ac");
 (function (global) {
   'use strict';
   const core = ['cognivex-pocket-state', 'pocket-training-sop-model-v1', 'pocket-listening-start-v1'];
@@ -103,14 +103,11 @@ globalThis.PocketBuild?.register("js/cloud-session.js", "2026.12.06-archive-diag
         const receipt = read('pocket-current-receive-finish-v1');
         if (store.getItem('pocket-device-sync-journal-v1') || store.getItem('pocket-relearning-repair-journal-v1') || receipt && receipt.value?.phase !== 'complete') publish('protected', '存在未完成事务，请使用原从云端接续或事务证据导出入口处理。');
         else if (meta.conflict || changed && localChanged) publish('conflict', '双方存在不同的新进度或既有冲突，已暂停学习写入；请使用现有冲突诊断和安全备份。');
+        else if (changed) publish('newer', '云端存在更新的学习进度。请先从云端接续。');
         else {
-          const checkedDevices = await global.PocketDeviceStatus?.check(result);
+          const devices = await global.PocketDeviceStatus?.check(result);
           if (token !== epoch) return state;
-          if (store.getItem('pocket-device-sync-v1') !== previous) throw Error('核验期间同步基准变化，请重新核验。');
-          const devices = global.PocketDeviceStatus?.state?.() || checkedDevices;
-          if (devices?.peerConflict) publish('conflict', devices.reason);
-          else if (devices?.blocked) publish('peer-dirty', devices.reason);
-          else if (changed) publish('newer', '云端存在更新的学习进度。请先从云端接续。');
+          if (devices?.blocked) publish('peer-dirty', devices.reason);
           else publish('ready', '云端版本已核验');
         }
         if (!unsubscribe) unsubscribe = global.PocketDeviceCloud.watchLearningHead(head => {

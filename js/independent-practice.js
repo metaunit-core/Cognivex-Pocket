@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/independent-practice.js", "2026.12.06-archive-diag.1-8f65f191a990", "9b3f13930f61f13a1b2fbf3afc5e36fe2a32ddc54be7258982413cffaaa6d0ea");
+globalThis.PocketBuild?.register("js/independent-practice.js", "2026.12.06-archive-diag.1-be3464a2c7d2", "9b3f13930f61f13a1b2fbf3afc5e36fe2a32ddc54be7258982413cffaaa6d0ea");
 (function (global) {
   'use strict';
   let page;
