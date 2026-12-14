@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/executor.js", "2026.12.06-archive-diag.1-e4362474e899", "3ab78b4f46e61482325926e34ee17642fe87b8697568ee829a71217532043c3a");
+globalThis.PocketBuild?.register("js/executor.js", "2026.12.06-archive-diag.1-db03a8a02185", "3ab78b4f46e61482325926e34ee17642fe87b8697568ee829a71217532043c3a");
 ﻿(function (global) {
   'use strict';
   function getCurrentGroup(state, sessionKey = 'currentSession') {

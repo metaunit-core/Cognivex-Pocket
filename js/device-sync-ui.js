@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-diag.1-e4362474e899", "e6947a9122b8833005d86b80fdbd55e8473eea0548ce935fc51e1675991b21fa");
+globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-diag.1-db03a8a02185", "b19be3d323cd442979ad825e4f34b7115c8681e0fe9d5862ce4b5f9d9b605035");
 (function (global) {
   'use strict';
   const get = id => document.getElementById(id);
@@ -20,6 +20,7 @@ globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-dia
   const archiveHint = document.createElement('p');archiveHint.id='cloud-archive-reminder';archiveHint.setAttribute('role','status');
   archive.append(archiveHint);
   let deviceView = null;
+  const deviceReason = () => [deviceView?.reason,deviceView?.reportHint].filter(Boolean).join('；');
   const peerLocked = () => env.mode === 'cloud-sync' && deviceView?.kind === 'D' && deviceView.blocked;
   archive.querySelectorAll('button strong').forEach(node => node.insertAdjacentHTML('afterbegin','<svg class="sync-lock-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>'));
   function archiveReminders(reminder = {unknown:true}) {
@@ -33,8 +34,8 @@ globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-dia
     load.querySelector('span').textContent=loadNeeded?'发现更新的云端存档':'恢复最新完整状态';
     archiveHint.textContent=[reminder.save?'离开本设备前，请保存最新学习进度':'',reminder.load?'开始学习前，请接续最新云端进度':'',
       reminder.conflict?'双方状态需核对，保留现有冲突保护，请勿覆盖':'',reminder.unknown?'云端状态待核验':''].filter(Boolean).join('；');
-    if (deviceView && !reminder.conflict && !reminder.unknown) archiveHint.textContent = deviceView.reason;
-    if (peerLocked()) archiveHint.textContent = deviceView.reason;
+    if (deviceView && !reminder.conflict && !reminder.unknown) archiveHint.textContent = deviceReason();
+    if (peerLocked()) archiveHint.textContent = deviceReason();
   }
   let archiveBusy = false, session = null;
   function confirmCloudRecovery() {
@@ -275,7 +276,7 @@ globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-dia
   global.PocketDeviceSyncUI = Object.freeze({ render, hasUnsubmitted, archiveAction,
     deviceState(value) {
       deviceView = value;
-      archiveHint.textContent = value.reason;
+      archiveHint.textContent = deviceReason();
       archiveHint.style.color = value.both ? '#94CDA9' : ['D','E','F'].includes(value.kind) ? 'var(--warning)' : '';
       archiveHint.hidden = archiveHint.textContent === homeStatus.textContent;
       accountControls();

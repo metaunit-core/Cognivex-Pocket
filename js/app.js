@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/app.js", "2026.12.06-archive-diag.1-e4362474e899", "3a8388110b435a748681a09325308d6e52e55efa98f0115b5c7d389b5d24d3ce");
+globalThis.PocketBuild?.register("js/app.js", "2026.12.06-archive-diag.1-db03a8a02185", "3a8388110b435a748681a09325308d6e52e55efa98f0115b5c7d389b5d24d3ce");
 (function () {
   'use strict';
   const storage = window.PocketStorage;
