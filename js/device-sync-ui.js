@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-diag.1-5a4f4c103775", "672a68a21773a23946a7c337f0a7b884ae2212b9843458f94b7c1dfe8c2c5884");
+globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-diag.1-e4362474e899", "e6947a9122b8833005d86b80fdbd55e8473eea0548ce935fc51e1675991b21fa");
 (function (global) {
   'use strict';
   const get = id => document.getElementById(id);
@@ -65,6 +65,7 @@ globalThis.PocketBuild?.register("js/device-sync-ui.js", "2026.12.06-archive-dia
   homeStatus.after(accountRetry);
   accountRetry.addEventListener('click', () => accountState === 'signed-in' && dataState === 'ready' ? global.PocketCloudSession?.check() : global.PocketDeviceCloud?.retryAccount());
   function accountControls() {
+    for (const node of [homeStatus, archiveHint]) node.classList.toggle('peer-dirty-emphasis', !!peerLocked());
     archive.querySelectorAll('button').forEach(node => { node.disabled = archiveBusy || accountState !== 'signed-in' || dataState !== 'ready'; });
     if (session && !['ready','local'].includes(session.kind)) archive.querySelector('[data-action="save"]').disabled = true;
     if (deviceView?.peerConflict) archive.querySelector('[data-action="save"]').disabled = true;
