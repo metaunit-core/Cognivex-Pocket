@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/ai-learning-diagnosis.js", "2026.12.06-archive-diag.1-db03a8a02185", "6df2a9e2c93677c251b952ce278ca4725f1ee5356922ba6e446c15e40fbcea04");
+globalThis.PocketBuild?.register("js/ai-learning-diagnosis.js", "2026.12.06-archive-diag.1-8f65f191a990", "6df2a9e2c93677c251b952ce278ca4725f1ee5356922ba6e446c15e40fbcea04");
 (function () {
   'use strict';
   const instruction = `# Cognivex Pocket｜AI 学习诊断

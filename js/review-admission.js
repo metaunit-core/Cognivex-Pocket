@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/review-admission.js", "2026.12.06-archive-diag.1-db03a8a02185", "140bfdce674fbc0257a066f4205a2f042959c65979e6a985af87d83778157473");
+globalThis.PocketBuild?.register("js/review-admission.js", "2026.12.06-archive-diag.1-8f65f191a990", "140bfdce674fbc0257a066f4205a2f042959c65979e6a985af87d83778157473");
 (function (global) {
   'use strict';
   const day = at => global.PocketDailyReverse.day(at);

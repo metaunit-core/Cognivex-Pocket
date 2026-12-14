@@ -2039,4 +2039,4 @@ button.video-path-card { cursor:pointer; }
 #device-sync-status.peer-dirty-emphasis, #cloud-archive-reminder.peer-dirty-emphasis { color: #EDC36C !important; font-weight: 700; background: #352126; border: 1px solid #78434C; border-radius: 12px; padding: 12px; box-sizing: border-box; }
 
 /* pocket-build-css */
-:root { --pocket-running-build: "2026.12.06-archive-diag.1-db03a8a02185"; }
+:root { --pocket-running-build: "2026.12.06-archive-diag.1-8f65f191a990"; }

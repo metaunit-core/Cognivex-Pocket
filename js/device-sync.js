@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/device-sync.js", "2026.12.06-archive-diag.1-db03a8a02185", "391c6ed86ce157594f08974f7e78f17a5642e84a732cdd60ea33bf5a70dca5a5");
+globalThis.PocketBuild?.register("js/device-sync.js", "2026.12.06-archive-diag.1-8f65f191a990", "391c6ed86ce157594f08974f7e78f17a5642e84a732cdd60ea33bf5a70dca5a5");
 (function (global) {
   'use strict';
   const STORE = global.PocketEnvironment.requireStorage();
