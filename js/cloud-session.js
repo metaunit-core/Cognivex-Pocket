@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/cloud-session.js", "2026.12.06-archive-diag.1-c7f87ca76e59", "89ea16150db2326c386bfeb0b6d4756200ff8361c354e3e835c7a905fe87b98f");
+globalThis.PocketBuild?.register("js/cloud-session.js", "2026.12.06-archive-diag.1-0e0a1c55d505", "bca2b81056dd3eae1f05ea409fc0dda49d840724a361332147b78bd6e3eb8df6");
 (function (global) {
   'use strict';
   const core = ['cognivex-pocket-state', 'pocket-training-sop-model-v1', 'pocket-listening-start-v1'];
@@ -200,7 +200,7 @@ globalThis.PocketBuild?.register("js/cloud-session.js", "2026.12.06-archive-diag
     } catch (error) { show(); if (dialog) dialog.querySelector('.cloud-session-error').textContent = error.message; }
   }
   function intercept(event) {
-    if (local() || replayDepth || global.PocketReviewUI?.isPaperGuideInteraction(event) || event.target.closest?.(safe)) return;
+    if (local() || replayDepth || global.PocketReviewUI?.isPaperGuideInteraction(event) || global.PocketVideoLearningUI?.isReflectionReadOnlyInteraction(event) || event.target.closest?.(safe)) return;
     const target = event.type === 'submit' ? event.target : event.target.closest?.('button, a, summary, input, textarea, select, [contenteditable="true"]');
     if (!target) return;
     if (state.kind === 'peer-dirty' && event.type === 'click' && target.matches?.('#learned-material-details, .video-link-edit, summary')) return;

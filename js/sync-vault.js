@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/sync-vault.js", "2026.12.06-archive-diag.1-c7f87ca76e59", "3cf359af064c0b6de54488c4948409092b3c8fa3f21c85fe12506c84ff33e36d");
+globalThis.PocketBuild?.register("js/sync-vault.js", "2026.12.06-archive-diag.1-0e0a1c55d505", "3cf359af064c0b6de54488c4948409092b3c8fa3f21c85fe12506c84ff33e36d");
 (function (global) {
   'use strict';
   const LATEST = 'pocket-sync-vault-latest-v1';

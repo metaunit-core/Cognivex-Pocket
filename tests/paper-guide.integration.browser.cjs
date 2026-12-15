@@ -84,7 +84,7 @@ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
     const reflection=page.locator('#video-learning-system .question-reflection-card');if(!await reflection.evaluate(node=>node.open))await reflection.locator(':scope > summary').click();
     if(!await reflection.locator('.question-thinking-process').evaluate(node=>node.open))await reflection.locator('.question-thinking-process > summary').click();
     await page.evaluate(()=>{PocketEnvironment.setMode('cloud-sync');const store=PocketEnvironment.requireStorage();__paperBase.base=JSON.stringify(__paperKeys.map(key=>[key,store.getItem(key)]));store.setItem('pocket-device-sync-v1',JSON.stringify(__paperBase));return PocketCloudSession.check();});
-    assert.equal(await reflection.locator(':scope > details').count(),3);assert.equal(await reflection.locator('.question-advanced').count(),0);
+    assert.equal(await reflection.locator(':scope > details').count(),2);assert.equal(await reflection.locator('.question-advanced').count(),0);
     assert.equal(await reflection.locator('.paper-digital-reminder > h4').evaluate(node=>getComputedStyle(node).color),'rgb(232, 191, 98)');
     if(name==='question'&&[402,768,1280].includes(width)){await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:path.join(output,'question-reflection-'+width+'.png'),fullPage:true});}
     await openAndCheck(reflection.locator('.paper-guide-open'),name);
