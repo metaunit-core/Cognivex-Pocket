@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/focus-review.js", "2026.12.06-archive-diag.1-0e0a1c55d505", "0b28c3600e8a288a1f916f4aeea33a04818891de15d2113ff776f2abd2437fda");
+globalThis.PocketBuild?.register("js/focus-review.js", "2026.12.06-archive-diag.1-289c6bc75f0d", "0b28c3600e8a288a1f916f4aeea33a04818891de15d2113ff776f2abd2437fda");
 (function (global) {
   'use strict';
   const clone = value => JSON.parse(JSON.stringify(value));

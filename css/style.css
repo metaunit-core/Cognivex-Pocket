@@ -2124,6 +2124,32 @@ button.video-path-card { cursor:pointer; }
 #video-learning-system .question-boundary-category hr { border: 0; border-top: 1px solid #343A44; margin: 12px 0; }
 #video-learning-system .question-boundary-deep { background: #302719; border-color: #B89448; }
 #video-learning-system .question-boundary-deep hr { border-top-color: #665538; }
+#video-learning-system .question-selection-toggle { display: flex; align-items: center; gap: 8px; min-height: 44px; list-style: none; cursor: pointer; color: #A5AFBE; }
+#video-learning-system .question-selection-toggle::-webkit-details-marker { display: none; }
+#video-learning-system .question-selection-toggle > svg { flex: 0 0 20px; width: 20px; height: 20px; }
+#video-learning-system .question-selection-toggle > :is(h3,h4) { flex: 1; min-width: 0; margin: 0; color: inherit; overflow-wrap: anywhere; }
+#video-learning-system .question-selection-toggle::after { content: '⌄'; flex: 0 0 16px; text-align: center; }
+#video-learning-system details[open] > .question-selection-toggle::after { content: '⌃'; }
+#video-learning-system .question-boundary-selection > .question-selection-toggle { color: #F4F6FA; }
+#video-learning-system .question-selection-preparation { padding: 12px; margin-top: 12px; border: 1px solid #405673; border-radius: 12px; background: #202B3A; }
+#video-learning-system .question-selection-preparation > h4, #video-learning-system .question-selection-blue, #video-learning-system .question-selection-light > summary { color: #9DBBE8; }
+#video-learning-system .question-selection-light { background: #192536; border-color: #405673; }
+#video-learning-system .question-boundary-deep > summary, #video-learning-system .question-boundary-deep .question-selection-definition > strong { color: #E8BF62; }
+#video-learning-system .question-selection-definition { margin-top: 12px; }
+#video-learning-system .question-selection-definition p { margin: 8px 0 0; }
+#video-learning-system .question-selection-prompts { background: #171B23; padding: 10px; border-radius: 8px; margin-top: 10px; }
+#video-learning-system .question-selection-prompts p { margin: 0; }
+#video-learning-system .question-selection-prompts p + p { margin-top: 8px; }
+#video-learning-system .question-boundary-category .question-selection-secondary { color: #A5AFBE; font-size: 12px; }
+#video-learning-system .question-selection-goal { margin-top: 12px; padding: 10px; background: #27231B; color: #E8BF62; border-radius: 8px; font-weight: 700; text-align: center; }
+.output-basic-review .basic-review-optional-archive { border: 1px solid #48556A; border-radius: 8px; background: #171B23; }
+.output-basic-review .basic-review-optional-archive > button { color: #A5AFBE; }
+.output-basic-review .basic-review-optional-archive > button > svg { width: 20px; height: 20px; flex: 0 0 20px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.output-basic-review .basic-review-optional-archive > button > span { flex: 1; min-width: 0; }
+.output-basic-review .basic-review-optional-archive > button :is(strong,small) { display: block; }
+.output-basic-review .basic-review-optional-archive > button small { font-size: 12px; font-weight: 400; color: #A5AFBE; }
+.output-basic-review .basic-review-optional-archive > .basic-review-fold-body { padding: 12px; border-top: 1px solid #48556A; }
+.output-basic-review .basic-review-optional-archive hr { border: 0; border-top: 1px solid #343A44; margin: 12px 0; }
 #video-learning-system .question-exploration-hint { display: flex; align-items: flex-start; gap: 10px; padding: 12px; border-radius: 12px; background: #202B3A; color: #9DBBE8; }
 #video-learning-system .question-exploration-hint svg { flex: 0 0 20px; margin-top: 2px; }
 #video-learning-system .question-exploration-hint span { min-width: 0; overflow-wrap: anywhere; }
@@ -2193,4 +2219,4 @@ button.video-path-card { cursor:pointer; }
 #video-learning-system .question-reflection-card .question-essay-copy-status[hidden] { display: none; }
 #video-learning-system .question-reflection-card > .question-reflection-next { text-align: center; }
 /* pocket-build-css */
-:root { --pocket-running-build: "2026.12.06-archive-diag.1-0e0a1c55d505"; }
+:root { --pocket-running-build: "2026.12.06-archive-diag.1-289c6bc75f0d"; }

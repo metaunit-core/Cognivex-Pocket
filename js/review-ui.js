@@ -1,11 +1,12 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/review-ui.js", "2026.12.06-archive-diag.1-0e0a1c55d505", "3f2caadaee3558e278533860e825ee0d3f03e1a1d627223882fcc9a6c3ac22f7");
+globalThis.PocketBuild?.register("js/review-ui.js", "2026.12.06-archive-diag.1-289c6bc75f0d", "4ce44cbb714d6b11b515d1f00d9a5c37e1abcc8f172c2106282f09fb98af9c56");
 (function (global) {
   'use strict';
   let videoPage, videoSources=[], videoStateApi;
   let basicReviewKey, basicReviewSequence = 0, basicReviewFolds = {};
   function assistanceIcon(name) {
     const paths={target:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10M12 11v2',repeat:'M20 7H7a4 4 0 0 0-4 4M16 3l4 4-4 4M4 17h13a4 4 0 0 0 4-4M8 21l-4-4 4-4',play:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M10 8l6 4-6 4Z',note:'M5 3h12v7M5 3v18h14v-7M3 7h4M3 11h4M3 15h4M12 16l7-7 2 2-7 7-3 1Z',right:'m9 5 7 7-7 7',down:'M12 4v16m-6-6 6 6 6-6',bulb:'M9 18h6m-5 3h4M8 14a6 6 0 1 1 8 0c-1 .9-1 1.6-1 2H9c0-.4 0-1.1-1-2Z'};
+    paths.archive='M3 3h18v5H3Zm2 5v13h14V8M9 12h6';
     const icon=document.createElementNS('http://www.w3.org/2000/svg','svg'),path=document.createElementNS('http://www.w3.org/2000/svg','path');
     icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');path.setAttribute('d',paths[name]);icon.append(path);return icon;
   }
@@ -372,6 +373,7 @@ step('4、边看边速记（一个字：快！）', [['优先检查课前问题�
         branch.append(element('p',text));return branch;
       }
       const help=fold('做不出旧做法/学习新做法','help','basic-review-help');
+      const optionalArchive=fold('','optionalArchive','basic-review-optional-archive'),archiveLabel=element('span');archiveLabel.append(element('strong','选做 · 学习过程存档'),element('small','按需整理有学习价值的内容。'));optionalArchive.wrapper.querySelector('button').append(assistanceIcon('archive'),archiveLabel);
       const steps=[['截图 · 精准提问','截图，按模板向 AI 提问自己的卡点。'],
         ['持续提问 · 理解断点','对看不懂的地方继续提问，直到理解。'],
         ['独立口述 · 动手重做','能够独立完整口述思考过程后，再动手重做。'],
@@ -383,10 +385,10 @@ step('4、边看边速记（一个字：快！）', [['优先检查课前问题�
         if (index===3) {
           const loop=element('aside','','basic-review-loop'),heading=element('h6','④ '+title);
           heading.prepend(assistanceIcon('repeat'));loop.append(heading,element('p',text));help.body.append(loop,element('hr'));
-          timeline=element('div','','basic-review-timeline');help.body.append(timeline);return;
+          timeline=element('div','','basic-review-timeline');optionalArchive.body.append(timeline);help.body.append(optionalArchive.wrapper);return;
         }
         const step=element('div','','basic-review-step'),content=element('div','','basic-review-step-content');
-        content.append(element('strong',title),element('p',text));step.append(element('span',['①','②','③','④','⑤','⑥'][index],'basic-review-number'),content);timeline.append(step);
+        content.append(element('strong',title),element('p',text));step.append(element('span',['①','②','③','④','⑤','⑥'][index],'basic-review-number'),content);if(index===5)timeline.append(element('hr'));timeline.append(step);
       });
       const insight=fold('02 心得迭代','insight','basic-review-insight'),insightSteps=element('ol');
       const firstInsight=element('li'),firstInsightText=element('div');

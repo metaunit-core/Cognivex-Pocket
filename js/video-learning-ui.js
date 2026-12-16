@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-diag.1-0e0a1c55d505", "588a069baf6dcdbb0605222d1666c0ef8be1b5844a6ab829dec49c22ad5480d1");
+globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-diag.1-289c6bc75f0d", "ed9365a01d21a846ec8d3b5058e6dfa904cfe9e2e6f6fee30f4d2ccbb46d025f");
 (function (global) {
   'use strict';
   const model=global.PocketVideoLearning;
@@ -171,6 +171,7 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
     paths.lightbulb='M9 18h6m-5 3h4M8 14a6 6 0 1 1 8 0c-1 1-1 2-1 4H9c0-2 0-3-1-4Z';
     paths.copy='M9 8h12v13H9ZM5 16H3V3h12v2';paths.fileText='M14 2H5v20h14V7Zm0 0v5h5M8 12h8m-8 4h8';
     paths.skip='m3 5 9 7-9 7Zm10 0 9 7-9 7ZM22 5v14';paths.target='M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10M12 11v2';
+    paths.listFilter='M4 6h16M7 12h10m-7 6h4';paths.pen='M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z';
     const icon=document.createElementNS('http://www.w3.org/2000/svg','svg'),path=document.createElementNS('http://www.w3.org/2000/svg','path');
     icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');path.setAttribute('d',paths[name]);icon.append(path);return icon;
   }
@@ -359,16 +360,20 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
     const watch=card('03','带着问题看视频 · 对标老师');watch.append(element('p','观看当前部分对应的视频。'));
     const emphasis=element('aside','','question-final-loop');emphasis.append(element('strong','看视频时，只重点关注自己记录的问题及解题思路。'));watch.append(emphasis);
     watch.append(element('h4','① 解决问题'),element('p','关注老师如何解决自己的疑问及卡点。'),element('hr'),element('h4','② 对比思路'),graphic('compare'),element('hr'),element('h4','③ 只做关键标记，不做笔记','question-video-key-mark'),element('p','重点笔记后面会手写思考过程。'));
-    const selection=element('section','','question-card question-boundary-selection');selection.append(element('h3','看完视频 · 筛选题目'));
-    function category(title,icon,gold=false){const item=element('section','',gold?'question-boundary-category question-boundary-deep':'question-boundary-category'),heading=element('h4');heading.append(questionIcon(icon),document.createTextNode(title));item.append(heading);return item;}
-    function definition(label,text){const paragraph=element('p');paragraph.append(element('strong',label),document.createTextNode(' '+text));return paragraph;}
-    const skip=category('跳过','skip');skip.append(definition('简单题：','自己可以快速做对。'),element('hr'),definition('难题：','题目、答案看不懂，视频讲解也听不懂。'));
-    const deep=category('深挖','target',true);deep.append(definition('边界题：','自己想不到，但看答案及视频后能理解。'),element('hr'),definition('重点题：','自己感到有收获和价值的题目。'));selection.append(skip,deep);
+    function selectionFold(title,icon,className,tag='h4'){const item=element('details','',className),summary=element('summary','','question-inner-toggle question-selection-toggle'),heading=element(tag,title);summary.append(questionIcon(icon),heading);item.append(summary);return item;}
+    const selection=selectionFold('看完视频 · 筛选题目','listFilter','question-card question-boundary-selection','h3');
+    const preparation=element('aside','','question-selection-preparation');preparation.append(element('h4','先批量做题，再筛选题目'),element('p','做完所有题目 ➡️ 核对答案 ➡️ 根据具体做题情况，跳过、简单复盘或筛选出需要深度突破的题目。'));
+    function definition(label,text){const content=element('div','','question-selection-definition');content.append(element('strong',label),element('p',text));return content;}
+    const skip=selectionFold('直接跳过','skip','question-boundary-category');skip.append(definition('简单题','自己能够快速独立做对。'),element('hr'),definition('难题','题目、答案看不懂，视频讲解也听不懂。'));
+    const light=selectionFold('一句话心得 · 轻量补强','pen','question-boundary-category question-selection-light');
+    const prompts=element('aside','','question-selection-prompts');['① 自己哪个点有问题？','② 为什么有问题？','③ 下次怎么解决？'].forEach(text=>prompts.append(element('p',text)));
+    light.append(element('p','一开始有一点思路，看完答案后，花很少时间就能独立做出来的题目。'),element('hr'),element('strong','简单写一句心得','question-selection-blue'),prompts,element('p','无需进入单题深度突破。','question-selection-secondary'));
+    const deep=selectionFold('深度突破','target','question-boundary-category question-boundary-deep');deep.append(definition('边界题','一开始几乎没有思路，看完答案后能够理解约70%或以上，但需要花较长时间才能独立重做。'),element('hr'),definition('重点题','值得深挖的错题，以及做对了但有学习价值的题目。'),element('aside','仅边界题与重点题进入单题深度突破。','question-selection-goal'));selection.append(preparation,skip,light,deep);
     const imitate=card('04','单题深度突破');imitate.classList.add('question-gold','question-boundary-study');
     const next=button('',()=>go(1),'question-fusion-next');const label=element('span');label.append(element('strong','进入第2步：教学法＋复盘'),element('small','深挖边界题与重点题'));next.append(questionIcon('book'),label,questionIcon('right'));
     imitate.append(arrow(true),next);
     body.append(divide,arrow(),explore,arrow(),watch,arrow(),selection,arrow(true),imitate);
-    const folds=[divide,explore,watch];
+    const folds=[divide,explore,watch,selection,skip,light,deep];
     let initialized=false;
     function readFolds(){if(initialized)folds.forEach((fold,index)=>{questionFolds['video-'+index]=fold.open;});}
     folds.forEach(fold=>fold.addEventListener('toggle',()=>{if(videoFoldReader===readFolds)readFolds();}));
