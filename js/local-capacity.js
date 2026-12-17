@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/local-capacity.js", "2026.12.06-archive-diag.1-289c6bc75f0d", "1647c6364149bbf86768b3a66f77b6285bcbd96fdb9980bbfa80f1d52b086104");
+globalThis.PocketBuild?.register("js/local-capacity.js", "2026.12.06-archive-diag.1-3bd42f3ea044", "1647c6364149bbf86768b3a66f77b6285bcbd96fdb9980bbfa80f1d52b086104");
 (function (global) {
   'use strict';
   const REFERENCE = 5 * 1024 * 1024;

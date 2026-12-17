@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-diag.1-289c6bc75f0d", "ed9365a01d21a846ec8d3b5058e6dfa904cfe9e2e6f6fee30f4d2ccbb46d025f");
+globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-diag.1-3bd42f3ea044", "d3d52414e6e2339c6d44e8968f729828d9f39d80c961f88bb473622b12aef158");
 (function (global) {
   'use strict';
   const model=global.PocketVideoLearning;
@@ -184,18 +184,20 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
   function isReflectionReadOnlyInteraction(event) {
     if(!['click','keydown'].includes(event.type))return false;
     const control=event.target?.closest?.('button,a,summary,input,textarea,select,[contenteditable]'),target=control || event.target,record=reflectionReadOnly.get(target);
-    if(!record || !target.isConnected || !record.template.isConnected || record.template.closest('.question-reflection-card')!==record.reflection || record.template.parentElement!==record.container || (record.container!==record.content && record.container.parentElement!==record.content) || record.content.parentElement!==record.imitation || record.reflection.closest('#video-learning-system')!==page)return false;
+    if(!record || !target.isConnected || !record.template.isConnected)return false;
+    if(record.guideHost){if(!global.PocketStudyGuides?.ownsTemplate(record.template,record.guideHost))return false;}
+    else if(record.template.closest('.question-reflection-card')!==record.reflection || record.template.parentElement!==record.container || (record.container!==record.content && record.container.parentElement!==record.content) || record.content.parentElement!==record.imitation || record.reflection.closest('#video-learning-system')!==page)return false;
     if(target===record.copy)return target.parentElement===record.template && target.type==='button';
     if(target===record.reading)return target.parentElement===record.fold && record.fold.parentElement===record.template && record.fold.open && !control;
     return target===record.fallback && target.parentElement===document.body && target.readOnly && document.activeElement===target;
   }
-  function essayTemplate(imitation,content,reflection,text=reflectionEssayPrompt,name='手写解题思考过程小论文',container=content) {
+  function essayTemplate(imitation,content,reflection,text=reflectionEssayPrompt,name='手写解题思考过程小论文',container=content,guideHost=null) {
     const template=element('section','','question-essay-template'),fold=element('details','','question-essay-full'),summary=element('summary','','question-inner-toggle'),label=element('span','','reflection-fold-label');
     const title=element('h4');title.append(questionIcon('fileText'),document.createTextNode(name));const subtitle=element('small','提问模板 · 展开查看');label.append(title,subtitle);summary.append(label);
     const reading=element('pre',text,'question-essay-reading');reading.tabIndex=0;fold.append(summary,reading);
     const status=element('p','','question-essay-copy-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.hidden=true;
     const copy=button('',copyPrompt,'question-essay-copy');template.append(fold,copy,status);
-    const record={template,fold,copy,reading,imitation,content,container,reflection};reflectionReadOnly.set(copy,record);reflectionReadOnly.set(reading,record);
+    const record={template,fold,copy,reading,imitation,content,container,reflection,guideHost};reflectionReadOnly.set(copy,record);reflectionReadOnly.set(reading,record);
     let timer=0,epoch=0,copying=false;
     function paint(success=false){copy.classList.toggle('is-copied',success);copy.replaceChildren(questionIcon(success?'check':'copy'),document.createTextNode(success?'已复制':'复制提问模板'));}
     function reset(){epoch++;global.clearTimeout(timer);timer=0;copying=false;paint();status.textContent='';status.hidden=true;}
@@ -644,6 +646,6 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
     try{refresh();}catch(error){notice.textContent=error.message;previous.disabled=true;next.disabled=true;}
     page.append(card);global.PocketNavigation.remember({page:'video-learning',view:mode,...(learningMode?{learningMode}:{})});global.scrollTo?.(0,0);title.focus({preventScroll:true});return true;
   }
-  global.PocketVideoLearningUI=Object.freeze({attach:bridge=>{api=bridge;global.PocketVideoModes?.attach(bridge);},home,open,isReflectionReadOnlyInteraction,isExplorationReadOnlyInteraction});
+  global.PocketVideoLearningUI=Object.freeze({attach:bridge=>{api=bridge;global.PocketVideoModes?.attach(bridge);},home,open,isReflectionReadOnlyInteraction,isExplorationReadOnlyInteraction,createGuideTemplate:(host,text,title)=>essayTemplate(null,null,null,text,title,host,host)});
   global.PocketNavigation.register('video-learning',open);
 })(globalThis);

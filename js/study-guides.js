@@ -1,0 +1,124 @@
+/* pocket-build */
+globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.1-3bd42f3ea044", "f411de05e0f5f7bcc99fc8f962ff60ab34efced7cfc70d61ee371a4fac3e6476");
+(function (global) {
+  'use strict';
+  const copyPrompt = '我现在正在利用零碎时间抄写学习资料，遇到了一个不理解的地方。\n\n请只针对我当前提出的问题，按照最简单、直观、口语化的方式进行解释，讲清楚为什么，以及这一步是如何得到的。\n\n如果需要补充基础知识，只补充解决当前疑问所必需的内容。\n\n不要深度拓展，不要延伸其他知识点，不要重新讲解整道题目或完整知识体系。\n\n以让我快速理解当前疑问、能够继续抄写为目标。\n\n如果信息不足，请直接指出需要我补充什么，不要猜测或编造。';
+  const mapPrompt = '这是我的解题体系导图，以及我独立默写时反复遗漏或默写失败的地方。\n\n请结合导图结构和我的实际默写情况，帮我分析：\n\n1. 为什么我总是默写不出来或遗漏这个地方？\n2. 问题可能出在我的知识理解、记忆方式，还是导图的组织结构及逻辑联系上？\n3. 应该如何优化这个地方，使导图更符合人的自然理解、联想及回忆顺序，让我能够更加轻松地独立默写出来？\n\n请优先保留原有知识内容及整体骨架，针对存在问题的地方进行最小调整，不要无必要地重新构建整份导图。\n\n如果仅凭现有信息无法确定原因，请说明需要我补充什么，不要随意推断。\n\n最终给出具体的优化方案及修改后的局部导图结构。\n\n以真正理解知识、独立回忆、灵活调用知识及提升陌生题解题能力为目标，而不是单纯追求机械记忆。';
+  const entries = new WeakMap(), parents = new WeakMap(), templates = new WeakMap();
+  let stack = [], source = [], sourceScroll = 0, sourceFocus = null;
+  const element = (tag,text='',className='') => {const node=document.createElement(tag);node.textContent=text;node.className=className;return node;};
+  const paths = {
+    pen:'m16 3 5 5-12 12-6 1 1-6ZM13 6l5 5M4 21h16',
+    book:'M12 6Q7 2 3 5v15q4-3 9 0 5-3 9 0V5q-4-3-9 1Zm0 0v14',
+    sigma:'M19 4H5l7 8-7 8h14',
+    file:'M5 3h9l5 5v13H5ZM14 3v6h5M8 13h8M8 17h6',
+    network:'M12 3v7M5 17v-7h14v7M9 2h6v4H9ZM2 17h6v5H2ZM9 17h6v5H9ZM16 17h6v5h-6Z',
+    question:'M8 9a4 4 0 0 1 8 0c0 3-4 2-4 5m0 3h.01M21 11a9 9 0 0 1-9 9H3l2-5A9 9 0 1 1 21 11Z',
+    target:'M21 12a9 9 0 1 1-9-9m6 9a6 6 0 1 1-6-6m0 6 9-9m-5 0h5v5',
+    check:'m8 12 3 3 5-6M21 12a9 9 0 1 1-9-9 9 9 0 0 1 9 9Z',
+    trophy:'M8 3h8v8a4 4 0 0 1-8 0ZM8 5H3v4a4 4 0 0 0 5 4M16 5h5v4a4 4 0 0 1-5 4M12 15v6m-5 0h10',
+    layers:'m3 7 9-5 9 5-9 5ZM3 12l9 5 9-5M3 17l9 5 9-5',
+    brain:'M12 5a4 4 0 0 0-7-2 4 4 0 0 0-2 7 5 5 0 0 0 3 9 3 3 0 0 0 6 1 3 3 0 0 0 6-1 5 5 0 0 0 3-9 4 4 0 0 0-2-7 4 4 0 0 0-7 2Zm0 0v15',
+    sparkles:'m12 3 3 6 6 3-6 3-3 6-3-6-6-3 6-3ZM20 2v4m-2-2h4',
+    bookmark:'M6 3h12v18l-6-4-6 4Z',
+    eye:'m3 3 18 18M10 5h2c6 0 10 7 10 7s-2 4-6 6M6 6a23 23 0 0 0-4 6s4 7 10 7h2m-4-9 4 4',
+    refresh:'M3 10a9 9 0 1 1 2 8M3 3v7h7',
+    right:'m9 5 7 7-7 7'
+  };
+  function icon(name) {
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),path=document.createElementNS(svg.namespaceURI,'path');
+    svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');path.setAttribute('d',paths[name] || paths.book);svg.append(path);return svg;
+  }
+  function heading(tag,text,graphic) {const node=element(tag);if(graphic)node.append(icon(graphic));node.append(document.createTextNode(text));return node;}
+  function card(title,body='',tone='blue',graphic) {const node=element('section','','study-card study-'+tone);if(title)node.append(heading('h3',title,graphic));if(body)node.append(element('p',body));return node;}
+  function fold(title,tone='blue',graphic='book',subtitle='') {
+    const node=element('details','','study-fold study-'+tone),summary=element('summary'),label=element('span','','study-fold-label');
+    label.append(element('strong',title));if(subtitle)label.append(element('small',subtitle));summary.append(icon(graphic),label);
+    const body=element('div','','study-fold-body');node.append(summary,body);return {node,body};
+  }
+  function arrow(text='',gold=false) {const node=element('p','↓'+(text?' '+text:''),'study-arrow'+(gold?' study-gold-text':''));node.setAttribute('aria-hidden',text?'false':'true');return node;}
+  function flow(items) {const node=element('div','','study-flow');items.forEach(([text,tone],index)=>{if(index)node.append(arrow());node.append(card(text,'',tone));});return node;}
+  function svgNode(svg,text,positionX,positionY,width,tone='blue') {
+    const rect=document.createElementNS(svg.namespaceURI,'rect'),label=document.createElementNS(svg.namespaceURI,'text');
+    for(const [key,value] of Object.entries({x:positionX,y:positionY,width,height:36,rx:7,class:'study-svg-'+tone}))rect.setAttribute(key,value);
+    label.setAttribute('x',positionX+width/2);label.setAttribute('y',positionY+23);label.setAttribute('text-anchor','middle');label.textContent=text;svg.append(rect,label);
+  }
+  function graphic(width,height,label) {const node=document.createElementNS('http://www.w3.org/2000/svg','svg');node.setAttribute('viewBox',`0 0 ${width} ${height}`);node.setAttribute('class','study-diagram');node.setAttribute('role','img');node.setAttribute('aria-label',label);return node;}
+  function line(svg,path,tone='blue') {const node=document.createElementNS(svg.namespaceURI,'path');node.setAttribute('d',path);node.setAttribute('class','study-link study-link-'+tone);svg.append(node);}
+  function tree(root,branch,leaves) {
+    const svg=graphic(300,44+(branch.length+leaves.length)*50,[root,...branch,...leaves].join(' → '));svgNode(svg,root,0,0,230,'gold');
+    let positionY=50;branch.forEach((text,index)=>{line(svg,`M${12+index*14} ${positionY-14}v32h18`);svgNode(svg,text,28+index*14,positionY,230-index*14);positionY+=50;});
+    const stem=16+branch.length*14,start=positionY-14;
+    leaves.forEach((text,index)=>{line(svg,`M${stem} ${start}V${positionY+18}h16`);svgNode(svg,text,32+branch.length*14,positionY,260-branch.length*14,index===leaves.length-1?'gold':'blue');positionY+=50;});return svg;
+  }
+  function template(host,text,title) {const result=global.PocketVideoLearningUI.createGuideTemplate(host,text,title);templates.set(result.template,{host,reset:result.reset});host.append(result.template);return result;}
+  function registerTree(root) {for(const node of [root,...root.querySelectorAll('*')])parents.set(node,node.parentElement);}
+  function registerEntry(node,parent=node.parentElement) {entries.set(node,parent);}
+  function validTree(node,root) {while(node && node!==root){if(parents.get(node)!==node.parentElement)return false;node=node.parentElement;}return node===root;}
+  function isReadOnlyInteraction(event) {
+    if(!['click','keydown'].includes(event.type))return false;
+    const target=event.target,control=target?.closest?.('button,a,summary,input,textarea,select,[contenteditable]');
+    if(control && entries.has(control))return control.isConnected && entries.get(control)===control.parentElement && !control.closest('[hidden]');
+    if(!stack.length)return false;
+    if(control===document.getElementById('pocket-back-button'))return true;
+    const root=stack[stack.length-1].node;
+    if(!target?.isConnected || root.hidden || !root.contains(target) || !validTree(target,root))return false;
+    if(control)return (control.tagName==='SUMMARY' || (control.tagName==='BUTTON' && !control.closest('.question-essay-template'))) && validTree(control,root) && parents.has(control);
+    return true;
+  }
+  function ownsTemplate(node,host) {const record=templates.get(node),root=stack.at(-1)?.node;return !!record && record.host===host && node.parentElement===host && root?.contains(host) && !root.hidden && validTree(host,root);}
+  function resetTemplates(root) {root.querySelectorAll('.question-essay-template').forEach(node=>templates.get(node)?.reset());}
+  function close() {
+    if(!stack.length)return false;
+    stack.forEach(({node})=>{resetTemplates(node);node.hidden=true;node.remove();});stack=[];
+    source.forEach(([node,hidden])=>{if(node.isConnected)node.hidden=hidden;});source=[];
+    global.scrollTo?.(0,sourceScroll);if(sourceFocus?.isConnected)sourceFocus.focus({preventScroll:true});sourceFocus=null;return true;
+  }
+  function back() {
+    if(!stack.length)return false;
+    if(stack.length===1)return close();
+    const current=stack.pop();resetTemplates(current.node);current.node.remove();const previous=stack.at(-1);previous.node.hidden=false;global.scrollTo?.(0,previous.scroll);return true;
+  }
+  function begin() {
+    sourceScroll=global.scrollY;sourceFocus=document.activeElement;
+    source=[...document.querySelectorAll('body > main, body > .practice-tool, body > .training-sop, body > .output-sop, body > .video-learning-view')].filter(node=>!node.hidden && getComputedStyle(node).display!=='none').map(node=>[node,node.hidden]);
+    source.forEach(([node])=>{node.hidden=true;});
+  }
+  function present(node) {
+    if(!stack.length)begin();else{stack.at(-1).scroll=global.scrollY;stack.at(-1).node.hidden=true;}
+    document.body.append(node);node.hidden=false;stack.push({node,scroll:0});registerTree(node);global.scrollTo?.(0,0);node.querySelector('h1')?.focus({preventScroll:true});
+  }
+  function page(title,subtitle='') {const node=element('main','','practice-tool study-guide-page');node.id='study-guide-'+(title==='抄写学习'?'copy':title==='构建解题体系'?'system':'map');const backButton=element('button','← 返回','practice-back');backButton.type='button';backButton.addEventListener('click',back);const name=element('h1',title);name.tabIndex=-1;node.append(backButton,name);if(subtitle)node.append(element('p',subtitle,'study-subtitle'));return node;}
+  function entry(title,subtitle,tone,graphic,action) {const node=element('button','','study-entry study-'+tone);node.type='button';const label=element('span');label.append(element('strong',title),element('small',subtitle));node.append(icon(graphic),label,icon('right'));node.addEventListener('click',action);return node;}
+  function openSystem() {
+    if(stack.at(-1)?.node.id==='study-guide-system')return true;
+    close();const node=page('构建解题体系'),actions=element('div','','study-entries');
+    actions.append(entry('构建&默写导图','平时抄写积累 · 定期默写补漏','gold','network',openMap),entry('解题能力构建','从单题突破到综合运用','blue','layers',()=>{const ability=global.PocketSummaryCards.open({ability:true});present(ability);}));node.append(actions);present(node);return true;
+  }
+  function openCopy() {
+    if(stack.at(-1)?.node.id==='study-guide-copy')return true;
+    close();const node=page('抄写学习','利用零碎时间 · 低负担学习 · 持续积累'),content=fold('抄写内容','blue','pen','知识点 · 公式 · 答案 · 导图');
+    [['01 抄写知识点','抄写资源库及教材中的知识点，熟悉知识内容及表达。','book'],['02 抄写公式推导','按照完整的推导过程进行抄写，熟悉公式产生的思考逻辑。','sigma'],['03 抄写讲义答案','抄写讲义中的标准答案，模仿解题思路、方法及规范表达。','file'],['04 抄写积累解题体系导图','将知识点、公式推导及有价值的做题心得，持续抄写补充到对应的导图位置。','network']].forEach(([title,text,graphic],index)=>content.body.append(card(title,text,index===3?'gold':'blue',graphic)));
+    const question=fold('抄写中遇到不懂的地方','blue','question','精准提问 · 局部疑问速解');question.body.append(element('p','截图，按照专属提问模板向 AI 提问，理解当前疑问后继续抄写。'),flow([['抄写中遇到疑问','red'],['向 AI 精准提问','blue'],['理解当前疑问','green'],['继续抄写','gold']]),card('只解决当前疑问，不进行深度拓展。','','gold'));template(question.body,copyPrompt,'抄写学习 · 局部疑问速解');
+    const principles=fold('抄写原则','gray','book','边抄写 · 边理解 · 边熟悉'),diagram=graphic(360,58,'边抄写 → 边理解 → 边熟悉');['边抄写','边理解','边熟悉'].forEach((text,index)=>{svgNode(diagram,text,index*125,8,100);if(index<2)line(diagram,`M${index*125+104} 26h16m-5-4 5 4-5 4`,'gray');});principles.body.append(diagram,element('p','不强制完成固定数量，随时开始，随时结束。后续通过独立回忆及重做验证学习效果。'));
+    const requirements=card('抄写要求','','gray','target');requirements.classList.add('study-requirements');const low=card('最低要求','','blue','check'),high=card('最高要求','','gold','trophy');low.append(element('p','解决了问题，有收获就行。','study-bold'));high.append(element('p','能独立默写所抄写的内容。','study-bold'));requirements.append(low,arrow('逐渐内化'),high,element('p','不强制每次达到最高要求，根据实际时间及学习情况自主决定。','study-secondary'));node.append(content.node,question.node,principles.node,requirements);present(node);return true;
+  }
+  function openMap() {
+    if(stack.at(-1)?.node.id==='study-guide-map')return true;
+    const node=page('解题体系导图','平时抄写积累 · 定期默写补漏');node.append(element('h2','解题体系导图构建规范','study-gold-text'),element('p','持续积累 · 主动回忆 · 结构优化','study-secondary'));
+    const format=fold('01 导图格式参考','blue','network');format.body.append(card('平时持续积累','在日常学习及刷题过程中，不断补充、完善同一份解题体系导图。'),tree('解题体系导图',[],['骨干：资源库目录','内容：资源库及教材知识点','题目：持续积累的做题心得']),heading('h3','一、骨干 · 资源库目录'),element('p','抄下资源库目录，作为整份导图的基础骨架。'),heading('h3','二、内容 · 资源库和教材的知识点'));
+    const formatNote=card('统一记录格式'),qa=element('p','','study-qa-format');qa.append(element('strong','问题','study-blue-text'),document.createTextNode(' ＋ '),element('strong','答案','study-gold-text'));formatNote.append(qa);format.body.append(formatNote,element('p','主要记录：'));['① 公式推导','② 该知识点重点解决什么问题','③ 知识点重点难点'].forEach(text=>format.body.append(card(text,'','dark')));
+    format.body.append(heading('h3','三、题目 · 做题心得'),element('p','平时刷完一定量的题目，将总结的做题心得抄写、补充到导图的对应位置。'),card('重点心得 · 题目溯源','有一些重点心得可以标注题目来源，方便后续查找原题。','gold','bookmark'),heading('h3','实际导图格式示例'),element('p','以数学中的等差数列为例','study-secondary'),tree('数列',['等差数列','通项公式'],['公式推导','解决的问题','重点难点','做题心得']));
+    [['Q：通项公式如何推导？','A：利用相邻两项的差恒为 d，逐项累加，得到通项公式。','aₙ = a₁ + (n−1)d'],['Q：重点解决什么问题？','A：建立数列项与项数的关系，根据已知条件求任意一项。'],['Q：重点难点是什么？','A：公差的累加次数为 n−1，而不是 n。']].forEach(([title,text,formula])=>{const item=card(title,text);if(formula)item.append(element('p',formula,'study-formula'));format.body.append(item);});const insight=card('做题心得 · 持续积累','已知任意两项，优先考虑两式相减，直接求公差，减少计算量。','gold');insight.append(element('p','来源：对应讲义及原题号（选填）','study-secondary'));format.body.append(insight);
+    const recall=fold('02 定期回忆与内化','gold','brain'),local=fold('A 局部回忆 · 写答案','blue','layers');local.body.append(element('p','利用自由笔记的贴纸功能遮住导图中的答案，保留对应的问题，自己尝试写出答案。'),heading('h3','贴纸遮挡示意'));
+    [['问题：公式是如何推导出来的？','答案：根据相邻两项的差恒为 d，逐项累加。'],['问题：该知识点重点解决什么问题？','答案：建立数列项与项数之间的关系。'],['问题：该知识点的重点难点是什么？','答案：公差的累加次数为 n−1，而不是 n。']].forEach(([question,answer])=>{const example=card(question),mask=element('div','','study-sticker');mask.append(element('span',answer,'study-covered-answer'),icon('eye'));example.append(mask);local.body.append(example);});local.body.append(card('达标标准','看到问题，能够独立、完整、正确地写出答案。','green','check'));
+    const whole=fold('B 体系回忆 · 完整默写','gold','network');whole.body.append(element('p','不借助任何提示，从头到尾独立默写整份导图。'),card('独立默写完整导图'),arrow());const failure=card('① 默写失败 · 定位断点','','red');['自己能够默写到哪里？','哪些地方默写不出来？','哪些地方被遗漏了？'].forEach(text=>failure.append(element('p',text)));const analyze=card('② 提问 AI · 分析原因','将导图及默写失败、遗漏的地方发给 AI，按照提问模板进行分析。');analyze.append(element('hr'));['为什么这个地方默写不出来？','为什么会遗漏这个地方？','应该如何优化导图，使其更符合人的自然理解及回忆逻辑？'].forEach(text=>analyze.append(element('p',text)));
+    const practice=card('③ 局部补强 · 独立默写','理解默写失败的原因，按需优化导图，再针对默写失败及遗漏的地方进行抄写与独立默写。'),loop=graphic(340,100,'局部抄写 → 局部独立默写；默写失败返回局部补强');svgNode(loop,'局部抄写',0,4,130);svgNode(loop,'局部独立默写',200,4,140,'gold');line(loop,'M136 22h56m-6-5 6 5-6 5','gold');line(loop,'M270 44v32H65V44m-5 6 5-6 5 6','red');practice.append(loop,element('p','默写失败则返回局部补强。','study-red-text'),element('p','必要时继续向 AI 提问。'),card('局部独立默写成功','','green','check'));
+    const retry=card('④ 再次完整默写','局部默写成功后，再从头到尾无提示地独立默写整份导图。','gold'),branch=graphic(340,40,'完整默写结果分支');line(branch,'M170 0v15H80v20m90-20h90v20','gray');const branches=element('div','','study-columns');branches.append(card('仍有遗漏','循环第①—④步','red','refresh'),card('完整默写成功','结束本轮补强','green','check'));retry.append(branch,branches);whole.body.append(failure,arrow(),analyze,arrow(),practice,arrow('',true),retry,element('hr'),card('最终达标标准','定期回忆时，无任何提示，第一次就能够独立、完整、正确地默写整份导图。','green','target'));recall.body.append(local.node,whole.node);
+    const ai=fold('03 AI 辅助 · 导图结构优化','blue','sparkles');ai.body.append(card('默写失败或遗漏','','red'),arrow(),card('将导图及实际默写情况交给 AI','分析为什么在这个位置出现问题。'),arrow());const causes=element('div','','study-columns');[['自身能力问题',['理解不足','记忆不熟','知识联系不清晰'],'针对性补强','blue'],['导图结构问题',['分类不合理','逻辑断裂','回忆线索不足'],'优化导图结构','gold']].forEach(([title,lines,result,tone])=>{const item=card(title,'','dark');lines.forEach(text=>item.append(element('p',text)));item.append(element('hr'),element('strong',result,'study-'+tone+'-text'));causes.append(item);});ai.body.append(causes,element('p','以上为可能原因，不表示两类原因互斥，也不自动判断实际原因。','study-secondary'),arrow(),card('局部独立默写','验证补强及优化效果','gold'),arrow('',true),card('局部默写成功后','再次完整默写导图','green'),element('hr'));template(ai.body,mapPrompt,'导图默写断点分析与结构优化');
+    const lifelong=card('长期循环内化','','gray');lifelong.firstElementChild.classList.add('study-gold-text');const lifelongDiagram=graphic(300,270,'持续积累导图 → 定期独立回忆 → 定位断点 · 补强与优化 → 独立回忆验证 → 返回持续积累导图');[['持续积累导图','blue'],['定期独立回忆','blue'],['定位断点 · 补强与优化','red'],['独立回忆验证','gold']].forEach(([text,tone],index)=>{svgNode(lifelongDiagram,text,30,index*58,250,tone);if(index<3)line(lifelongDiagram,`M155 ${index*58+39}v15m-4-5 4 5 4-5`,'gray');});line(lifelongDiagram,'M155 214v20H8V18h18m-5-4 5 4-5 4','gold');const loopLabel=document.createElementNS(lifelongDiagram.namespaceURI,'text');loopLabel.setAttribute('x','50');loopLabel.setAttribute('y','258');loopLabel.textContent='返回持续积累导图';lifelongDiagram.append(loopLabel);lifelong.append(lifelongDiagram,element('p','伴随日常学习持续积累、回忆、补强及优化，将纸面上的解题体系逐渐内化到脑海中。'));node.append(format.node,recall.node,ai.node,lifelong);present(node);return true;
+  }
+  global.PocketStudyGuides=Object.freeze({openCopy,openSystem,back,close,active:()=>stack.length>0,registerEntry,isReadOnlyInteraction,ownsTemplate});
+  const group=document.querySelector('#home-fragment-group .home-system-grid');
+  if(group){const button=entry('抄写学习','知识点 · 公式推导 · 讲义答案','blue','pen',openCopy);button.id='copy-learning-entry';group.append(button);registerEntry(button,group);}
+})(globalThis);

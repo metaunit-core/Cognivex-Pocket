@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/learning-continuation.js", "2026.12.06-archive-diag.1-289c6bc75f0d", "5a907fa0af7579c83219c1fbcccf2f829252614307a21e9c85c5522451b99619");
+globalThis.PocketBuild?.register("js/learning-continuation.js", "2026.12.06-archive-diag.1-3bd42f3ea044", "2a6ec2e675113344a1d57f7aca155f4a48a21482a5fa28352cfbd65c83cd8f26");
 (function (global) {
   'use strict';
   const store = global.PocketEnvironment.requireStorage();
@@ -212,6 +212,7 @@ globalThis.PocketBuild?.register("js/learning-continuation.js", "2026.12.06-arch
   }
   for (const name of ['click', 'input', 'change', 'keydown']) global.document?.addEventListener?.(name, event => {
     if (!event.isTrusted || applying || global.PocketEnvironment.mode !== 'cloud-sync') return;
+    if (global.PocketStudyGuides?.isReadOnlyInteraction(event)) return;
     if (global.PocketReviewUI?.isPaperGuideInteraction(event)) return;
     if (global.PocketVideoLearningUI?.isReflectionReadOnlyInteraction(event)) return;
     if (global.PocketVideoLearningUI?.isExplorationReadOnlyInteraction(event)) return;

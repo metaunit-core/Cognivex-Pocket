@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/scheduler.js", "2026.12.06-archive-diag.1-289c6bc75f0d", "4f093ae3c7434d42a78cfa0aa1564e3d26c7d1575b4604b03977a7f429c18971");
+globalThis.PocketBuild?.register("js/scheduler.js", "2026.12.06-archive-diag.1-3bd42f3ea044", "4f093ae3c7434d42a78cfa0aa1564e3d26c7d1575b4604b03977a7f429c18971");
 ﻿(function (global) {
   'use strict';
   function getNextAssignment(state) {

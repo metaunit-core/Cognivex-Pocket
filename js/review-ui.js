@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/review-ui.js", "2026.12.06-archive-diag.1-289c6bc75f0d", "4ce44cbb714d6b11b515d1f00d9a5c37e1abcc8f172c2106282f09fb98af9c56");
+globalThis.PocketBuild?.register("js/review-ui.js", "2026.12.06-archive-diag.1-3bd42f3ea044", "263d7f61badd919b8ffd7c8b070aee1138d4ba7318f520175ef61980009cf8af");
 (function (global) {
   'use strict';
   let videoPage, videoSources=[], videoStateApi;
@@ -485,7 +485,8 @@ step('4、边看边速记（一个字：快！）', [['优先检查课前问题�
     });
     const summaryEntry=element('button','','output-entry output-core-method');summaryEntry.type='button';
     summaryEntry.append(element('strong','构建解题体系'),element('span','核心方法 · 必读','output-entry-emphasis'),element('span','单题 → 组题 → 章节 → 回忆补漏 → 综合验收'));
-    summaryEntry.addEventListener('click',()=>{global.PocketNavigation.checkpoint();global.PocketSummaryCards.open();});
+    global.PocketStudyGuides.registerEntry(summaryEntry,choices);
+    summaryEntry.addEventListener('click',()=>global.PocketSummaryCards.open());
     choices.append(summaryEntry);
     const practiceEntry=element('button','','output-entry output-core-practice');practiceEntry.type='button';
     practiceEntry.append(element('strong','自主刷题与实战'),element('span','核心目标 · 必练','output-entry-emphasis'),element('span','自主筛题 → 脱离视频 → 大量刷题 → 全真模考 → 专题补强'));

@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/navigation.js", "2026.12.06-archive-diag.1-289c6bc75f0d", "c9d61358970fb0628f80a6dbcca363a491eb1aa6344f672234dbc5fac4950381");
+globalThis.PocketBuild?.register("js/navigation.js", "2026.12.06-archive-diag.1-3bd42f3ea044", "07aefbaab7193dafbe310c28520747f52b4972362eb35196a0c353cbbdbae86b");
 (function () {
   'use strict';
   const pocketLocalStore = globalThis.PocketEnvironment.requireStorage();
@@ -64,6 +64,7 @@ globalThis.PocketBuild?.register("js/navigation.js", "2026.12.06-archive-diag.1-
     }
   }
   function hideTools() {
+    globalThis.PocketStudyGuides?.close();
     ['practice-tool','training-sop','output-sop','video-learning-view','summary-cards','independent-practice','device-principles','storage-cleanup-guide','focus-review','quick-material','learning-question-removal','relearning','video-learning-system','output-video-assistance','video-learning-modes'].forEach(id => {
       const node = document.getElementById(id); if (node) node.hidden = true;
     });
@@ -183,6 +184,7 @@ globalThis.PocketBuild?.register("js/navigation.js", "2026.12.06-archive-diag.1-
   const back = document.getElementById('pocket-back-button');
   back?.addEventListener('click',goBack);
   function goBack() {
+    if (globalThis.PocketStudyGuides?.back()) return;
     const fromFocusReview = last.page === 'focus-review';
     let previous = history.pop();
     if (previous?.page === 'learning' && previous.context && JSON.stringify(previous.context) !== JSON.stringify(context)) {
@@ -202,6 +204,7 @@ globalThis.PocketBuild?.register("js/navigation.js", "2026.12.06-archive-diag.1-
   }
   document.addEventListener?.('DOMContentLoaded',restore,{once:true});
   function checkpoint() {
+    if (globalThis.PocketStudyGuides?.active()) return;
     if (booting || restoring || last.page === 'home') return;
     const openDetails = Array.from(document.querySelectorAll?.('details[id]') || []).filter(node => node.open && !node.closest('#pocket-settings, dialog')).map(node => node.id);
     remember({...last,scrollY:window.scrollY || 0,openDetails});

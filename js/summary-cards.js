@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/summary-cards.js", "2026.12.06-archive-diag.1-289c6bc75f0d", "3691e06428545b475a933e91369b1fad3a27ca0ac144f58a671e3492a55899b4");
+globalThis.PocketBuild?.register("js/summary-cards.js", "2026.12.06-archive-diag.1-3bd42f3ea044", "bd0a3c93e2fd5f15c51e66f163e4a965f41ae96a554222be906ddf658d872a87");
 (function (global) {
   'use strict';
   const cards = [
@@ -55,12 +55,12 @@ globalThis.PocketBuild?.register("js/summary-cards.js", "2026.12.06-archive-diag
       'M12 3 4 6v6c0 4 4 7 8 9 4-2 8-5 8-9V6ZM8 12l3 3 5-6'
     ][index]);svg.append(path);return svg;
   }
-  function open() {
+  function open(options) {
+    if (!options?.ability) return global.PocketStudyGuides.openSystem();
     if(!page){page=element('main','','practice-tool summary-cards-page');page.id='summary-cards';document.body.append(page);}
-    global.PocketNavigation.hideTools();document.getElementById('pocket-main').hidden=true;
     page.hidden=false;page.replaceChildren();
-    const back=element('button','← 返回当前任务','practice-back');back.type='button';back.addEventListener('click',()=>global.PocketNavigation.back());
-    const title=element('h1','构建解题体系');title.tabIndex=-1;page.append(back,title);
+    const back=element('button','← 返回构建解题体系','practice-back');back.type='button';back.addEventListener('click',()=>global.PocketStudyGuides.back());
+    const title=element('h1','解题能力构建');title.tabIndex=-1;page.append(back,title);
     const roadmap=global.PocketGuideRoadmap.create(['单题','组题','章节','复现','验收']);
     for(let index=0;index<5;index++){
       const number=document.createElementNS('http://www.w3.org/2000/svg','text');number.setAttribute('x',String(50+index*100));number.setAttribute('y','32');number.setAttribute('text-anchor','middle');number.setAttribute('class','summary-roadmap-number');number.setAttribute('aria-hidden','true');number.textContent=String(index+1).padStart(2,'0');roadmap.children[0].append(number);
@@ -99,7 +99,7 @@ globalThis.PocketBuild?.register("js/summary-cards.js", "2026.12.06-archive-diag
     principleCard.append(element('h2','核心原则：'),principle);
     const insightTitle=element('h2','一句话心得：');insightTitle.append(icon(0));
     insightCard.append(insightTitle,element('p','单题练会找一条路，组题练会选路，章节建立整张地图，复习练不看地图也能找到路，综合验收练到面对真正陌生的题也能快速找路、又快又对。'));
-    page.append(final,principleCard,insightCard);global.PocketNavigation.remember({page:'summary-cards'});global.scrollTo?.(0,0);title.focus({preventScroll:true});return true;
+    page.append(final,principleCard,insightCard);global.scrollTo?.(0,0);title.focus({preventScroll:true});return page;
   }
   global.PocketSummaryCards=Object.freeze({open});
   global.PocketNavigation.register('summary-cards',open);
