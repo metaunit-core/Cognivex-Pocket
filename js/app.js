@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/app.js", "2026.12.06-archive-diag.1-3bd42f3ea044", "3a8388110b435a748681a09325308d6e52e55efa98f0115b5c7d389b5d24d3ce");
+globalThis.PocketBuild?.register("js/app.js", "2026.12.06-archive-diag.1-277b0f8b5fe4", "c7c42506b3396004ba7d5dd4fc0e101a15d5bba09350c355e2ad3bf31b728713");
 (function () {
   'use strict';
   const storage = window.PocketStorage;
@@ -1327,7 +1327,7 @@ globalThis.PocketBuild?.register("js/app.js", "2026.12.06-archive-diag.1-3bd42f3
     setHomePanel('grouping');
     document.getElementById('home-panel-area')?.scrollIntoView?.({block:'start'});
   }
-  function openVideoPanel() {window.PocketNavigation.checkpoint();window.PocketVideoModes.open({view:'selection'});}
+  function openVideoPanel() {window.PocketStudyGuides.openVideo();}
   function openStagedVideo() {
     const source=window.PocketNavigation.taskView() || {page:'learning'};
     window.PocketNavigation.navigate({page:source.page,subject:source.subject,focusGroup:source.focusGroup,outputPage:'video'});

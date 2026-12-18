@@ -6,9 +6,11 @@ const source = fs.readFileSync(path.join(__dirname,'executor.test.cjs'),'utf8');
 const checks = `
 Element.prototype.focus = function() { this.focused = true; };
 Element.prototype.select = function() { this.selected = true; };
+const baseQuery=Element.prototype.querySelector;
 Element.prototype.querySelector = function(selector) {
   if (selector === 'h1') return walk(this).find(n => n.tag === 'h1');
   if (selector === 'details[open] button') return walk(this).find(n => n.tag === 'details' && n.open)?.children.find(n => n.tag === 'button');
+  return baseQuery.call(this,selector);
 };
 function mountOutput(target) {
   target.document.body = new Element('body');
@@ -24,15 +26,15 @@ async function roundTripOutput(target) {
   mountOutput(target);
   const before = data.get('cognivex-pocket-state');
   const writes = snapshots.length;
-  click(target,'输出');
-  const entries = walk(target.nodes['learning-content']).filter(n => n.className === 'output-entry' && n.children.some(c => c.tag === 'strong'));
+  const entry=walk(target.nodes['learning-content']).find(node=>node.className==='output-entry'&&node.children.some(child=>child.tag==='strong'&&child.textContent==='训练内化'));assert.ok(entry);entry.fire('click');
+  const entries = walk(target.nodes['learning-content']).filter(n => n.className === 'output-entry' && n.children.some(c => c.tag === 'strong' && ['教学法','做题','知识点'].includes(c.textContent)));
   assert.equal(entries.length,3);
   const originalNodes = target.nodes['learning-content'].children.slice();
   for (let modelIndex = 0; modelIndex < 2; modelIndex++) {
     entries[modelIndex + 1].fire('click');
     const tool = target.document.getElementById('output-sop');
     walk(tool).find(n => n.className?.includes('output-methodology-entry')).fire('click');
-    const back = tool.children[0]; const list = tool.children[1]; const detail = tool.children[2];
+    const back = tool.children[0]; const list = tool.children.find(node=>node.id==='output-methodology-view'); const detail = tool.children[tool.children.indexOf(list)+1];
     const cards = list.children.filter(n => n.tag === 'details');
     const count = modelIndex === 0 ? 7 : 3;
     const nodeCounts = modelIndex === 0 ? [8,5,8,4,5,7,3] : [6,0,6];
@@ -90,7 +92,7 @@ async function roundTripOutput(target) {
       assert.equal(data.get('cognivex-pocket-state'),before);
     }
     back.fire('click');
-    assert.equal(tool.children[3].hidden,false);
+    assert.equal(tool.children.find(node=>node.id==='output-model-home').hidden,false);
     back.fire('click'); assert.equal(target.nodes['pocket-main'].hidden,false);
   }
   assert.equal(data.get('cognivex-pocket-state'),before);
@@ -101,9 +103,9 @@ async function roundTripOutput(target) {
   data.clear(); app = boot(); app.nodes['start-button'].fire('click');
   createMaterial('数学','函数','1-4','2'); await roundTripOutput(app);
   app = boot(); assert.equal(saved().currentSession.currentStep,'output');
-  assert.ok(text(app).includes('请选择本次输出内容'));
+  assert.ok(text(app).includes('训练内化'));
   click(app,'输出达标 → 下一步'); assert.notEqual(saved().currentSession.currentStep,'output');
-  finishActiveMaterial(); app.nodes['start-review-button'].fire('click');
+  finishActiveMaterial(); const reviewState=saved(),older=JSON.parse(JSON.stringify(reviewState.materials[0]));older.id='older-review-fixture';older.groups.forEach((group,index)=>{group.id='older-fixture-'+index;});reviewState.materials.unshift(older);if(reviewState.dailyReverseReview)reviewState.dailyReverseReview.saveOrder=[older.id,...reviewState.materials.slice(1).map(material=>material.id)];app.context.PocketStorage.saveState(reviewState);app=boot(); app.nodes['start-review-button'].fire('click');
   await roundTripOutput(app);
   app = boot(); assert.equal(saved().materialReviewSession.currentStep,'output');
   click(app,'输出达标 → 下一步');

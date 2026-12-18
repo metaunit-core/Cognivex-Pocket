@@ -33,7 +33,7 @@ module.exports = (async () => {
   const app = setup(), admission = app.context.PocketReviewAdmission, daily = app.context.PocketDailyReverse, focus = app.context.PocketFocusReview;
   const state = app.state(), originalMaterials = JSON.stringify(state.materials);
   assert.equal(admission.status(state, today).unlocked, false);
-  assert.throws(() => daily.assertCanCreate(state, today), /正序复习/);
+  assert.throws(() => daily.assertCanCreate(state, today), /请先完成今日复习，再新增资料/);
   admission.markClicked(state, 'daily', today); daily.markClicked(state, today);
   assert.equal(admission.status(state, today).unlocked, false);
   admission.markClicked(state, 'focus', today + 1);
@@ -74,7 +74,7 @@ module.exports = (async () => {
   assert.equal(admission.lines(state, today)[1], '今日完成：每日正序复习、重点复习系统');
   const historyBefore = JSON.stringify(state.reviewAdmission);
   assert.equal(admission.status(state, tomorrow).unlocked, false);
-  assert.throws(() => daily.assertCanCreate(state, tomorrow), /正序复习/);
+  assert.throws(() => daily.assertCanCreate(state, tomorrow), /请先完成今日复习，再新增资料/);
   assert.equal(JSON.stringify(state.reviewAdmission), historyBefore);
   const oldState = seed(1);
   oldState.dailyReverseReview = { version: 1, saveOrder: ['m1'], history: [], round: {

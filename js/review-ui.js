@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/review-ui.js", "2026.12.06-archive-diag.1-3bd42f3ea044", "263d7f61badd919b8ffd7c8b070aee1138d4ba7318f520175ef61980009cf8af");
+globalThis.PocketBuild?.register("js/review-ui.js", "2026.12.06-archive-diag.1-277b0f8b5fe4", "dc0669e0fbe23254c0f5ad3787f63eb2b4ea57e7764c236f02ed75cacec9f75e");
 (function (global) {
   'use strict';
   let videoPage, videoSources=[], videoStateApi;
@@ -499,6 +499,7 @@ step('4、边看边速记（一个字：快！）', [['优先检查课前问题�
     if(options.records)task.append(options.records);
     if(options.videoLinks)task.append(options.videoLinks());
     task.append(complete);show(options.view || '');
+    if(basicReview)global.PocketKnowledgeGuides.mountBasic(basicReview,options.guidanceKey,()=>basicReviewKey===options.guidanceKey);
   }
   function metrics(container, options) {
     const group = options.values, keyStatus = options.status;

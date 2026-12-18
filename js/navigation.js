@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/navigation.js", "2026.12.06-archive-diag.1-3bd42f3ea044", "07aefbaab7193dafbe310c28520747f52b4972362eb35196a0c353cbbdbae86b");
+globalThis.PocketBuild?.register("js/navigation.js", "2026.12.06-archive-diag.1-277b0f8b5fe4", "4820800e01c69b1ae97cf9df4aa7683ceaf80d3e166482901509ae8af0e2ab5b");
 (function () {
   'use strict';
   const pocketLocalStore = globalThis.PocketEnvironment.requireStorage();
@@ -185,6 +185,7 @@ globalThis.PocketBuild?.register("js/navigation.js", "2026.12.06-archive-diag.1-
   back?.addEventListener('click',goBack);
   function goBack() {
     if (globalThis.PocketStudyGuides?.back()) return;
+    if (globalThis.PocketVideoModes?.backToHub?.()) return;
     const fromFocusReview = last.page === 'focus-review';
     let previous = history.pop();
     if (previous?.page === 'learning' && previous.context && JSON.stringify(previous.context) !== JSON.stringify(context)) {
@@ -211,6 +212,7 @@ globalThis.PocketBuild?.register("js/navigation.js", "2026.12.06-archive-diag.1-
   }
   window.addEventListener?.('pagehide',checkpoint);
   document.addEventListener?.('toggle',event => {
+    if (globalThis.PocketStudyGuides?.isReadOnlyToggle(event)) return;
     if (restoredDetails.has(event.target)) {restoredDetails.delete(event.target);return;}
     if (!event.target?.closest?.('#pocket-settings, dialog')) checkpoint();
   },true);

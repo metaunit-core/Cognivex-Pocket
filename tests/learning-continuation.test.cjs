@@ -62,7 +62,9 @@ const { local, remote, initial } = require('./helpers/pocket-cloud-fixture.cjs')
   const legacy = await module.plan(text(), await cloud('{"page":"home","openDetails":["settings"]}'), meta);
   assert.equal(legacy.envelope, null); assert.equal(legacy.dirty, false);
   module.foreground(); input = true; resumed = null; module.accept(received, published, 'A'); assert.equal(resumed, null); input = false;
-  events.get('click')({isTrusted:true,target:{closest:()=>true}});
+  events.get('click')({type:'click',isTrusted:true,target:{tagName:'A',closest:selector=>selector.includes('.review-question-template')?{className:'review-question-template'}:null}});
+  assert.equal(module.canReceive(), true, 'known readonly template browsing does not engage learning');
+  events.get('click')({type:'click',isTrusted:true,target:{tagName:'BUTTON',id:'actual-learning-action',closest:()=>null}});
   assert.equal(module.canReceive(), false, 'actual activity blocks remote replacement');
   module.foreground(); assert.equal(module.canReceive(), true);
   const missing = JSON.parse(inFlight.outgoing); missing.position.view.videoId = 'missing-video';

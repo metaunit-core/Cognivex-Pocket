@@ -7,25 +7,13 @@ const checks = `
 function mountTraining(target, options = {}) {
   const ui = {};
   const html = fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
-  for (const match of html.matchAll(/id="([^"]+)"/g)) {
-    ui[match[1]] = new Element('section');
-    ui[match[1]].focus = () => { ui.focused = match[1]; };
-  }
-  target.document.body = new Element('body');
-  const create = target.document.createElement;
-  target.document.createElement = tag => {
-    const node = create(tag);
-    Object.defineProperty(node,'innerHTML',{configurable:true,set(html) {
-      for (const match of html.matchAll(/id="([^"]+)"/g)) {
-        ui[match[1]] = new Element('section');
-        ui[match[1]].focus = () => { ui.focused = match[1]; };
-      }
-      ui[node.id] = node;
-    }});
-    return node;
-  };
-  const originalGet = target.document.getElementById;
-  target.document.getElementById = id => ui[id] || originalGet(id);
+  const Node=require('./helpers/navigation-dom.cjs')(Element,ui);
+  Node.prototype.focus=function(){ui.focused=this.id;};Node.prototype.select=function(){this.selected=true;};
+  target.document.body=new Node('body');target.document.body.innerHTML=html;
+  target.document.createElement=tag=>new Node(tag);
+  target.document.createElementNS=(namespace,tag)=>{const node=new Node(tag);node.namespaceURI=namespace;return node;};
+  const originalGet=target.document.getElementById;
+  target.document.getElementById=id=>ui[id]||walk(target.document.body).find(node=>node.id===id)||originalGet(id);
   target.context.scrollY = 180;
   target.context.scrollTo = (_,y) => { ui.scroll = y; };
   const order = [];
@@ -51,12 +39,12 @@ function roundTrip(target) {
   assert.equal(ui['training-overview'].hidden,false);
   ui['training-build'].fire('click'); assert.equal(ui['training-model'].hidden,false);
   ui['training-back'].fire('click');
-  ui['training-practice'].fire('click'); assert.equal(ui['practice-check'].hidden,false);
+  assert.equal(ui['training-practice'],undefined); target.context.PocketPracticeReadiness.show('check'); assert.equal(ui['practice-check'].hidden,false);
   ui['practice-ready'].fire('click'); assert.equal(ui['practice-ready-result'].hidden,false);
   ui['practice-to-simulation'].fire('click'); assert.equal(ui['training-detection'].hidden,false);
   ui['training-detection-overview'].fire('click');
   ui['practice-back'].fire('click');
-  ui['training-practice'].fire('click'); ui['practice-not-ready'].fire('click');
+  assert.equal(ui['training-practice'],undefined); target.context.PocketPracticeReadiness.show('check'); ui['practice-not-ready'].fire('click');
   ui['practice-not-ready-return'].fire('click');
   assert.equal(ui['pocket-main'].hidden,false);
   assert.equal(ui.scroll,180);
@@ -68,7 +56,7 @@ data.clear(); app=boot(); app.nodes['start-button'].fire('click');
 createMaterial('数学','函数','1-4','2'); roundTrip(app);
 roundTrip(app);
 assert.equal(saved().currentSession.currentStep,'output');
-finishActiveMaterial(); app.nodes['start-review-button'].fire('click'); roundTrip(app);
+finishActiveMaterial(); const reviewState=saved(),older=JSON.parse(JSON.stringify(reviewState.materials[0]));older.id='older-review-fixture';older.groups.forEach((group,index)=>{group.id='older-fixture-'+index;});reviewState.materials.unshift(older);if(reviewState.dailyReverseReview)reviewState.dailyReverseReview.saveOrder=[older.id,...reviewState.materials.slice(1).map(material=>material.id)];app.context.PocketStorage.saveState(reviewState);app=boot(); app.nodes['start-review-button'].fire('click'); roundTrip(app);
 app=boot(); assert.equal(saved().materialReviewSession.currentStep,'output');
 console.log('PASS: all SOP routes preserve full learning/review storage, DOM and scroll; review OUTPUT survives reload.');
 (async () => {

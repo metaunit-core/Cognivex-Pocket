@@ -16,7 +16,7 @@ ui.document.getElementById('daily-reverse-review-entry').fire('click');
 ui.button('\u8f93\u51fa\u8fbe\u6807 \u2192 \u4e0b\u4e00\u6b65').fire('click');
 assert.equal(daily.needsReview(ui.state()), true);
 ui.context.PocketLearning.startNewMaterial();
-assert.match(ui.nodes.message.textContent, /请先完成今日正序复习/);
+assert.match(ui.nodes.message.textContent, /请先完成今日复习/);
 ui.document.getElementById('daily-reverse-review-entry').fire('click');
 ui.button('\u8f93\u51fa\u8fbe\u6807 \u2192 \u4e0b\u4e00\u6b65').fire('click');
 assert.equal(ui.nodes['learning-heading'].textContent, '新资料');
@@ -32,7 +32,7 @@ assert.equal(ui.context.PocketDailyReverse.day(), '2026-10-19');
 assert.equal(ui.context.PocketDailyReverse.needsReview(ui.state()), true);
 assert.equal(ui.context.PocketNavigation.pocket().page, 'learning');
 ui.context.PocketLearning.startNewMaterial();
-assert.match(ui.nodes.message.textContent, /请先完成今日正序复习/);
+assert.match(ui.nodes.message.textContent, /请先完成今日复习/);
 assert.equal(ui.context.PocketMaterialReview.canCreate(ui.state()), false);
 assert.deepEqual(ui.state().dailyReverseReview.round, completed); // Date selection never rewrites progress/history.
 assert.deepEqual(ui.state().materials, originalMaterials);

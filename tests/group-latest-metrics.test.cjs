@@ -19,7 +19,7 @@ assert.equal(Object.hasOwn(saved().materials[0].groups[0],'latestAccuracyPercent
 assert.equal(metric(accuracyId).type,'text');
 assert.equal(metric(durationId).min,'0'); assert.equal(metric(durationId).inputMode,'decimal');
 const panel=app.document.getElementById('group-key-questions-panel');
-assert.equal(panel.children[1].className,'group-latest-metrics'); assert.equal(panel.children[2].id,'group-key-questions');
+const records=panel.parentElement; assert.equal(records.className,'output-records'); assert.ok(walk(records).includes(metric(durationId))); assert.ok(panel.children.some(node=>node.id==='group-key-questions')); assert.ok(walk(app.nodes['learning-content']).some(node=>node.className==='group-latest-metrics' && walk(node).includes(metric(accuracyId))));
 editMetric(accuracyId,'161/200','latestAccuracyPercent',80.5); editMetric(durationId,'0','latestDurationMinutes',0);
 app=boot(); assert.equal(metric(accuracyId).value,'161/200'); assert.equal(metric(durationId).value,'0');
 const beforeInvalid=data.get('cognivex-pocket-state');

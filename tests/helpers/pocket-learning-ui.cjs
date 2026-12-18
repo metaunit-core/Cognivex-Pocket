@@ -3,12 +3,14 @@ const fs = require('node:fs'), path = require('node:path'), vm = require('node:v
 function boot({ store = new Map(), clock = { now: new Date(2026, 9, 18, 9).getTime() }, fail = { enabled: false }, location, device = {}, focusReview = false } = {}) {
   const nodes = {}, listeners = {}, writes = [], focus = [], scroll = [];
   let context;
-  class Element {
-    constructor(tag) { this.tag = tag; this.tagName = tag.toUpperCase(); this.children = []; this.events = {}; this.textContent = ''; this.value = ''; this.hidden = false; this.disabled = false; }
-    append(...items) { items.forEach(item => { item.parentElement = this; }); this.children.push(...items); }
+  class BaseElement {
+    get textContent() { return (this._textContent || '') + this.children.map(node => node.textContent).join(''); }
+    set textContent(value) { this.children = []; this._textContent = String(value); }
+    constructor(tag) { this.tag = tag; this.tagName = tag.toUpperCase(); this.children = []; this.events = {}; this.textContent = ''; this.value = ''; this.hidden = false; this.disabled = false; this.style = {}; }
+    append(...items) { items.forEach(item => { if (item.parentElement) item.parentElement.children = item.parentElement.children.filter(child => child !== item); item.parentElement = this; this.children.push(item); }); }
     prepend(...items) { items.forEach(item => { item.parentElement = this; }); this.children.unshift(...items); }
     remove() { if (this.parentElement) this.parentElement.children = this.parentElement.children.filter(node => node !== this); }
-    replaceChildren(...items) { this.children = [...items]; }
+    replaceChildren(...items) { for (const node of this.children) node.parentElement = null; this.children = []; this._textContent = ''; this.append(...items); }
     setAttribute(key, value) { this[key] = value; }
     removeAttribute(key) { delete this[key]; }
     addEventListener(name, fn) { (this.events[name] ||= []).push(fn); }
@@ -18,12 +20,10 @@ function boot({ store = new Map(), clock = { now: new Date(2026, 9, 18, 9).getTi
     querySelector(selector) { return walk(this).find(n => n.tag === selector); }
     querySelectorAll(selector) { return walk(this).filter(n => selector === 'details[id]' && n.tag === 'details' && n.id); }
   }
+  const Element = require('./navigation-dom.cjs')(BaseElement, nodes);
   const walk = node => [node, ...node.children.flatMap(walk)];
   const html = fs.readFileSync(path.join(__dirname, '../../index.html'), 'utf8');
-  for (const m of html.matchAll(/<([a-z0-9]+)\b[^>]*\bid="([^"]+)"[^>]*>/gi)) {
-    const node = new Element(m[1]); node.id = m[2]; node.hidden = /\bhidden\b/.test(m[0]); node.disabled = /\bdisabled\b/.test(m[0]); nodes[node.id] = node;
-  }
-  const body = new Element('body'); body.append(...Object.values(nodes));
+  const body = new Element('body'); body.innerHTML = html;
   const all = () => [...new Set(walk(body))];
   const document = { body, hidden: false, readyState: 'loading', createElement: tag => new Element(tag), createElementNS: (_, tag) => new Element(tag),
     createTextNode(text) {const node=new Element('#text');node.textContent=String(text);return node;},
@@ -36,6 +36,8 @@ function boot({ store = new Map(), clock = { now: new Date(2026, 9, 18, 9).getTi
       setItem(key, value) { if (fail.enabled) throw Error('Quota blocked'); store.set(key, value); writes.push([key, value]); } },
     PocketCloudSignal: { ensureReady() {}, saved() {}, failed() {} } });
   context.window = context;
+  context.PocketStudyGuides={registerEntry(){},active:()=>false,close:()=>false,back:()=>false};
+  context.PocketKnowledgeGuides={mountBasic(){}};
   if (!location) require('./environment.cjs')(context);
   if (location) for (const name of ['environment', 'data-deletion', 'cloud-backup']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../../js/' + name + '.js'), 'utf8'), context);
   for (const name of ['storage','grouping','scheduler','history','daily-review-test-date','daily-reverse-review',...(focusReview ? ['review-admission'] : []),'executor','material-review','external-links','navigation','review-ui','guide-roadmap','summary-cards','independent-practice',...(focusReview ? ['focus-review','focus-review-ui'] : []),'material-deletion','quick-material','learning-question-removal','output-sop-data','output-sop','app','local-test-tools']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../../js/' + name + '.js'), 'utf8'), context);

@@ -11,7 +11,7 @@ assert.equal(app.context.PocketNavigation.pocket().page, 'home');
 assert.equal(app.state().dailyReverseReview, undefined); // No automatic prompt, state write or navigation.
 assert.equal(app.focus.length, 0);
 app.context.PocketLearning.startNewMaterial();
-assert.match(app.nodes.message.textContent, /请先完成今日正序复习/);
+assert.match(app.nodes.message.textContent, /请先完成今日复习/);
 assert.equal(app.state().dailyReverseReview?.round, undefined); // Still requires an explicit start.
 assert.equal(app.focus.at(-1).id, 'daily-reverse-review-entry');
 assert.equal(app.nodes['learned-material-details'].open, true);
@@ -60,7 +60,7 @@ for (let i = 0; i < 9; i++) {
   seen.push(app.context.PocketDailyReverse.current(app.state()).id);
   if (i === 2) {
     app.button('返回已学内容').fire('click'); app.context.PocketLearning.startNewMaterial();
-    assert.match(app.nodes.message.textContent, /请先完成今日正序复习/);
+    assert.match(app.nodes.message.textContent, /请先完成今日复习/);
     const round = JSON.stringify(app.state().dailyReverseReview.round);
     app = boot({ store, clock, fail }); assert.equal(JSON.stringify(app.state().dailyReverseReview.round), round);
     app.button('继续每日正序复习').fire('click');
@@ -85,7 +85,7 @@ assert.equal(JSON.stringify(app.context.PocketNavigation.pocket()), existingPage
 assert.equal(app.context.PocketDailyReverse.needsReview(app.state()), true);
 const todayState = JSON.stringify(app.state()); app.fire('focus'); assert.equal(JSON.stringify(app.state()), todayState);
 app.context.PocketLearning.startNewMaterial();
-assert.match(app.nodes.message.textContent, /请先完成今日正序复习/);
+assert.match(app.nodes.message.textContent, /请先完成今日复习/);
 const bypass = app.state(); bypass.currentSession.currentStep = 'grouping'; bypass.review.grandfatheredDraftId = bypass.currentSession.materialId;
 assert.throws(() => app.context.PocketMaterialReview.createMaterial(bypass, { id: bypass.currentSession.materialId, groups: [] }), /今日正序复习/);
 app.button('每日正序复习').fire('click'); assert.equal(app.state().dailyReverseReview.history.length, 1);

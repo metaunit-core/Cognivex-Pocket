@@ -30,12 +30,12 @@ async function setup() {
     connectFirebase: async () => ({ adapter: {}, observe(handler) { authObserver = handler; return () => {}; } })
   });
   context.window = context;
-  context.PocketDeviceSyncUI = { render() { context.PocketSyncWizard?.refresh(); } };
+  context.PocketDeviceSyncUI = { setAccountState() {}, setDataState() {}, render() { context.PocketSyncWizard?.refresh(); } };
   vm.runInContext(fs.readFileSync('js/sync-bootstrap.js', 'utf8'), context);
   vm.runInContext(fs.readFileSync('js/sync-wizard.js', 'utf8'), context);
-  vm.runInContext(fs.readFileSync('js/firebase-ui.js', 'utf8').replace(/^import[^\n]+\n/, ''), context);
+  vm.runInContext(fs.readFileSync('js/firebase-ui.js', 'utf8').replace(/^import[^\n]+\n/gm, ''), context);
   await new Promise(resolve => setImmediate(resolve));
-  assert.equal(typeof authObserver, 'function');
+  assert.equal(typeof authObserver, 'function', node('firebase-backup-status').textContent);
   return { context, node, fire: name => events.get(name).forEach(handler => handler()), values, calls: () => manualCalls, restore: authObserver };
 }
 

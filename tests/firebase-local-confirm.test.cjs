@@ -13,7 +13,7 @@ async function screen(cloud, store) {
   d.context.window = { addEventListener(k, f) { events[k] = f; }, confirm: () => true };
   d.context.connectFirebase = async () => ({ adapter: cloud.adapter,
     target: { projectId: 'cognivex-pocket', databaseId: '(default)' }, observe() {} });
-  vm.runInContext(fs.readFileSync('js/firebase-ui.js', 'utf8').replace(/^import[^\n]*\n/, ''), d.context);
+  vm.runInContext(fs.readFileSync('js/firebase-ui.js', 'utf8').replace(/^import[^\n]*\n/gm, ''), d.context);
   await vm.runInContext('connect()', d.context);
   const engine = vm.runInContext('engine', d.context);
   await engine.setUser({ uid: 'A' });

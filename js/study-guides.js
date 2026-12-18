@@ -1,11 +1,11 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.1-3bd42f3ea044", "f411de05e0f5f7bcc99fc8f962ff60ab34efced7cfc70d61ee371a4fac3e6476");
+globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.1-277b0f8b5fe4", "401d6accf49d4da589d4fc418e4d5d1f2a22d703ea03c6ea5ec992bccc5a8f63");
 (function (global) {
   'use strict';
   const copyPrompt = '我现在正在利用零碎时间抄写学习资料，遇到了一个不理解的地方。\n\n请只针对我当前提出的问题，按照最简单、直观、口语化的方式进行解释，讲清楚为什么，以及这一步是如何得到的。\n\n如果需要补充基础知识，只补充解决当前疑问所必需的内容。\n\n不要深度拓展，不要延伸其他知识点，不要重新讲解整道题目或完整知识体系。\n\n以让我快速理解当前疑问、能够继续抄写为目标。\n\n如果信息不足，请直接指出需要我补充什么，不要猜测或编造。';
   const mapPrompt = '这是我的解题体系导图，以及我独立默写时反复遗漏或默写失败的地方。\n\n请结合导图结构和我的实际默写情况，帮我分析：\n\n1. 为什么我总是默写不出来或遗漏这个地方？\n2. 问题可能出在我的知识理解、记忆方式，还是导图的组织结构及逻辑联系上？\n3. 应该如何优化这个地方，使导图更符合人的自然理解、联想及回忆顺序，让我能够更加轻松地独立默写出来？\n\n请优先保留原有知识内容及整体骨架，针对存在问题的地方进行最小调整，不要无必要地重新构建整份导图。\n\n如果仅凭现有信息无法确定原因，请说明需要我补充什么，不要随意推断。\n\n最终给出具体的优化方案及修改后的局部导图结构。\n\n以真正理解知识、独立回忆、灵活调用知识及提升陌生题解题能力为目标，而不是单纯追求机械记忆。';
-  const entries = new WeakMap(), parents = new WeakMap(), templates = new WeakMap();
-  let stack = [], source = [], sourceScroll = 0, sourceFocus = null;
+  const entries = new WeakMap(), parents = new WeakMap(), templates = new WeakMap(), inlineOwners = new WeakMap(), inlineRoots = new WeakMap();
+  let stack = [], source = [], sourceScroll = 0, sourceFocus = null, sourceBackDisabled = null;
   const element = (tag,text='',className='') => {const node=document.createElement(tag);node.textContent=text;node.className=className;return node;};
   const paths = {
     pen:'m16 3 5 5-12 12-6 1 1-6ZM13 6l5 5M4 21h16',
@@ -23,7 +23,11 @@ globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.
     bookmark:'M6 3h12v18l-6-4-6 4Z',
     eye:'m3 3 18 18M10 5h2c6 0 10 7 10 7s-2 4-6 6M6 6a23 23 0 0 0-4 6s4 7 10 7h2m-4-9 4 4',
     refresh:'M3 10a9 9 0 1 1 2 8M3 3v7h7',
-    right:'m9 5 7 7-7 7'
+    right:'m9 5 7 7-7 7',
+    play:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM10 8l6 4-6 4Z',
+    message:'M3 3h18v14H8l-5 4ZM7 7h10M7 11h7',
+    messages:'M3 3h14v11H7l-4 4ZM19 7h3v14l-4-3h-7v-2',
+    notebook:'M5 3h12v7M5 3v18h14v-7M3 7h4M3 11h4M3 15h4M12 16l7-7 2 2-7 7-3 1Z'
   };
   function icon(name) {
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),path=document.createElementNS(svg.namespaceURI,'path');
@@ -53,12 +57,24 @@ globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.
   }
   function template(host,text,title) {const result=global.PocketVideoLearningUI.createGuideTemplate(host,text,title);templates.set(result.template,{host,reset:result.reset});host.append(result.template);return result;}
   function registerTree(root) {for(const node of [root,...root.querySelectorAll('*')])parents.set(node,node.parentElement);}
-  function registerEntry(node,parent=node.parentElement) {entries.set(node,parent);}
+  function registerEntry(node,parent=node.parentElement,isCurrent=()=>true) {registerTree(node);entries.set(node,{parent,isCurrent});}
+  function bindInline(root,isCurrent) {
+    const previous=inlineRoots.get(root);if(previous)previous.valid=false;
+    const owner={root,parent:root.parentElement,isCurrent,valid:true};inlineRoots.set(root,owner);registerTree(root);
+    for(const node of [root,...root.querySelectorAll('*')])inlineOwners.set(node,owner);
+  }
+  function currentInline(owner) {return !!owner?.valid && owner.root.isConnected && owner.root.parentElement===owner.parent && !owner.root.closest('[hidden]') && owner.root.getClientRects().length>0 && owner.isCurrent();}
+  function releaseInline(root) {const owner=inlineRoots.get(root);if(owner)owner.valid=false;resetTemplates(root);}
   function validTree(node,root) {while(node && node!==root){if(parents.get(node)!==node.parentElement)return false;node=node.parentElement;}return node===root;}
   function isReadOnlyInteraction(event) {
     if(!['click','keydown'].includes(event.type))return false;
     const target=event.target,control=target?.closest?.('button,a,summary,input,textarea,select,[contenteditable]');
-    if(control && entries.has(control))return control.isConnected && entries.get(control)===control.parentElement && !control.closest('[hidden]');
+    if(control && entries.has(control)){const record=entries.get(control);return control.isConnected && record.parent===control.parentElement && !control.closest('[hidden]') && validTree(target,control) && record.isCurrent();}
+    const owner=inlineOwners.get(control || target);
+    if(currentInline(owner) && target.getClientRects().length>0 && validTree(target,owner.root)){
+      if(control)return control.tagName==='SUMMARY' && parents.has(control) && validTree(control,owner.root);
+      return !target.closest?.('input,textarea,select,[contenteditable]');
+    }
     if(!stack.length)return false;
     if(control===document.getElementById('pocket-back-button'))return true;
     const root=stack[stack.length-1].node;
@@ -66,12 +82,21 @@ globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.
     if(control)return (control.tagName==='SUMMARY' || (control.tagName==='BUTTON' && !control.closest('.question-essay-template'))) && validTree(control,root) && parents.has(control);
     return true;
   }
-  function ownsTemplate(node,host) {const record=templates.get(node),root=stack.at(-1)?.node;return !!record && record.host===host && node.parentElement===host && root?.contains(host) && !root.hidden && validTree(host,root);}
+  function ownsTemplate(node,host) {
+    const record=templates.get(node);if(!record || record.host!==host || node.parentElement!==host)return false;
+    const owner=inlineOwners.get(host);if(currentInline(owner) && node.getClientRects().length>0 && validTree(host,owner.root))return true;
+    const root=stack.at(-1)?.node;return !!root?.contains(host) && !root.hidden && validTree(host,root);
+  }
+  function isReadOnlyToggle(event) {
+    const node=event.target,owner=inlineOwners.get(node);
+    return event.type==='toggle' && node?.tagName==='DETAILS' && currentInline(owner) && validTree(node,owner.root);
+  }
   function resetTemplates(root) {root.querySelectorAll('.question-essay-template').forEach(node=>templates.get(node)?.reset());}
   function close() {
     if(!stack.length)return false;
     stack.forEach(({node})=>{resetTemplates(node);node.hidden=true;node.remove();});stack=[];
     source.forEach(([node,hidden])=>{if(node.isConnected)node.hidden=hidden;});source=[];
+    const navigationBack=document.getElementById('pocket-back-button');if(navigationBack && sourceBackDisabled!==null)navigationBack.disabled=sourceBackDisabled;sourceBackDisabled=null;
     global.scrollTo?.(0,sourceScroll);if(sourceFocus?.isConnected)sourceFocus.focus({preventScroll:true});sourceFocus=null;return true;
   }
   function back() {
@@ -81,19 +106,25 @@ globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.
   }
   function begin() {
     sourceScroll=global.scrollY;sourceFocus=document.activeElement;
+    sourceBackDisabled=document.getElementById('pocket-back-button')?.disabled ?? null;
     source=[...document.querySelectorAll('body > main, body > .practice-tool, body > .training-sop, body > .output-sop, body > .video-learning-view')].filter(node=>!node.hidden && getComputedStyle(node).display!=='none').map(node=>[node,node.hidden]);
     source.forEach(([node])=>{node.hidden=true;});
   }
   function present(node) {
     if(!stack.length)begin();else{stack.at(-1).scroll=global.scrollY;stack.at(-1).node.hidden=true;}
-    document.body.append(node);node.hidden=false;stack.push({node,scroll:0});registerTree(node);global.scrollTo?.(0,0);node.querySelector('h1')?.focus({preventScroll:true});
+    document.body.append(node);node.hidden=false;stack.push({node,scroll:0});registerTree(node);const navigationBack=document.getElementById('pocket-back-button');if(navigationBack)navigationBack.disabled=false;global.scrollTo?.(0,0);node.querySelector('h1')?.focus({preventScroll:true});
   }
-  function page(title,subtitle='') {const node=element('main','','practice-tool study-guide-page');node.id='study-guide-'+(title==='抄写学习'?'copy':title==='构建解题体系'?'system':'map');const backButton=element('button','← 返回','practice-back');backButton.type='button';backButton.addEventListener('click',back);const name=element('h1',title);name.tabIndex=-1;node.append(backButton,name);if(subtitle)node.append(element('p',subtitle,'study-subtitle'));return node;}
+  function page(title,subtitle='',id='') {const node=element('main','','practice-tool study-guide-page');node.id=id || 'study-guide-'+(title==='抄写学习'?'copy':title==='构建解题体系'?'system':'map');const backButton=element('button','← 返回','practice-back');backButton.type='button';backButton.addEventListener('click',back);const name=element('h1',title);name.tabIndex=-1;node.append(backButton,name);if(subtitle)node.append(element('p',subtitle,'study-subtitle'));return node;}
   function entry(title,subtitle,tone,graphic,action) {const node=element('button','','study-entry study-'+tone);node.type='button';const label=element('span');label.append(element('strong',title),element('small',subtitle));node.append(icon(graphic),label,icon('right'));node.addEventListener('click',action);return node;}
   function openSystem() {
     if(stack.at(-1)?.node.id==='study-guide-system')return true;
     close();const node=page('构建解题体系'),actions=element('div','','study-entries');
     actions.append(entry('构建&默写导图','平时抄写积累 · 定期默写补漏','gold','network',openMap),entry('解题能力构建','从单题突破到综合运用','blue','layers',()=>{const ability=global.PocketSummaryCards.open({ability:true});present(ability);}));node.append(actions);present(node);return true;
+  }
+  function openVideo() {
+    if(stack.at(-1)?.node.id==='knowledge-video-hub')return true;
+    close();const node=page('视频学习','','knowledge-video-hub'),actions=element('div','','study-entries');
+    actions.append(entry('知识点学习','自主复述 · 理解记忆 · 做题检测','blue','book',()=>present(global.PocketKnowledgeGuides.createVideo())),entry('做题学习','自主探索 · 模仿对标 · 独立内化','gold','target',()=>global.PocketVideoModes.openFromHub()));node.append(actions);present(node);return true;
   }
   function openCopy() {
     if(stack.at(-1)?.node.id==='study-guide-copy')return true;
@@ -118,7 +149,8 @@ globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.
     const ai=fold('03 AI 辅助 · 导图结构优化','blue','sparkles');ai.body.append(card('默写失败或遗漏','','red'),arrow(),card('将导图及实际默写情况交给 AI','分析为什么在这个位置出现问题。'),arrow());const causes=element('div','','study-columns');[['自身能力问题',['理解不足','记忆不熟','知识联系不清晰'],'针对性补强','blue'],['导图结构问题',['分类不合理','逻辑断裂','回忆线索不足'],'优化导图结构','gold']].forEach(([title,lines,result,tone])=>{const item=card(title,'','dark');lines.forEach(text=>item.append(element('p',text)));item.append(element('hr'),element('strong',result,'study-'+tone+'-text'));causes.append(item);});ai.body.append(causes,element('p','以上为可能原因，不表示两类原因互斥，也不自动判断实际原因。','study-secondary'),arrow(),card('局部独立默写','验证补强及优化效果','gold'),arrow('',true),card('局部默写成功后','再次完整默写导图','green'),element('hr'));template(ai.body,mapPrompt,'导图默写断点分析与结构优化');
     const lifelong=card('长期循环内化','','gray');lifelong.firstElementChild.classList.add('study-gold-text');const lifelongDiagram=graphic(300,270,'持续积累导图 → 定期独立回忆 → 定位断点 · 补强与优化 → 独立回忆验证 → 返回持续积累导图');[['持续积累导图','blue'],['定期独立回忆','blue'],['定位断点 · 补强与优化','red'],['独立回忆验证','gold']].forEach(([text,tone],index)=>{svgNode(lifelongDiagram,text,30,index*58,250,tone);if(index<3)line(lifelongDiagram,`M155 ${index*58+39}v15m-4-5 4 5 4-5`,'gray');});line(lifelongDiagram,'M155 214v20H8V18h18m-5-4 5 4-5 4','gold');const loopLabel=document.createElementNS(lifelongDiagram.namespaceURI,'text');loopLabel.setAttribute('x','50');loopLabel.setAttribute('y','258');loopLabel.textContent='返回持续积累导图';lifelongDiagram.append(loopLabel);lifelong.append(lifelongDiagram,element('p','伴随日常学习持续积累、回忆、补强及优化，将纸面上的解题体系逐渐内化到脑海中。'));node.append(format.node,recall.node,ai.node,lifelong);present(node);return true;
   }
-  global.PocketStudyGuides=Object.freeze({openCopy,openSystem,back,close,active:()=>stack.length>0,registerEntry,isReadOnlyInteraction,ownsTemplate});
+  global.PocketStudyGuides=Object.freeze({openCopy,openSystem,openVideo,back,close,active:()=>stack.length>0,registerEntry,bindInline,releaseInline,isReadOnlyInteraction,isReadOnlyToggle,ownsTemplate,ui:Object.freeze({element,heading,card,fold,arrow,flow,graphic,svgNode,line,icon,template,entry,page})});
   const group=document.querySelector('#home-fragment-group .home-system-grid');
   if(group){const button=entry('抄写学习','知识点 · 公式推导 · 讲义答案','blue','pen',openCopy);button.id='copy-learning-entry';group.append(button);registerEntry(button,group);}
+  const videoEntry=document.getElementById('home-video-shortcut');if(videoEntry)registerEntry(videoEntry);
 })(globalThis);

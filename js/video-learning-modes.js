@@ -1,8 +1,8 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/video-learning-modes.js", "2026.12.06-archive-diag.1-3bd42f3ea044", "55530aca6d6b125eee145f56e9378e4aed9ecb86caeea1c4cb2d788856140f24");
+globalThis.PocketBuild?.register("js/video-learning-modes.js", "2026.12.06-archive-diag.1-277b0f8b5fe4", "f04fdea113f74e6b669075c1c6d0e2041f8b319b3ab10d5f4da932230ad25417");
 (function(global){
   'use strict';
-  let api;
+  let api,selectionFromHub=false;
   const titles={bottomUp:'逐题构建模式',topDown:'整体推进模式'};
   const node=(tag,text='',className='')=>{const item=document.createElement(tag);item.textContent=text;item.className=className;return item;};
   function icon(name){
@@ -28,13 +28,13 @@ globalThis.PocketBuild?.register("js/video-learning-modes.js", "2026.12.06-archi
     const bottom=mode==='bottomUp',item=card(titles[mode],bottom?'从局部到整体 · 按需深化':'从整体到局部 · 快速学习',()=>{global.PocketNavigation.checkpoint();open({view:mode});},bottom,bottom?'blocks':'layers');
     item.append(node('hr'),node('strong','适用场景'),node('span',bottom?'知识陌生、基础不熟练、连续看课容易遗忘，需要学一道、消化一道。':'已有知识基础，能够快速理解老师的讲解，并且可以独立完成多数题目。','video-path-muted'));return item;
   }
-  function materialGuide(){
+  function materialGuide(bodyId='video-boundary-guide-body'){
     const item=node('section','','video-path-card video-path-gold video-boundary-guide');
     const toggle=node('button','','video-boundary-toggle'),heading=node('span','','video-path-heading');
-    toggle.type='button';toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls','video-boundary-guide-body');
+    toggle.type='button';toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls',bodyId);
     heading.append(node('strong','资料选择原则 · 边界区学习'),icon('right'));
     toggle.append(heading,node('span','拓宽舒适区，而不是盲目跳出舒适区。','video-path-muted'));
-    const body=node('div','','video-boundary-body');body.id='video-boundary-guide-body';body.hidden=true;
+    const body=node('div','','video-boundary-body');body.id=bodyId;body.hidden=true;
     const figure=node('figure','','video-boundary-figure'),preview=node('button','','video-boundary-preview');preview.type='button';preview.setAttribute('aria-label','放大查看边界区学习模型');
     const image=node('img');image.src='assets/boundary-learning-model.png';image.alt='舒适区、边界区、学习区与过载区，以及逐步向外拓宽的示意图';image.loading='lazy';preview.append(image);
     figure.append(preview,node('figcaption','边界区学习模型 · 逐步拓宽舒适区'));
@@ -57,7 +57,12 @@ globalThis.PocketBuild?.register("js/video-learning-modes.js", "2026.12.06-archi
     if(mode!=='selection')api.save(next=>{const model=global.PocketVideoLearning;model.records(next);if(!next.videoLearning?.guidance)model.saveProgress(next,'intro','step',0);next.videoLearning.guidance.learningMode=mode;});
     global.PocketNavigation.hideTools();document.getElementById('pocket-main').hidden=true;
     let page=document.getElementById('video-learning-modes');if(!page){page=node('main','','practice-tool video-path-page');page.id='video-learning-modes';document.body.append(page);}page.hidden=false;
-    const back=node('button','← 返回','practice-back');back.type='button';back.addEventListener('click',()=>global.PocketNavigation.back());const heading=node('h1',titles[mode]||'视频学习');heading.tabIndex=-1;page.replaceChildren(back,heading);
+    const back=node('button','← 返回','practice-back');back.type='button';back.addEventListener('click',()=>{if(!backToHub())global.PocketNavigation.back();});const heading=node('h1',titles[mode]||'做题学习');heading.tabIndex=-1;page.replaceChildren(back,heading);
+    if(mode==='selection'){
+      const current=()=>selectionFromHub && !page.hidden && global.PocketNavigation.current().page==='video-learning-modes' && global.PocketNavigation.current().view==='selection';
+      global.PocketStudyGuides?.registerEntry(back,page,current);
+      const navigationBack=document.getElementById('pocket-back-button');if(navigationBack)global.PocketStudyGuides?.registerEntry(navigationBack,navigationBack.parentElement,()=>global.PocketStudyGuides.active() || current());
+    }
     if(mode==='selection'){
       page.append(node('h2','请选择视频学习模式'),node('p','根据当前的知识基础、理解能力及内容难度，选择适合自己的学习方式。','video-path-muted'),materialGuide(),summary('bottomUp'),summary('topDown'));
       const auxiliary=node('section','','video-path-auxiliary');global.PocketVideoLearningUI.home(auxiliary,true);page.append(auxiliary);
@@ -70,6 +75,9 @@ globalThis.PocketBuild?.register("js/video-learning-modes.js", "2026.12.06-archi
     }
     global.PocketNavigation.remember({page:'video-learning-modes',view:mode});global.scrollTo?.(0,0);heading.focus({preventScroll:true});return true;
   }
-  global.PocketVideoModes=Object.freeze({attach:bridge=>{api=bridge;},open,enter,optional,completion,card,node,grouping});
+  function openFromHub(){selectionFromHub=true;return open({view:'selection'});}
+  function backToHub(){const page=document.getElementById('video-learning-modes'),view=global.PocketNavigation.current();if(!selectionFromHub || page?.hidden!==false || view.page!=='video-learning-modes' || view.view!=='selection')return false;selectionFromHub=false;global.PocketNavigation.back();global.PocketStudyGuides.openVideo();return true;}
+  document.getElementById('pocket-home-button')?.addEventListener('click',()=>{selectionFromHub=false;});
+  global.PocketVideoModes=Object.freeze({attach:bridge=>{api=bridge;},open,openFromHub,backToHub,enter,optional,completion,card,node,grouping,materialGuide});
   global.PocketNavigation.register('video-learning-modes',open);
 })(globalThis);

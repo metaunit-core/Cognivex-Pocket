@@ -5,13 +5,14 @@ const path = require('node:path');
 const vm = require('node:vm');
 const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
 // Check real markup nesting: every advanced action remains available and folded.
-const stack = [], ancestors = new Map();
+const stack = [], ancestors = new Map(), markup = new Map();
 for (const match of html.matchAll(/<\/?([a-z][\w-]*)\b[^>]*>/gi)) {
   const tag = match[1].toLowerCase(), text = match[0];
   if (text.startsWith('</')) { assert.equal(stack.pop()?.tag, tag, 'balanced HTML: ' + text); continue; }
   const id = /\bid="([^"]+)"/.exec(text)?.[1];
-  if (id) ancestors.set(id, stack.map(item => item.id));
-  if (!['meta', 'link', 'input', 'br', 'hr', 'img', 'source', 'wbr'].includes(tag)) stack.push({ tag, id });
+  const node = { tag, id, text, parent: stack.at(-1), offset: match.index };
+  if (id) { ancestors.set(id, stack.map(item => item.id)); markup.set(id, node); }
+  if (!text.endsWith('/>') && !['meta', 'link', 'input', 'br', 'hr', 'img', 'source', 'wbr'].includes(tag)) stack.push(node);
 }
 assert.equal(stack.length, 0);
 assert.ok(!ancestors.has("reset-data-button"));
@@ -49,6 +50,15 @@ const descriptions = {
   'verify-learning-backup': '检查 JSON 备份是否有效，不会导入数据。'
 };
 for (const [id, description] of Object.entries(descriptions)) {
+  if (id === 'export-learning-archive') {
+    const action = markup.get(id), help = markup.get(id + '-help');
+    assert.equal(action.parent.text, '<div class="archive-export-actions">');
+    assert.equal(action.parent.parent, help.parent);
+    assert.equal(help.parent.text, '<div class="data-management-action">');
+    assert.ok(action.text.includes('aria-describedby="' + id + '-help"'));
+    assert.equal(html.slice(help.offset + help.text.length).split('</p>')[0], description);
+    continue;
+  }
   const area = html.match(new RegExp('<div class="data-management-action">\\s*(<button id="' + id + '"[^>]*>[^<]*</button>)\\s*<p class="data-management-help" id="' + id + '-help">([^<]*)</p>\\s*</div>'));
   assert.ok(area, id + ' and explanation share a wrapper');
   assert.equal(area[2], description);
@@ -59,12 +69,14 @@ const get = id => {
   if (!nodes.has(id)) nodes.set(id, { textContent: '', disabled: false, hidden: false, addEventListener() {}, replaceChildren() {} });
   return nodes.get(id);
 };
-const context = vm.createContext({ document: { getElementById: get }, window: {},
+const listeners = new Map();
+const context = vm.createContext({ document: { getElementById: get }, window: { addEventListener(name, handler) { listeners.set(name, handler); } }, setTimeout: () => 1, clearTimeout() {},
   connectFirebase: async () => { throw Error('isolated test: no Firebase connection'); } });
-const source = fs.readFileSync(path.join(__dirname, '../js/firebase-ui.js'), 'utf8').replace(/^import[^\n]*\n/, '');
+const source = fs.readFileSync(path.join(__dirname, '../js/firebase-ui.js'), 'utf8').replace(/^import[^\n]*\n/gm, '');
 context.localStorage = { getItem() { return null; }, setItem() {}, removeItem() {} };
 require('./helpers/environment.cjs')(context);
 vm.runInContext(source, context);
+vm.runInContext("accountState='signed-in'; dataState='ready'", context);
 function render(patch) {
   context.fixture = { user: { uid: 'A', email: 'a@example.test' }, bound: true, status: '备份成功', lastSuccessAt: 1000000, pending: false, localStatus: '已保存', ...patch };
   vm.runInContext('render(fixture)', context);

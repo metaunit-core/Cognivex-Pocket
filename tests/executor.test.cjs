@@ -12,13 +12,18 @@ for (const name of ['storage', 'grouping', 'scheduler', 'history', 'executor', '
 const data = new Map();
 let confirmReset = false; let resetPrompt = null; let failRemove = false; const removedKeys = []; let failSave = false; let failOnSave = 0; const snapshots = [];
 class Element {
-  constructor(tag) { this.tag = tag; this.children = []; this.events = {}; this.value = ''; this.textContent = ''; }
-  append(...nodes) { this.children.push(...nodes); }
-  replaceChildren(...nodes) { this.children = nodes; }
+  constructor(tag) { this.tag = tag; this.children = []; this.events = {}; this.value = ''; this.textContent = ''; this.style={}; }
+  get textContent(){return this._textContent||'';}
+  set textContent(value){for(const node of this.children||[])node.parentElement=null;this.children=[];this._textContent=String(value);}
+  append(...nodes) { for(const node of nodes){if(node.parentElement)node.parentElement.children=node.parentElement.children.filter(child=>child!==node);node.parentElement=this;this.children.push(node);} }
+  prepend(...nodes) { const previous=[...this.children];this.replaceChildren(...nodes,...previous); }
+  replaceChildren(...nodes) { for(const node of this.children)node.parentElement=null;this.children=[];this._textContent='';this.append(...nodes); }
   setAttribute(key, value) { this[key] = value; }
   removeAttribute(key) { delete this[key]; }
-  addEventListener(key, handler) { this.events[key] = handler; }
-  fire(key) { this.events[key]?.({ preventDefault() {} }); }
+  querySelector(selector) { return walk(this).slice(1).find(node=>selector.startsWith('.')?node.className?.split(/\s+/).includes(selector.slice(1)):node.tag===selector); }
+  querySelectorAll(selector) { return walk(this).slice(1).filter(node=>selector==='*' || (selector.startsWith('.')?node.className?.split(/\s+/).includes(selector.slice(1)):node.tag===selector)); }
+  addEventListener(key, handler, options) { (this.events[key]||=[]).push({handler,capture:options===true || options?.capture===true}); }
+  fire(key) { const event={target:this,currentTarget:this,preventDefault(){}};return Promise.all([...(this.events[key]||[])].sort((left,right)=>Number(right.capture)-Number(left.capture)).map(listener=>listener.handler(event))); }
 }
 const walk = node => [node, ...node.children.flatMap(walk)];
 function boot({ resumeDraft = true } = {}) {
@@ -29,7 +34,9 @@ function boot({ resumeDraft = true } = {}) {
   const body = new Element('body'); body.append(...Object.values(nodes));
   const document = { body,
     getElementById: id => nodes[id] || walk(body).find(node => node.id === id),
-    createElement: tag => new Element(tag)
+    createElement: tag => new Element(tag),
+    createTextNode: text => {const node=new Element('#text');node.textContent=text;return node;},
+    createElementNS: (namespace, tag) => {const node=new Element(tag);node.namespaceURI=namespace;return node;}
   };
   const context = vm.createContext({ document, Intl, Date, URL, localStorage: {
     getItem: key => data.get(key) ?? null,
@@ -38,6 +45,8 @@ function boot({ resumeDraft = true } = {}) {
   } });
   require('./helpers/environment.cjs')(context);
   context.window = context;
+  context.PocketStudyGuides={registerEntry(){},active:()=>false,close:()=>false,back:()=>false};
+  context.PocketKnowledgeGuides={mountBasic(){}};
   context.confirm = prompt => { resetPrompt = prompt; return confirmReset; };
   for (const name of Object.keys(sources)) vm.runInContext(sources[name], context);
   // Existing form-flow scenarios explicitly reopen the preserved draft.

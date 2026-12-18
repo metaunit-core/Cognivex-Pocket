@@ -35,7 +35,7 @@ for (const originalReview of [false, true]) {
   ui.button('← 返回 OUTPUT').fire('click');
   assert.ok(ui.button('输出达标 → 下一步')); // Existing learning can continue without a daily round.
   ui.context.PocketLearning.startNewMaterial();
-  assert.match(ui.nodes.message.textContent, /请先完成今日正序复习，再新增资料/);
+  assert.match(ui.nodes.message.textContent, /请先完成今日复习，再新增资料/);
   assert.equal(ui.context.PocketNavigation.pocket().page, 'new-material-locked');
   assert.equal(Boolean(ui.document.getElementById('learned-material-details')?.open), false);
   assert.equal(ui.state().dailyReverseReview, undefined); // Gate navigates only, no automatic start.
@@ -66,7 +66,7 @@ for (const originalReview of [false, true]) {
   assert.equal(JSON.stringify(ui.state().dailyReverseReview), completed);
   assert.equal(ui.context.PocketDailyReverse.needsReview(ui.state()), true);
   ui.context.PocketLearning.startNewMaterial();
-  assert.match(ui.nodes.message.textContent, /请先完成今日正序复习/);
+  assert.match(ui.nodes.message.textContent, /请先完成今日复习/);
   assert.deepEqual(outsideDaily(ui.state()), prior);
   if (originalReview) {
     ui.context.PocketLearning.resume();

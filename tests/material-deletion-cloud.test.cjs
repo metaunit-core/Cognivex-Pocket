@@ -5,7 +5,7 @@ const { local, remote, bind } = require('./helpers/pocket-cloud-fixture.cjs');
 const { seed } = require('./helpers/pocket-learning-ui.cjs');
 module.exports = (async () => {
   const cloud = remote(), state = seed(3), device = local(cloud, state);
-  for (const name of ['history', 'executor', 'material-review', 'daily-reverse-review', 'material-deletion']) {
+  for (const name of ['grouping', 'history', 'executor', 'material-review', 'daily-reverse-review', 'material-deletion']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/' + name + '.js'), 'utf8'), device.context);
   }
   await bind(device);

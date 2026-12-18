@@ -67,8 +67,8 @@ function device(existing) {
   await deviceA.initialize(); await deviceB.initialize();
   assert.equal(watches, 2);
   for (const target of [deviceA,deviceB]) {
-    const storage = target.context.PocketEnvironment.requireStorage(), setItem = storage.setItem;
-    storage.setItem = (entryKey,value) => {
+    const storage = target.store, setItem = storage.set.bind(storage);
+    storage.set = (entryKey,value) => {
       const length = [...target.store].filter(([key])=>key!==entryKey).reduce((total,[,content])=>total+content.length,0) + String(value).length;
       if (length > 2000000) throw Error('isolated localStorage quota');
       setItem(entryKey,value);

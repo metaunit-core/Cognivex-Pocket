@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-diag.1-3bd42f3ea044", "d3d52414e6e2339c6d44e8968f729828d9f39d80c961f88bb473622b12aef158");
+globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-diag.1-277b0f8b5fe4", "8125b74451c80c794f63700b0684e3e700273f743472170da3918ca944fc7ca3");
 (function (global) {
   'use strict';
   const model=global.PocketVideoLearning;
@@ -646,6 +646,6 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
     try{refresh();}catch(error){notice.textContent=error.message;previous.disabled=true;next.disabled=true;}
     page.append(card);global.PocketNavigation.remember({page:'video-learning',view:mode,...(learningMode?{learningMode}:{})});global.scrollTo?.(0,0);title.focus({preventScroll:true});return true;
   }
-  global.PocketVideoLearningUI=Object.freeze({attach:bridge=>{api=bridge;global.PocketVideoModes?.attach(bridge);},home,open,isReflectionReadOnlyInteraction,isExplorationReadOnlyInteraction,createGuideTemplate:(host,text,title)=>essayTemplate(null,null,null,text,title,host,host)});
+  global.PocketVideoLearningUI=Object.freeze({attach:bridge=>{api=bridge;global.PocketVideoModes?.attach(bridge);},home,open,isReflectionReadOnlyInteraction,isExplorationReadOnlyInteraction,localSentencePrompt,createGuideTemplate:(host,text,title)=>essayTemplate(null,null,null,text,title,host,host)});
   global.PocketNavigation.register('video-learning',open);
 })(globalThis);

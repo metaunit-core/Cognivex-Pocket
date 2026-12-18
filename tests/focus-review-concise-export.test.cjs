@@ -40,7 +40,7 @@ app.context.PocketFocusReviewUI.open({ subject: '数学', questionList: true });
 const page = app.document.getElementById('focus-review');
 assert.ok(!walk(page).some(node => /管理题目|重新加入|已熟练、已移出/.test(node.textContent)));
 const numbers = walk(page).filter(node => node.className === 'focus-strip-numbers').map(node => node.textContent).join(' ');
-assert.match(numbers, /第 1 题/); assert.match(numbers, /第 2、4 题/); assert.ok(!/3|5|6/.test(numbers));
+assert.match(numbers, /函数新名 · 第1题/); assert.match(numbers, /圆锥 · 第2题；圆锥 · 第4题/); assert.ok(!/3|5|6/.test(numbers));
 assert.equal(app.store.get(key), raw);
 assert.equal(JSON.stringify(state), raw); assert.equal(JSON.stringify(state.focusReview.groups[0].runs), oldHistory);
 const noFocus = JSON.parse(raw); delete noFocus.focusReview;

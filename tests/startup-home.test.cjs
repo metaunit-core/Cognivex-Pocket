@@ -21,7 +21,7 @@ let page;
 navigation.register('home',()=>{page='home';navigation.remember({page:'home'});});
 navigation.register('video-learning-modes',view=>{page='video';navigation.remember(view);});
 assert.equal(navigation.read().page,'home');
-events.DOMContentLoaded();events.toggle();windows.pagehide();
+events.DOMContentLoaded();events.toggle({target:nodes.get('pocket-settings')});windows.pagehide();
 assert.equal(page,'home');assert.equal(nodes.get('pocket-settings').open,false);assert.equal(nodes.get('backup-advanced').open,false);
 assert.equal(store.get('pocket-last-view-v1'),original);assert.deepEqual(writes,[]);
 navigation.resumeLearning({page:'video-learning-modes',stage:3});assert.equal(page,'video');

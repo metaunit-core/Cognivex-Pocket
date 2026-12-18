@@ -66,6 +66,7 @@ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
     assert.deepEqual(await page.evaluate(()=>__paperSnapshot()),before,name+' changed data/navigation/input/folds/session or called check/capture');assert.equal(requests,beforeRequests,name+' extra request');visits++;
    }
    await page.evaluate(()=>PocketLearning.resume());
+   await page.locator('#learning-content .knowledge-basic-entries .study-entry').last().click();
    const insight=page.locator('#learning-content .basic-review-insight');await insight.locator('.basic-review-fold-toggle').click();
    await page.locator('#group-latest-accuracy').fill('7/');await wait(60);
    assert.ok((await page.evaluate(()=>PocketDeviceSyncUI.inputDiagnostics().pending)).some(node=>node.id==='group-latest-accuracy'),'Fixture must retain genuinely unsubmitted input');
@@ -75,6 +76,7 @@ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    if([402,768,1280].includes(width)){await insight.evaluate(node=>scrollTo(0,node.getBoundingClientRect().top+scrollY-100));await insight.screenshot({path:path.join(output,'review-insight-'+width+'.png')});}
    await openAndCheck(insight.locator('.paper-guide-open'),'review');
    await page.evaluate(()=>{PocketEnvironment.setMode('local-only');const state=PocketStorage.loadState();PocketRelearning.start(state,['m2']);PocketStorage.saveState(state);PocketRelearning.attach({get:()=>PocketStorage.loadState(),save:change=>{const next=PocketStorage.loadState();change(next);PocketStorage.saveState(next);}});PocketRelearning.open();});
+   await page.locator('#relearning .knowledge-basic-entries .study-entry').last().click();
    const relearning=page.locator('#relearning .basic-review-insight');await relearning.locator('.basic-review-fold-toggle').click();
    await page.evaluate(()=>{PocketEnvironment.setMode('cloud-sync');const store=PocketEnvironment.requireStorage();__paperBase.base=JSON.stringify(__paperKeys.map(key=>[key,store.getItem(key)]));store.setItem('pocket-device-sync-v1',JSON.stringify(__paperBase));return PocketCloudSession.check();});
    if([402,768,1280].includes(width))await relearning.screenshot({path:path.join(output,'relearning-insight-'+width+'.png')});

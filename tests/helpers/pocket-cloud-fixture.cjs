@@ -9,7 +9,7 @@ const sources = Object.fromEntries(['data-deletion', 'cloud-backup', 'learning-b
   [name, fs.readFileSync(path.join(__dirname, '../../js', name + '.js'), 'utf8')]));
 const initial = () => ({ version: 1, review: { lastReviewedAt: null, roundHistory: [] },
   currentSession: { currentStep: 'output', currentGroupIndex: 0 }, materials: [
-    { id: 'A', groups: [{ id: 'a1', keyQuestions: '第3题', runs: [{ startedAt: 1, completedAt: 2 }] }], materialReviewHistory: [] }
+    { id: 'A', groups: [{ id: 'a1', start: 1, end: 3, keyQuestions: '第3题', runs: [{ startedAt: 1, completedAt: 2 }] }], materialReviewHistory: [] }
   ], future: { preserve: '未知 🧠' } });
 function remote() {
   const heads = new Map(), manifests = new Map(), chunks = new Map();
