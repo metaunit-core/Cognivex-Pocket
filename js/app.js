@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/app.js", "2026.12.06-archive-diag.1-c9e587e712c6", "c7c42506b3396004ba7d5dd4fc0e101a15d5bba09350c355e2ad3bf31b728713");
+globalThis.PocketBuild?.register("js/app.js", "2026.12.06-archive-diag.1-c0d6ab764613", "964c578f96a48daf2dfa1daf8d1b4426218489ad76698ebb2b1cde0ad1b862b3");
 (function () {
   'use strict';
   const storage = window.PocketStorage;
@@ -120,6 +120,7 @@ globalThis.PocketBuild?.register("js/app.js", "2026.12.06-archive-diag.1-c9e587e
       selectedMaterials.clear(); materialsStatus.textContent = window.PocketRelearning?.pending(state) ? '已有未完成的重学任务；点击重学将优先继续原任务，不会覆盖。' : ''; materialsConfirm.hidden = true; body.hidden = false; materialsDelete.hidden = false;materialsRelearn.hidden=false;
       renderMaterialsList(); materialsDialog.hidden = false;
       if (materialsDialog.showModal) materialsDialog.showModal(); else materialsDialog.setAttribute('open', '');
+      window.PocketRelearning?.mountUnfinished?.({dialog:materialsDialog,header,body,confirmation:materialsConfirm,notice:materialsStatus,actions,onContinue:closeMaterialsDialog,onCancelled:()=>{selectedMaterials.clear();materialsStatus.textContent='';renderMaterialsList();}});
       close.focus();
     };
     document.getElementById('learned-material-details')?.addEventListener('click', openMaterialsDialog);

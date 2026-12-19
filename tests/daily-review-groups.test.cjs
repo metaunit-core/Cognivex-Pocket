@@ -1,13 +1,14 @@
+(async () => {
 'use strict';
 const assert = require('node:assert/strict');
-const { boot, seed } = require('./helpers/pocket-learning-ui.cjs');
+const { bootAsync, seed } = require('./helpers/pocket-learning-ui.cjs');
 const MAIN = 'cognivex-pocket-state', clock = { now: new Date(2026, 9, 18, 9).getTime() };
 const initial = seed(2);
 initial.materials.forEach((m, i) => {
   m.groups = Array.from({ length: i ? 3 : 2 }, (_, g) => ({ ...structuredClone(m.groups[0]), id: m.id + '-group-' + g, start: g * 5 + 1, end: g * 5 + 5 }));
 });
 initial.currentSession = { materialId: 'm1', currentGroupIndex: 0, currentRunIndex: 0, currentStep: 'output', mode: 'new' };
-let ui = boot({ store: new Map([[MAIN, JSON.stringify(initial)]]), clock });
+let ui = await bootAsync({ store: new Map([[MAIN, JSON.stringify(initial)]]), clock });
 const outside = state => { const value = structuredClone(state); delete value.dailyReverseReview; return value; };
 const original = outside(ui.state());
 ui.document.getElementById('daily-reverse-review-entry').fire('click');
@@ -38,7 +39,7 @@ for (let index = 0; index < 5; index++) {
     ui.button('视频').fire('click');
     assert.ok(ui.button('← 返回 OUTPUT'));
     const saved = JSON.stringify(ui.state().dailyReverseReview);
-    ui = boot({ store: ui.store, clock });
+    ui = await bootAsync({ store: ui.store, clock });
     assert.ok(ui.button('← 返回 OUTPUT'));
     assert.equal(JSON.stringify(ui.state().dailyReverseReview), saved);
     ui.button('← 返回 OUTPUT').fire('click');
@@ -77,3 +78,5 @@ ordered.materials[0].groups = [30, 10, 20].map((time, i) => ({ ...structuredClon
 daily.start(ordered, clock.now);
 assert.deepEqual(Array.from(ordered.dailyReverseReview.round.tasks, t => t.groupIndex), [1, 2, 0]); // Reuse the original pure Group ordering.
 console.log('PASS shared real review UI, all 5 groups in material reverse order, no material skip, VIDEO/OUTPUT restore, failed saves/stale events, separate runs and original state, range guard and non-destructive legacy continuation');
+
+})().catch(error => { console.error(error); process.exitCode = 1; });

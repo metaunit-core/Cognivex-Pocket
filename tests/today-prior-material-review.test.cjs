@@ -1,20 +1,22 @@
+(async () => {
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const {boot,seed}=require('./helpers/pocket-learning-ui.cjs');
+const {bootAsync,seed}=require('./helpers/pocket-learning-ui.cjs');
 const location=new URL('http://localhost:4173/'),key='pocket-development-v1:cognivex-pocket-state';
 const internal={
   2:[['new',0],['new',1],['review',0],['review',1]],
   3:[['new',0],['new',1],['review',0],['review',1],['new',2],['review',0],['review',1],['review',2]],
   4:[['new',0],['new',1],['review',0],['review',1],['new',2],['review',0],['review',1],['review',2],['new',3],['review',0],['review',1],['review',2],['review',3]]
 };
-function run(sizes){
+async function run(sizes){
   const clock={now:new Date(2026,9,29,9).getTime()},initial=seed(3);
   initial.materials.forEach(material=>{material.groups=Array.from({length:3},(_,index)=>({...structuredClone(material.groups[0]),id:material.id+'-g'+index,start:index+1,end:index+1}));material.totalGroups=3;});
   require('./helpers/original-learning-fixture.cjs')(initial,clock.now-86400000);
   initial.materials[2].createdAt=clock.now-86400000;initial.materials[2].completedAt=clock.now;
   initial.materials[2].groups.forEach(group=>group.runs.forEach(record=>{record.completedAt=clock.now;}));
   const store=new Map([[key,JSON.stringify(initial)]]);
-  let app=boot({location,clock,focusReview:true,store});
+  let app=await bootAsync({location,clock,focusReview:true,store});
+app.nodes["start-button"].fire("click");
   const model=()=>app.context.PocketMaterialReview;
   const node=id=>app.document.getElementById(id);
   const fill=(id,value)=>{node(id).value=value;node(id).fire('input');};
@@ -46,7 +48,7 @@ function run(sizes){
       const session=app.state().materialReviewSession;
       if(materialIndex===3 && session.materialId===ids[1] && session.currentGroupIndex===1 && !restored){
         const checkpoint=JSON.stringify(session);clock.now+=86400000;
-        app=boot({location,clock,focusReview:true,store});
+        app=await bootAsync({location,clock,focusReview:true,store});
         assert.equal(JSON.stringify(app.state().materialReviewSession),checkpoint);
         assert.equal(app.state().review.requiredAfterLearning.day,'2026-10-29');
         assert.deepEqual(Array.from(model().todayGroups(app.state())),[]);
@@ -84,6 +86,8 @@ function run(sizes){
   ids.forEach(id=>assert.equal(state.materials.find(material=>material.id===id).relearningCount,undefined));
   return traces.map(trace=>trace.map(([id,index])=>String.fromCharCode(65+ids.indexOf(id))+(index+1)));
 }
-assert.deepEqual(run([3,3,3,3]),[[],['A1','A2','A3'],['B1','B2','B3','A1','A2','A3'],['C1','C2','C3','B1','B2','B3','A1','A2','A3']]);
-assert.deepEqual(run([2,4,3]).at(-1),['B1','B2','B3','B4','A1','A2']);
+assert.deepEqual(await run([3,3,3,3]),[[],['A1','A2','A3'],['B1','B2','B3','A1','A2','A3'],['C1','C2','C3','B1','B2','B3','A1','A2','A3']]);
+assert.deepEqual((await run([2,4,3])).at(-1),['B1','B2','B3','B4','A1','A2']);
 console.log('PASS localhost A:none; B:A1..3; C:B1..3,A1..3; D:C1..3,B1..3,A1..3; mixed sizes, history/unknown-date exclusion, B2 midnight reload, unchanged internal schedule and independent selected relearning.');
+
+})().catch(error => { console.error(error); process.exitCode = 1; });

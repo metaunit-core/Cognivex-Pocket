@@ -1,23 +1,26 @@
+(async () => {
 'use strict';
 const assert = require('node:assert/strict');
-const { boot, seed } = require('./helpers/pocket-learning-ui.cjs');
+const { bootAsync, seed } = require('./helpers/pocket-learning-ui.cjs');
 const MAIN = 'cognivex-pocket-state';
 const store = new Map(), clock = { now: new Date(2026, 9, 18, 9).getTime() }, fail = { enabled: false };
 const initial = seed();
 initial.review.unlock = { generation: 0, usedAt: null, collectionKey: JSON.stringify(initial.materials.map(m => JSON.stringify([m.id, m.groups[0].id])).sort()) };
 store.set(MAIN, JSON.stringify(initial)); store.set('pocket-last-view-v1', JSON.stringify({ page: 'home' }));
-let app = boot({ store, clock, fail });
+let app = await bootAsync({ store, clock, fail });
 assert.equal(app.context.PocketNavigation.pocket().page, 'home');
 assert.equal(app.state().dailyReverseReview, undefined); // No automatic prompt, state write or navigation.
 assert.equal(app.focus.length, 0);
 app.context.PocketLearning.startNewMaterial();
 assert.match(app.nodes.message.textContent, /请先完成今日复习/);
 assert.equal(app.state().dailyReverseReview?.round, undefined); // Still requires an explicit start.
-assert.equal(app.focus.at(-1).id, 'daily-reverse-review-entry');
-assert.equal(app.nodes['learned-material-details'].open, true);
+assert.equal(app.context.PocketNavigation.current().page, 'new-material-locked');
+assert.ok(app.document.getElementById('subject'));
+assert.equal(app.state().materials.length, initial.materials.length);
 assert.equal(app.context.PocketMaterialReview.canCreate(app.state()), false);
 // Metadata editing is available only in the existing material detail editor.
 function openEditor(ui, title) {
+  ui.nodes['learned-material-details'].fire('click');
   ui.all().find(n => n['aria-label'] === `查看「${title}」资料详情`).fire('click');
   ui.button('更改资料').fire('click');
 }
@@ -29,7 +32,7 @@ input.value = '  新名称  '; app.context.scrollY = 888; input.fire('blur');
 const expected = structuredClone(oldState); expected.materials[0].title = '新名称'; assert.deepEqual(app.state(), expected);
 assert.equal(app.context.scrollY, 888);
 assert.equal(app.context.PocketNavigation.pocket().page, 'learned-content');
-app = boot({ store, clock, fail }); assert.equal(app.state().materials[0].title, '新名称');
+app = await bootAsync({ store, clock, fail }); assert.equal(app.state().materials[0].title, '新名称');
 assert.doesNotMatch(app.nodes.message.textContent, /开始正式学习新的资料前/);
 openEditor(app, '新名称'); input = app.document.getElementById('edit-material-title');
 input.value = 'failed save'; fail.enabled = true; input.fire('blur'); fail.enabled = false;
@@ -62,8 +65,9 @@ for (let i = 0; i < 9; i++) {
     app.button('返回已学内容').fire('click'); app.context.PocketLearning.startNewMaterial();
     assert.match(app.nodes.message.textContent, /请先完成今日复习/);
     const round = JSON.stringify(app.state().dailyReverseReview.round);
-    app = boot({ store, clock, fail }); assert.equal(JSON.stringify(app.state().dailyReverseReview.round), round);
-    app.button('继续每日正序复习').fire('click');
+    app = await bootAsync({ store, clock, fail }); assert.equal(JSON.stringify(app.state().dailyReverseReview.round), round);
+    app.document.getElementById('daily-reverse-review-entry').fire('click');
+    assert.equal(JSON.stringify(app.state().dailyReverseReview.round), round);
   }
   const done = app.button('\u8f93\u51fa\u8fbe\u6807 \u2192 \u4e0b\u4e00\u6b65');
   if (i === 3) {
@@ -87,9 +91,9 @@ const todayState = JSON.stringify(app.state()); app.fire('focus'); assert.equal(
 app.context.PocketLearning.startNewMaterial();
 assert.match(app.nodes.message.textContent, /请先完成今日复习/);
 const bypass = app.state(); bypass.currentSession.currentStep = 'grouping'; bypass.review.grandfatheredDraftId = bypass.currentSession.materialId;
-assert.throws(() => app.context.PocketMaterialReview.createMaterial(bypass, { id: bypass.currentSession.materialId, groups: [] }), /今日正序复习/);
-app.button('每日正序复习').fire('click'); assert.equal(app.state().dailyReverseReview.history.length, 1);
-const empty = new Map([[MAIN, JSON.stringify(seed(0))]]); const fresh = boot({ store: empty, clock });
+assert.throws(() => app.context.PocketMaterialReview.createMaterial(bypass, { id: bypass.currentSession.materialId, groups: [] }), /请先完成今日复习，再新增资料/);
+app.document.getElementById('daily-reverse-review-entry').fire('click'); assert.equal(app.state().dailyReverseReview.history.length, 1);
+const empty = new Map([[MAIN, JSON.stringify(seed(0))]]); const fresh = await bootAsync({ store: empty, clock });
 assert.equal(fresh.context.PocketDailyReverse.needsReview(fresh.state()), false); fresh.context.PocketLearning.startNewMaterial(); assert.ok(fresh.state().currentSession.draft);
 // Detail metadata editing preserves the original review's task, group/run and queue.
 const oldReview = seed(1);
@@ -99,7 +103,7 @@ oldReview.activeSessionType = 'material-review';
 oldReview.materialReviewSession = { queueVersion: 2, roundId: 'old-round', materialIds: ['m1'], materialId: 'm1', currentMaterialIndex: 0,
   currentQueueIndex: 0, completedGroupCount: 0, completedMaterials: [], currentGroupIndex: 0, currentRunIndex: 1, currentStep: 'output', mode: 'material-review',
   queue: [{ materialId: 'm1', groupId: 'g1', runIndex: 1, startedAt: 10, status: 'pending' }] };
-const live = boot({ store: new Map([[MAIN, JSON.stringify(oldReview)]]), clock }); live.button('视频').fire('click');
+const live = await bootAsync({ store: new Map([[MAIN, JSON.stringify(oldReview)]]), clock }); live.nodes['start-button'].fire('click'); live.button('视频').fire('click');
 const liveBefore = live.state(); openEditor(live, '资料1');
 const liveInput = live.document.getElementById('edit-material-title');
 liveInput.value = '原复习中改名'; live.context.scrollY = 777; liveInput.fire('blur');
@@ -108,3 +112,5 @@ assert.equal(live.context.scrollY, 777); live.context.PocketNavigation.back();
 assert.ok(live.button('← 返回 OUTPUT'));
 assert.ok(live.content().some(n => n.tag === 'dd' && n.textContent === '原复习中改名'));
 console.log('PASS: detail metadata autosave/empty/failure/reload, explicit creation-only daily guidance, shared links, independent review queues, daily+original gates, next-day recheck and empty library.');
+
+})().catch(error => { console.error(error); process.exitCode = 1; });

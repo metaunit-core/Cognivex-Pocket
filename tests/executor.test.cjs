@@ -20,6 +20,9 @@ class Element {
   replaceChildren(...nodes) { for(const node of this.children)node.parentElement=null;this.children=[];this._textContent='';this.append(...nodes); }
   setAttribute(key, value) { this[key] = value; }
   removeAttribute(key) { delete this[key]; }
+  get isConnected() { let node=this;while(node.parentElement)node=node.parentElement;return node.tag==='body'; }
+  cloneNode(deep=false) { const copy=new Element(this.tag);for(const key of Object.keys(this).filter(key=>!['children','events','parentElement'].includes(key)))copy[key]=this[key]&&typeof this[key]==='object'?{...this[key]}:this[key];if(deep)copy.append(...this.children.map(node=>node.cloneNode(true)));return copy; }
+  click() { if(!this.disabled)return this.fire('click'); }
   querySelector(selector) { return walk(this).slice(1).find(node=>selector.startsWith('.')?node.className?.split(/\s+/).includes(selector.slice(1)):node.tag===selector); }
   querySelectorAll(selector) { return walk(this).slice(1).filter(node=>selector==='*' || (selector.startsWith('.')?node.className?.split(/\s+/).includes(selector.slice(1)):node.tag===selector)); }
   addEventListener(key, handler, options) { (this.events[key]||=[]).push({handler,capture:options===true || options?.capture===true}); }

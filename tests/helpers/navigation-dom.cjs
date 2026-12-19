@@ -4,6 +4,8 @@ module.exports=(Base,nodes)=>{
   const decode=text=>text.replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'");
   class Node extends Base {
     constructor(tag){super(tag);this.tagName=tag.toUpperCase();this.hidden=false;this.className='';}
+    get isConnected(){let node=this;while(node.parentElement)node=node.parentElement;return node.tag==='body';}
+    click(){if(!this.disabled)return this.fire('click');}
     get classList(){const current=()=>this.className.split(/\s+/).filter(Boolean),set=values=>{this.className=[...new Set(values)].join(' ');};return {add:(...values)=>set([...current(),...values]),remove:(...values)=>set(current().filter(value=>!values.includes(value))),contains:value=>current().includes(value),replace:(before,after)=>set(current().map(value=>value===before?after:value)),toggle:(value,force)=>{const enabled=force??!current().includes(value);set(enabled?[...current(),value]:current().filter(item=>item!==value));return enabled;}};}
     get firstElementChild(){return this.children[0];}get lastElementChild(){return this.children.at(-1);}get firstChild(){return this.children[0];}get lastChild(){return this.children.at(-1);}get childNodes(){return this.children;}
     get nextElementSibling(){return this.parentElement?.children[this.parentElement.children.indexOf(this)+1];}

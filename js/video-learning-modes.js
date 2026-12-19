@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/video-learning-modes.js", "2026.12.06-archive-diag.1-c9e587e712c6", "f04fdea113f74e6b669075c1c6d0e2041f8b319b3ab10d5f4da932230ad25417");
+globalThis.PocketBuild?.register("js/video-learning-modes.js", "2026.12.06-archive-diag.1-c0d6ab764613", "408797c07e33315b2de30d8a500b13f6753b1872b6c4109ad735168056ba505a");
 (function(global){
   'use strict';
   let api,selectionFromHub=false;
@@ -68,7 +68,7 @@ globalThis.PocketBuild?.register("js/video-learning-modes.js", "2026.12.06-archi
       const auxiliary=node('section','','video-path-auxiliary');global.PocketVideoLearningUI.home(auxiliary,true);page.append(auxiliary);
     }else if(mode==='bottomUp'){
       page.append(node('p','从局部到整体 · 按需深化','video-path-muted'));
-      const primary=card('逐题突破','',()=>enter('question',mode),false,'target');primary.querySelector('.video-path-heading').lastChild.replaceWith(node('small','主要操作','video-path-muted'));['01 视频学习','02 教学法＋复盘','03 逐道题目都能独立重做'].forEach(text=>primary.append(node('span',text,'video-path-sub')));primary.append(node('hr'),node('strong','达标标准'),node('span','逐道题目都能够独立重做。'));page.append(primary,arrow(),groupCard(true),optional(mode));
+      const primary=card('逐题突破','',()=>enter('question',mode),false,'target');primary.querySelector('.video-path-heading').lastChild.replaceWith(node('small','主要操作','video-path-muted'));['01 视频学习','02 逐道题目重做','03 教学法＋复盘','04 从头到尾独立重做'].forEach(text=>primary.append(node('span',text,'video-path-sub')));primary.append(node('hr'),node('strong','达标标准'),node('span','逐道题目都能够独立重做。'));page.append(primary,arrow(),groupCard(true),optional(mode));
     }else{
       const intro=card('从整体到局部','',null);intro.append(node('p','先建立整体认识，再分段深化，最后针对卡点进行突破。'));page.append(intro);
       [['intro','阶段一','完整观看视频，建立整体认识。'],['continuous','阶段二','分段理解，检测学习效果。'],['question','阶段三','针对卡住的题目，解决具体问题。']].forEach(([module,stage,text],index)=>{if(index)page.append(arrow());const entry=card(global.PocketVideoLearning.modes[module],text,()=>enter(module,mode));entry.classList.add('video-path-stage');const heading=entry.querySelector('.video-path-heading');heading.firstChild.remove();entry.insertBefore(node('span',stage,'video-path-stage-label'),heading);entry.prepend(node('span',String(index+1).padStart(2,'0'),'video-path-number'));page.append(entry);});page.append(arrow(),groupCard());

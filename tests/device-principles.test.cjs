@@ -1,13 +1,14 @@
+(async () => {
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const { boot } = require('./helpers/pocket-learning-ui.cjs');
+const { bootAsync } = require('./helpers/pocket-learning-ui.cjs');
 const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
 const positions=['learned-material-details','device-principles-entry','focus-review-entry'].map(id=>html.indexOf('id="'+id+'"'));assert.ok(positions.every(position=>position>=0));assert.ok(positions[0]<positions[1]&&positions[1]<positions[2]);
 const script = fs.readFileSync(path.join(__dirname, '../js/device-principles.js'), 'utf8');
-const app = boot();
+const app = await bootAsync();
 vm.runInContext(script, app.context);
 app.context.PocketLearning.showHome();
 const before = app.store.get('cognivex-pocket-state');
@@ -30,10 +31,16 @@ for (const expanded of [false, true]) {
   assert.equal(app.store.get('cognivex-pocket-state'), before);
 }
 app.nodes['device-principles-entry'].fire('click');
-const reopened = boot({ store: app.store });
+const reopened = await bootAsync({ store: app.store });
 vm.runInContext(script, reopened.context);
-reopened.context.PocketNavigation.restore();
+await reopened.context.PocketNavigation.restore();
+// A guide has no learning-task scene anchor; reload returns safely to home.
+assert.equal(reopened.nodes['pocket-main'].hidden, false);
+assert.equal(reopened.store.get('cognivex-pocket-state'), before);
+reopened.nodes['device-principles-entry'].fire('click');
 assert.equal(reopened.document.getElementById('device-principles').hidden, false);
-reopened.nodes['pocket-home-button'].fire('click');
+await reopened.nodes['pocket-home-button'].fire('click');
 assert.equal(reopened.document.getElementById('device-principles').hidden, true);
 console.log('PASS: independent guide, entry outside details, content, return/scroll/expansion, reload/home and unchanged learning data.');
+
+})().catch(error => { console.error(error); process.exitCode = 1; });

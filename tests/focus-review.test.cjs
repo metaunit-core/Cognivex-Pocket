@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { webcrypto } = require('node:crypto');
-const { boot, seed } = require('./helpers/pocket-learning-ui.cjs');
+const { bootAsync, seed } = require('./helpers/pocket-learning-ui.cjs');
 const read = name => fs.readFileSync(path.join(__dirname, '../js/' + name + '.js'), 'utf8');
 const prefix = 'pocket-development-v1:';
 const plain = value => JSON.parse(JSON.stringify(value));
@@ -72,10 +72,10 @@ module.exports = (async () => {
   renamed.materials = []; assert.equal(model.available(renamed, '数学').length, 0);
   assert.throws(() => model.start(renamed, model.root(renamed).groups[0].id), /来源/);
   const store = new Map([[prefix + 'cognivex-pocket-state', JSON.stringify(many)]]);
-  const app = boot({ store, location: new URL('http://localhost:4173/'), focusReview: true });
+  const app = await bootAsync({ store, location: new URL('http://localhost:4173/'), focusReview: true });
   const rawBefore = store.get(prefix + 'cognivex-pocket-state');
   app.context.PocketLearning.showHome();
-  const entry = app.all().find(node => node.tag === 'button' && node.textContent === '重点复习系统');
+  const entry = app.all().find(node => node.tag === 'button' && node.querySelector('.focus-review-entry-title')?.textContent === '重点复习系统');
   app.nodes['learned-material-details'].open = true; app.context.scrollY = 430;
   assert.ok(entry); entry.fire('click');
   assert.equal(app.document.getElementById('focus-review').hidden, false);
@@ -102,7 +102,9 @@ module.exports = (async () => {
   for (let index = 1; index < 5; index++) click('输出达标 → 下一步');
   assert.equal(app.state().focusReview.session, null);
   assert.equal(app.context.PocketReviewAdmission.status(app.state()).focusCompleted, true);
-  const reopened = boot({ store, location: new URL('http://localhost:4173/'), focusReview: true });
+  const reopened = await bootAsync({ store, location: new URL('http://localhost:4173/'), focusReview: true });
+  assert.equal(reopened.nodes['pocket-main'].hidden, false);
+  reopened.context.PocketFocusReviewUI.open();
   assert.equal(reopened.document.getElementById('focus-review').hidden, false);
   assert.equal(reopened.state().focusReview.groups[0].runs[0].outputCompleted, true);
   assert.equal(JSON.stringify(reopened.state().materials), JSON.stringify(many.materials));
@@ -117,19 +119,22 @@ module.exports = (async () => {
     content: entry.key === 'cognivex-pocket-state' ? originals : entry.content })));
   assert.equal((await app.context.PocketLearningBackup.verify(JSON.stringify(originalBackup))).valid, true);
   const collectionState = seed(1); collectionState.materials[0].groups[0].end = 20;
-  const collectionApp = boot({ store: new Map([[prefix + 'cognivex-pocket-state', JSON.stringify(collectionState)]]),
+  const collectionApp = await bootAsync({ store: new Map([[prefix + 'cognivex-pocket-state', JSON.stringify(collectionState)]]),
     location: new URL('http://localhost:4173/'), focusReview: true });
   collectionApp.context.PocketLearning.showHome();
   collectionApp.document.getElementById('daily-reverse-review-entry').fire('click');
   const dailyBeforeCollection = JSON.stringify(collectionApp.state().dailyReverseReview);
   const collection = collectionApp.content().find(node => node.className === 'focus-collection');
   assert.ok(collection);
-  collectionApp.document.getElementById('group-key-questions').value = '第3、7、12题';
+  for (const number of [3,7,12]) {
+    const input=walk(collection).find(node=>node.type==='checkbox' && node['data-question-number']===String(number));
+    assert.ok(input);input.checked=true;input.fire('change');
+  }
   walk(collection).find(node => node.tag === 'button' && node.textContent === '加入重点复习系统').fire('click');
   assert.equal(collectionApp.state().focusReview.questions.length, 3);
   assert.match(collectionApp.document.getElementById('focus-review-statistics').textContent, /重点题 3 道 · 重点 Group 0 组/);
   assert.equal(JSON.stringify(collectionApp.state().dailyReverseReview), dailyBeforeCollection);
-  assert.equal(collectionApp.state().materials[0].groups[0].keyQuestions, '重点');
+  assert.equal(collectionApp.state().materials[0].groups[0].keyQuestions, '重点\n第3、7、12题');
   const beforeCancel = JSON.stringify(collectionApp.state());
   walk(collection).find(node => node.tag === 'button' && node.textContent === '移出重点题库').fire('click');
   walk(collection).find(node => node.tag === 'button' && node.textContent === '取消').fire('click');
@@ -145,6 +150,7 @@ module.exports = (async () => {
   assert.equal(collectionApp.state().focusReview.groups.length, 2);
   assert.equal(collectionApp.state().focusReview.groups[0].members.length, 2);
   const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
-  assert.match(html, /<\/details>\s*<div id="focus-review-entry"/);
+  assert.ok(html.includes('id="focus-review-entry"'));
+  assert.equal(collectionApp.document.getElementById('focus-review-entry').closest('details'), null);
   console.log('PASS focus collection/identity/ranges/legacy confirmation, subject grouping 5/4/3, immutable members, independent VIDEO/OUTPUT/runs/mastery/rejoin, stale events and storage failures, localhost UI/reopen, old-field preservation and JSON bytes/checksums.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

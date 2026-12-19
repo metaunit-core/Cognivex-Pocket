@@ -30,7 +30,9 @@ const actions = walk(page()).find(node => node.className === 'focus-group-action
 assert.deepEqual(actions.children.map(node => node.textContent), ['分组', '全部复习']);
 const beforeFail = app.store.get(key); app.fail.enabled = true; click('全部复习');
 assert.equal(app.store.get(key), beforeFail); app.fail.enabled = false; click('全部复习');
-assert.match(text(), /全部重点题 · 第 1\/6 题/); assert.match(text(), /数学 · 几何/);
+assert.match(text(), /全部重点题 · 第 1\/6 题/);
+assert.ok(walk(page()).some(node => node.textContent === '数学'));
+assert.ok(walk(page()).some(node => node.textContent === '几何 · 第1题'));
 const allId = app.state().focusReview.session.groupId;
 assert.equal(app.state().focusReview.groups.length, 4);
 assert.equal(app.context.PocketReviewAdmission.status(app.state()).focusCompleted, false);
@@ -51,7 +53,9 @@ for (let index = 1; index < 5; index++) {
   click('输出达标 → 下一步');
   assert.equal(app.context.PocketReviewAdmission.status(app.state()).focusCompleted, false);
 }
-assert.match(text(), /数学 · 函数/); assert.match(text(), /第 6\/6 题/);
+assert.ok(walk(page()).some(node => node.textContent === '数学'));
+assert.ok(walk(page()).some(node => node.textContent === '函数 · 第6题'));
+assert.match(text(), /第 6\/6 题/);
 const beforeFinal = app.store.get(key); app.fail.enabled = true; click('输出达标 → 下一步');
 assert.equal(app.store.get(key), beforeFinal); app.fail.enabled = false; click('输出达标 → 下一步');
 assert.match(text(), /全部重点题复习完成/);

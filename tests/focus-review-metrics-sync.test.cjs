@@ -1,16 +1,17 @@
+(async () => {
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
-const { boot, seed } = require('./helpers/pocket-learning-ui.cjs');
+const { bootAsync, seed } = require('./helpers/pocket-learning-ui.cjs');
 const location = new URL('http://localhost:4173/'), key = 'pocket-development-v1:cognivex-pocket-state';
 const initial = seed(2);
 require('./helpers/original-learning-fixture.cjs')(initial, new Date(2026,9,18,9).getTime());
 initial.materials.forEach(material => { material.subject = '数学'; material.groups[0].start = 1; material.groups[0].end = 20; });
-let app = boot({ location, focusReview: true });
+let app = await bootAsync({ location, focusReview: true });
 const model = app.context.PocketFocusReview;
 model.add(initial, 'm1', 0, '1、2'); model.add(initial, 'm2', 0, '3、4');
 for (let index = 0; index < 2; index++) model.create(initial, '数学', 2, model.available(initial, '数学').slice(0, 2).map(question => question.id));
-app = boot({ location, store: new Map([[key, JSON.stringify(initial)]]), focusReview: true });
+app = await bootAsync({ location, store: new Map([[key, JSON.stringify(initial)]]), focusReview: true });
 const walk = node => [node, ...node.children.flatMap(walk)];
 const page = () => app.document.getElementById('focus-review');
 const text = () => walk(page()).map(node => node.textContent).join('\n');
@@ -33,7 +34,7 @@ click('输出达标 → 下一步');
 assert.equal(app.document.getElementById('focus-group-latest-accuracy').value, '1/2');
 assert.equal(app.document.getElementById('focus-group-latest-duration').value, '5');
 const runId = app.context.PocketFocusReview.active(app.state()).run.id;
-app = boot({ location, store: app.store, focusReview: true });
+app = await bootAsync({ location, store: app.store, focusReview: true });
 assert.equal(app.document.getElementById('focus-group-latest-accuracy').value, '1/2');
 const beforeFail = app.store.get(key); app.fail.enabled = true; fill('focus-', '0/2', '9'); assert.equal(app.store.get(key), beforeFail);
 assert.match(text(), /保存失败/); app.fail.enabled = false; fill('focus-', '1/2', '5'); click('输出达标 → 下一步');
@@ -53,7 +54,7 @@ const expected = model.groupingPlan(beforeRegroup, '数学'); model.regroup(befo
 assert.equal(JSON.stringify(beforeRegroup.focusReview.groups.slice(0, 2).map(group => group.runs)), histories);
 assert.ok(beforeRegroup.focusReview.groups.slice(2).every(group => group.runs.length === 0));
 assert.deepEqual(JSON.parse(JSON.stringify(model.groupingPlan(beforeRegroup, '数学', { accuracy: 60 }).questions.map(question => question.number))), []);
-app = boot({ location, store: new Map([[key, JSON.stringify(beforeRegroup)]]), focusReview: true });
+app = await bootAsync({ location, store: new Map([[key, JSON.stringify(beforeRegroup)]]), focusReview: true });
 app.context.PocketFocusReviewUI.open({ subject: '数学' }); click('全部复习'); fill('focus-', '1/2', '8');
 click('输出达标 → 下一步'); click('输出达标 → 下一步');
 assert.equal(app.document.getElementById('focus-group-latest-accuracy').value, '');
@@ -67,7 +68,7 @@ assert.deepEqual(app.state().focusReview.groups.slice(2).map(group => group.runs
 const interleaved = seed(2); interleaved.materials.forEach(material => { material.subject = '数学'; material.groups[0].start = 1; material.groups[0].end = 20; });
 for (const [material, number, at] of [['m1', 1, 100], ['m1', 3, 300], ['m2', 2, 200], ['m2', 4, 400]]) model.add(interleaved, material, 0, String(number), false, at);
 for (let index = 0; index < 2; index++) model.create(interleaved, '数学', 2, model.available(interleaved, '数学').slice(0, 2).map(question => question.id));
-app = boot({ location, store: new Map([[key, JSON.stringify(interleaved)]]), focusReview: true });
+app = await bootAsync({ location, store: new Map([[key, JSON.stringify(interleaved)]]), focusReview: true });
 app.context.PocketFocusReviewUI.open({ subject: '数学' }); click('全部复习');
 fill('focus-', '1/2', '8'); click('输出达标 → 下一步');
 fill('focus-', '3/3', '12'); click('输出达标 → 下一步');
@@ -76,7 +77,7 @@ assert.equal(app.document.getElementById('focus-group-latest-duration').value, '
 click('输出达标 → 下一步');
 assert.equal(app.state().focusReview.groups[0].runs.length, 1); assert.equal(app.state().focusReview.groups[1].runs.length, 0);
 assert.equal(app.document.getElementById('focus-group-latest-accuracy').value, '3/3');
-app = boot({ location, store: app.store, focusReview: true });
+app = await bootAsync({ location, store: app.store, focusReview: true });
 assert.equal(app.document.getElementById('focus-group-latest-duration').value, '12');
 const finalButton = walk(page()).find(node => node.textContent === '输出达标 → 下一步');
 click('输出达标 → 下一步'); finalButton.fire('click');
@@ -89,4 +90,6 @@ console.log('PASS real original daily/reverse metrics isolation, live Group hist
   const backup = await app.context.PocketLearningBackup.create();
   assert.equal((await app.context.PocketLearningBackup.verify(JSON.stringify(backup))).valid, true);
   assert.equal(JSON.stringify(JSON.parse(backup.rawState).focusReview), JSON.stringify(app.state().focusReview));
+})().catch(error => { console.error(error); process.exitCode = 1; });
+
 })().catch(error => { console.error(error); process.exitCode = 1; });

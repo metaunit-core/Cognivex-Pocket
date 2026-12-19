@@ -1,11 +1,13 @@
+(async () => {
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const {boot,seed}=require('./helpers/pocket-learning-ui.cjs');
+const {bootAsync,seed}=require('./helpers/pocket-learning-ui.cjs');
 const {local,remote,bind}=require('./helpers/pocket-cloud-fixture.cjs');
 const location=new URL('http://localhost:4173/'),key='pocket-development-v1:cognivex-pocket-state';
 const clock={now:new Date(2026,9,23,9).getTime()};
 const initial=seed(3);initial.materials.forEach((material,index)=>{material.id=['A','B','C'][index];material.title=material.id;});
-let app=boot({location,clock,focusReview:true,store:new Map([[key,JSON.stringify(initial)]])});
+let app=await bootAsync({location,clock,focusReview:true,store:new Map([[key,JSON.stringify(initial)]])});
+app.nodes["start-button"].fire("click");
 const model=()=>app.context.PocketMaterialReview;
 const get=id=>app.document.getElementById(id);
 const fill=(id,value)=>{get(id).value=value;get(id).fire('input');};
@@ -66,11 +68,11 @@ const firstRound=app.state().materialReviewSession.roundId;
 app.button('输出达标 → 下一步').fire('click');
 assert.equal(model().canCreate(app.state()),false);
 let checkpoint=JSON.stringify(app.state().materialReviewSession);
-app=boot({location,clock,focusReview:true,store:app.store});
+app=await bootAsync({location,clock,focusReview:true,store:app.store});
 assert.equal(JSON.stringify(app.state().materialReviewSession),checkpoint);
 finishReverse();assert.equal(model().canCreate(app.state()),true);
 assert.equal(app.state().review.roundHistory.filter(round=>round.id===firstRound).length,1);
-app=boot({location,clock,focusReview:true,store:app.store});
+app=await bootAsync({location,clock,focusReview:true,store:app.store});
 assert.equal(app.state().review.roundHistory.filter(round=>round.id===firstRound).length,1);
 app.button('返回当前学习').fire('click');
 const f=learn('运动');enter([e,d]);
@@ -92,7 +94,7 @@ const q=app.state().materials.at(-1).id;
 assert.equal(get('quick-material').hidden,false);assert.deepEqual(app.state().materialReviewSession.materialIds,[e,d]);
 checkpoint=JSON.stringify(app.state().materialReviewSession);
 app.context.PocketDailyTestDate.set('2026-10-25');
-app=boot({location,clock,focusReview:true,store:app.store});
+app=await bootAsync({location,clock,focusReview:true,store:app.store});
 assert.equal(JSON.stringify(app.state().materialReviewSession),checkpoint);
 assert.equal(model().canCreate(app.state()),false);
 assert.deepEqual(Array.from(model().todayGroups(app.state())),[]);
@@ -126,3 +128,5 @@ module.exports=(async()=>{
   device.engine.dispose();
   console.log('PASS localhost original internal schedule; D has no prior task, E reviews D, F reviews E→D; admission, locks, frozen/cross-day resume, next-day scope, grades/archive/JSON/Firebase mock.');
 })();
+
+})().catch(error => { console.error(error); process.exitCode = 1; });

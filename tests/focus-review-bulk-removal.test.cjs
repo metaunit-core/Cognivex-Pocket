@@ -18,7 +18,7 @@ for (const mode of ['single', 'all']) {
   app.context.PocketFocusReviewUI.open({ subject: '数学', focusGroup: id });
   const before = app.store.get(key); press('移除');
   let choices = walk(page()).filter(node => node.className === 'focus-removal-choice');
-  assert.deepEqual(choices.map(node => node.children[1].textContent), ['数学 · 函数 · 第 2 题', '数学 · 向量 · 第 2 题', '数学 · 函数 · 第 3 题']);
+  assert.deepEqual(choices.map(node => node.children[1].textContent), ['数学 · 函数 · 第2题', '数学 · 向量 · 第2题', '数学 · 函数 · 第3题']);
   assert.ok(choices.every(node => node.children[0].checked === false));
   assert.equal(walk(page()).find(node => node.textContent === '确认移出所选题目').disabled, true);
   choices[0].children[0].checked = true; choices[0].children[0].fire('change');

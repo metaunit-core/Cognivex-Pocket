@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.1-c9e587e712c6", "401d6accf49d4da589d4fc418e4d5d1f2a22d703ea03c6ea5ec992bccc5a8f63");
+globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.1-c0d6ab764613", "6d6b3d4813d28ac0acaa7acbf64367a657f3728cec9c09c3bcaaef977529e95d");
 (function (global) {
   'use strict';
   const copyPrompt = '我现在正在利用零碎时间抄写学习资料，遇到了一个不理解的地方。\n\n请只针对我当前提出的问题，按照最简单、直观、口语化的方式进行解释，讲清楚为什么，以及这一步是如何得到的。\n\n如果需要补充基础知识，只补充解决当前疑问所必需的内容。\n\n不要深度拓展，不要延伸其他知识点，不要重新讲解整道题目或完整知识体系。\n\n以让我快速理解当前疑问、能够继续抄写为目标。\n\n如果信息不足，请直接指出需要我补充什么，不要猜测或编造。';
@@ -69,7 +69,8 @@ globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.
   function isReadOnlyInteraction(event) {
     if(!['click','keydown'].includes(event.type))return false;
     const target=event.target,control=target?.closest?.('button,a,summary,input,textarea,select,[contenteditable]');
-    if(control && entries.has(control)){const record=entries.get(control);return control.isConnected && record.parent===control.parentElement && !control.closest('[hidden]') && validTree(target,control) && record.isCurrent();}
+    const registered=control || target;
+    if(registered && entries.has(registered)){const record=entries.get(registered);return registered.isConnected && record.parent===registered.parentElement && !registered.closest('[hidden]') && validTree(target,registered) && record.isCurrent(event);}
     const owner=inlineOwners.get(control || target);
     if(currentInline(owner) && target.getClientRects().length>0 && validTree(target,owner.root)){
       if(control)return control.tagName==='SUMMARY' && parents.has(control) && validTree(control,owner.root);

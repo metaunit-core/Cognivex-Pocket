@@ -23,7 +23,7 @@ const walk = n => [n, ...n.children.flatMap(walk)];
 const page = () => app.document.getElementById('focus-review');
 const press = label => { const n = walk(page()).find(n => n.tag === 'button' && n.textContent === label); assert.ok(n, label); n.fire('click'); };
 app.context.PocketFocusReviewUI.open({ subject: '数学', focusGroup: groupIds[0] }); press('移除');
-const choice = walk(page()).find(n => n.className === 'focus-removal-choice' && n.children[1].textContent.endsWith('第 3 题'));
+const choice = walk(page()).find(n => n.className === 'focus-removal-choice' && n.children[1].textContent.endsWith('第3题'));
 choice.children[0].checked = true; choice.children[0].fire('change'); press('确认移出所选题目');
 const activeSection = state => load(state).context.PocketLearningArchive.render(JSON.stringify(state)).split('## 二、重点复习系统学习数据')[1].split('## 三、已熟练并移除的所有题目')[0];
 let state = app.state(), current = activeSection(state);
@@ -39,7 +39,7 @@ assert.equal((hidden.match(/\| 数学 \| 资料1 \| 第3题 \| 重点复习系�
 // F: the page, unconditioned filter and current archive all agree on the active members.
 app.context.PocketFocusReviewUI.open({ subject: '数学', questionList: true });
 const visible = walk(page()).filter(n => n.className === 'focus-strip-numbers').map(n => n.textContent).join(' ');
-assert.match(visible, /第 2、4 题/); assert.doesNotMatch(visible, /第 3 题/);
+assert.match(visible, /第2题；资料1 · 第4题/); assert.doesNotMatch(visible, /第3题/);
 assert.deepEqual(Array.from(model.groupingPlan(state, '数学').questions, q => q.number), [2, 4, 5, 6]);
 assert.deepEqual(Array.from(model.allQuestions(state, '数学'), q => q.number), [2, 4, 5, 6]);
 app.context.PocketLearning.showHome();

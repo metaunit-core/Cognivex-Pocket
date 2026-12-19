@@ -1,9 +1,10 @@
+(async () => {
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const { boot } = require('./helpers/pocket-learning-ui.cjs');
+const { bootAsync } = require('./helpers/pocket-learning-ui.cjs');
 const read = name => fs.readFileSync(path.join(__dirname, '../js/' + name + '.js'), 'utf8');
 const nodes = Object.fromEntries(['local-capacity-result', 'local-capacity-time', 'local-capacity-detail', 'local-capacity-warning', 'storage-cleanup-guide-entry', 'local-capacity-refresh'].map(id => [id, {
   textContent: '', hidden: false, disabled: false, className: '', events: {}, addEventListener(name, fn) { this.events[name] = fn; }
@@ -35,7 +36,7 @@ assert.ok(html.includes('刷新检测'));
 assert.ok(html.includes('5 MiB 为参考值，非浏览器实测存储上限。'));
 assert.ok(!html.includes('按键和值的 UTF-16 长度估算占用'));
 assert.match(fs.readFileSync(path.join(__dirname, '../css/style.css'), 'utf8'), /#local-capacity \.local-capacity-actions \{ display: flex; flex-wrap: wrap;/);
-const app = boot();
+const app = await bootAsync();
 const guide = read('storage-cleanup-guide');
 vm.runInContext(guide, app.context);
 app.context.PocketLearning.showHome();
@@ -62,13 +63,19 @@ assert.equal(app.context.scrollY, 470);
 assert.equal(app.store.get('cognivex-pocket-state'), before);
 app.nodes['storage-cleanup-guide-entry'].fire('click');
 app.fire('pagehide');
-const reopened = boot({ store: app.store });
-vm.runInContext(guide, reopened.context); reopened.context.PocketNavigation.restore();
+const reopened = await bootAsync({ store: app.store });
+vm.runInContext(guide, reopened.context); await reopened.context.PocketNavigation.restore();
+assert.equal(reopened.nodes['pocket-main'].hidden, false);
+assert.equal(reopened.store.get('cognivex-pocket-state'), before);
+reopened.nodes['pocket-settings'].open = true; reopened.context.scrollY = 470;
+reopened.nodes['storage-cleanup-guide-entry'].fire('click');
 assert.equal(reopened.document.getElementById('storage-cleanup-guide').hidden, false);
 reopened.nodes['pocket-back-button'].fire('click');
 assert.equal(reopened.nodes['pocket-settings'].open, true);
 assert.equal(reopened.context.scrollY, 470);
 reopened.nodes['storage-cleanup-guide-entry'].fire('click');
-reopened.nodes['pocket-home-button'].fire('click');
+await reopened.nodes['pocket-home-button'].fire('click');
 assert.equal(reopened.document.getElementById('storage-cleanup-guide').hidden, true);
 console.log('PASS: dynamic compact capacity, unchanged 70/90 thresholds, warning/error reset, manual refresh, wrapped actions, five read-only guide steps, return/scroll/expansion/reload/home and unchanged learning data.');
+
+})().catch(error => { console.error(error); process.exitCode = 1; });

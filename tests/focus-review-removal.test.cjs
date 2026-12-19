@@ -21,7 +21,7 @@ for (const mode of ['single', 'all']) {
   const press = label => { const node = walk(page()).find(node => node.tag === 'button' && node.textContent === label && !node.disabled); assert.ok(node, label); node.fire('click'); return node; };
   const selectCurrent = () => {
     const question = app.context.PocketFocusReview.active(app.state()).question;
-    const label = walk(page()).find(node => node.className === 'focus-removal-choice' && node.children[1].textContent.endsWith('第 ' + question.number + ' 题'));
+    const label = walk(page()).find(node => node.className === 'focus-removal-choice' && node.children[1].textContent.endsWith('第' + question.number + '题'));
     label.children[0].checked = true; label.children[0].fire('change');
   };
   open();

@@ -1,14 +1,16 @@
+(async () => {
 'use strict';
 const assert = require('node:assert/strict');
-const { boot, seed } = require('./helpers/pocket-learning-ui.cjs');
+const { bootAsync, seed } = require('./helpers/pocket-learning-ui.cjs');
 const location = new URL('http://localhost:4173/'), key = 'pocket-development-v1:cognivex-pocket-state';
 const initial = seed(2);
 require('./helpers/original-learning-fixture.cjs')(initial, new Date(2026,9,18,9).getTime());
 initial.materials.forEach(m => { m.groups[0].start = 1; m.groups[0].end = 5; });
 initial.currentSession = { materialId: 'm1', currentGroupIndex: 0, currentRunIndex: 0, currentStep: 'output', mode: 'review', schedulerState: { phase: 'review', newGroupIndex: 0, reviewGroupIndex: 0 } };
 initial.activeSessionType = 'learning';
-let app = boot({ location, focusReview: true, store: new Map([[key, JSON.stringify(initial)]]) });
+let app = await bootAsync({ location, focusReview: true, store: new Map([[key, JSON.stringify(initial)]]) });
 const walk = n => [n, ...n.children.flatMap(walk)];
+app.nodes['start-button'].fire('click');
 const panel = () => app.document.getElementById('group-key-questions-panel');
 const checkbox = number => walk(panel()).find(n => n.type === 'checkbox' && n['data-question-number'] === String(number));
 const collect = () => walk(panel()).find(n => n.tag === 'button' && n.textContent === '加入重点复习系统').fire('click');
@@ -32,6 +34,8 @@ assert.equal(JSON.stringify(app.state().materialReviewSession), reverse);
 assert.equal(JSON.stringify(app.state().currentSession), ordinarySession);
 assert.equal(app.state().focusReview.questions.at(-1).materialId, 'm2');
 assert.equal(app.state().focusReview.questions.at(-1).groupId, 'g2');
-const bytes = app.store.get(key); app = boot({ location, focusReview: true, store: app.store });
+const bytes = app.store.get(key); app = await bootAsync({ location, focusReview: true, store: app.store });
 assert.equal(app.store.get(key), bytes); assert.ok(checkbox(4).disabled);
 console.log('PASS localhost shared checkbox collection across ordinary, daily and material-review entries; source identity, OUTPUT navigation, reload and unchanged task checkpoints.');
+
+})().catch(error => { console.error(error); process.exitCode = 1; });

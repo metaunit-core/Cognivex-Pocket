@@ -1,19 +1,21 @@
+(async () => {
 'use strict';
 const assert = require('node:assert/strict');
-const { boot, seed } = require('./helpers/pocket-learning-ui.cjs');
+const { bootAsync, seed } = require('./helpers/pocket-learning-ui.cjs');
 const key = 'pocket-development-v1:cognivex-pocket-state';
 const location = new URL('http://localhost:4173/');
 const clock = { now: new Date(2026, 9, 21, 9).getTime() };
 const initial = seed(2); initial.materials.forEach(material => { material.subject = '物理'; material.title = '受力分析'; material.groups[0].start = 1; material.groups[0].end = 20; });
-let app = boot({ store: new Map([[key, JSON.stringify(initial)]]), location, clock, focusReview: true });
+let app = await bootAsync({ store: new Map([[key, JSON.stringify(initial)]]), location, clock, focusReview: true });
 const model = app.context.PocketFocusReview, storage = app.context.PocketStorage;
 storage.updateState(app.state(), next => model.add(next, 'm1', 0, Array.from({ length: 12 }, (_, index) => index + 1).join(',')));
-app = boot({ store: app.store, location, clock, focusReview: true });
+app = await bootAsync({ store: app.store, location, clock, focusReview: true });
 const originalMaterials = JSON.stringify(app.state().materials);
 const walk = node => [node, ...node.children.flatMap(walk)];
 const page = () => app.document.getElementById('focus-review');
 const click = text => {
-  const node = walk(page()).find(item => item.tag === 'button' && item.textContent === text && !item.disabled);
+  const pool=text==='← 返回 OUTPUT'?app.all():walk(page());
+  const node = pool.find(item => item.tag === 'button' && !item.disabled && (item.textContent === text || item.children.some(child=>child.tag==='strong' && child.textContent===({'视频':'分阶段视频学习','输出':'训练内化'}[text]))));
   assert.ok(node, text); node.fire('click');
 };
 const calls = [], shared = app.context.PocketReviewUI;
@@ -25,12 +27,12 @@ app.context.PocketLearning.showHome(); app.document.getElementById('daily-revers
 assert.ok(calls.some(call => call.kind === 'output'));
 const dailyTask = calls.filter(call => call.kind === 'output').at(-1).task;
 const originalDaily = JSON.stringify(app.state().dailyReverseReview);
-app.all().find(node => node.tag === 'button' && node.textContent === '重点复习系统').fire('click');
+app.all().find(node => node.tag === 'button' && node.querySelector('.focus-review-entry-title')?.textContent === '重点复习系统').fire('click');
 click('重点题列表 →');
 let strips = walk(page()).filter(node => node.className === 'focus-question focus-strip');
 assert.equal(strips.length, 1);
-assert.equal(strips[0].children[0].textContent, '物理 · 受力分析');
-assert.equal(strips[0].children[1].textContent, '第 1、2、3、4、5、6、7、8、9、10、11、12 题');
+assert.equal(strips[0].children[0].textContent, '物理');
+assert.equal(strips[0].children[1].textContent, Array.from({length:12},(_,i)=>'受力分析 · 第'+(i+1)+'题').join('；'));
 const allText = () => walk(page()).map(node => node.textContent).join('\n');
 assert.ok(!/资料 ID|原 Group ID|未配置可用链接|不会推测|快照/.test(allText()));
 app.context.PocketFocusReviewUI.open({ subject: '物理' });
@@ -42,7 +44,9 @@ assert.equal(walk(cards()[1]).find(node => node.textContent === '复习').disabl
 click('复习');
 const focusTask = calls.filter(call => call.kind === 'output').at(-1).task;
 assert.equal(focusTask.className, dailyTask.className);
-const signature = task => task.children.map(node => [node.tag, node.className || '', node.textContent]);
+const signature = task => task.children.filter(node=>['output-task-complete','task-eyebrow','step-badge','output-basic-review','review-question-template','output-deep-review','practice-back'].includes(node.className)).map(node => [node.tag, node.className, node.textContent]);
+assert.equal(signature(focusTask).length, 8);
+assert.equal(signature(dailyTask).length, 8);
 assert.deepEqual(signature(focusTask), signature(dailyTask), 'both systems must render through the same OUTPUT component');
 assert.equal(app.state().focusReview.session.step, 'output');
 assert.equal(app.document.getElementById('focus-review-notes'), undefined);
@@ -55,9 +59,9 @@ assert.equal(run.accuracy, '4/5'); assert.equal(run.durationMinutes, '8'); asser
 assert.equal(JSON.stringify(app.state().materials), originalMaterials);
 assert.equal(JSON.stringify(app.state().dailyReverseReview), originalDaily);
 click('输出'); assert.ok(walk(page()).some(node => node.textContent === '请选择本次输出内容'));
-const restored = boot({ store: app.store, location, clock, focusReview: true });
+const restored = await bootAsync({ store: app.store, location, clock, focusReview: true });
 assert.equal(restored.state().focusReview.session.runId, run.id);
-assert.equal(restored.context.PocketNavigation.read().outputPage, 'questions');
+assert.equal(restored.context.PocketNavigation.current().outputPage, 'questions');
 app.fail.enabled = true; click('输出达标 → 下一步'); assert.equal(app.context.PocketReviewAdmission.status(app.state()).focusCompleted, false);
 app.fail.enabled = false; click('输出达标 → 下一步');
 assert.equal(app.context.PocketReviewAdmission.status(app.state()).focusCompleted, false);
@@ -75,7 +79,7 @@ legacy.focusReview.groups[1].runs[0].videoSkipped = false;
 legacy.focusReview.groups[1].runs[0].notes = '保留原有备注';
 for (const field of ['progressVersion', 'questionIndex', 'completedCount', 'questionProgress']) delete legacy.focusReview.groups[1].runs[0][field];
 delete legacy.focusReview.session.currentQuestionIndex;
-const old = boot({ store: new Map([[key, JSON.stringify(legacy)]]), location, clock, focusReview: true });
+const old = await bootAsync({ store: new Map([[key, JSON.stringify(legacy)]]), location, clock, focusReview: true });
 old.context.PocketFocusReviewUI.open({ subject: '物理', focusGroup: legacy.focusReview.groups[1].id });
 walk(old.document.getElementById('focus-review')).find(node => node.textContent === '输出达标 → 下一步').fire('click');
 assert.equal(old.state().focusReview.session.currentQuestionIndex, 1);
@@ -83,3 +87,5 @@ for (let index = 1; index < 5; index++) walk(old.document.getElementById('focus-
 assert.equal(old.state().focusReview.session, null, 'legacy VIDEO checkpoint must adapt without changing an original group');
 assert.equal(old.state().focusReview.groups[1].runs[0].questionProgress[0].notes, '保留原有备注');
 console.log('PASS compact strips, hidden IDs/invalid links, 5/4/3 direct grouping, ordered review, shared original OUTPUT/metrics components, independent autosave, persistence, legacy checkpoint and atomic daily admission.');
+
+})().catch(error => { console.error(error); process.exitCode = 1; });

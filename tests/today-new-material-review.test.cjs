@@ -1,6 +1,7 @@
+(async () => {
 'use strict';
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
-const { boot, seed } = require('./helpers/pocket-learning-ui.cjs');
+const { bootAsync, seed } = require('./helpers/pocket-learning-ui.cjs');
 const { local, remote, bind } = require('./helpers/pocket-cloud-fixture.cjs');
 const location = new URL('http://localhost:4173/'), key = 'pocket-development-v1:cognivex-pocket-state';
 const clock = { now: new Date(2026, 9, 23, 9).getTime() };
@@ -8,7 +9,8 @@ const initial = seed(3);
 initial.materials.forEach((m, i) => { m.id = ['A','B','C'][i]; m.title = m.id;
   m.completedAt = clock.now - (3-i)*86400000;
 });
-let app = boot({ location, clock, focusReview: true, store: new Map([[key, JSON.stringify(initial)]]) });
+let app = await bootAsync({ location, clock, focusReview: true, store: new Map([[key, JSON.stringify(initial)]]) });
+app.nodes["start-button"].fire("click");
 const model = () => app.context.PocketMaterialReview;
 const ids = () => Array.from(model().todayGroups(app.state()), g => g.materialId);
 const fill = (id, value) => { const node = app.document.getElementById(id); assert.ok(node, id); node.value = value; node.fire('input'); };
@@ -38,7 +40,7 @@ app.nodes['start-review-button'].fire('click');
 assert.deepEqual(app.state().materialReviewSession.materialIds, [d]);
 fill('group-latest-accuracy','2/3'); fill('group-latest-duration','8');
 let frozen = JSON.stringify(app.state().materialReviewSession.queue);
-app = boot({ location, clock, focusReview: true, store: app.store });
+app = await bootAsync({ location, clock, focusReview: true, store: app.store });
 assert.equal(JSON.stringify(app.state().materialReviewSession.queue), frozen);
 finishReverse(); app.button('返回当前学习').fire('click');
 assert.equal(app.state().materials.find(m=>m.id===d).groups[0].latestAccuracyRatio, '2/3');
@@ -65,7 +67,7 @@ assert.equal(state.materials[0].completedAt, oldTime);
 const unknown=structuredClone(state.materials.find(m=>m.id===d)); unknown.id='unknown'; delete unknown.completedAt;
 state.materials.push(unknown); assert.equal(model().todayGroups(state).some(g=>g.materialId==='unknown'),false);
 clock.now += 86400000;
-app = boot({ location, clock, focusReview:true, store:app.store });
+app = await bootAsync({ location, clock, focusReview:true, store:app.store });
 assert.deepEqual(ids(), []);
 assert.equal(JSON.stringify(app.state().materialReviewSession.queue), frozen);
 app.context.PocketLearning.showHome(); app.nodes['start-review-button'].fire('click'); finishReverse();
@@ -87,3 +89,5 @@ module.exports=(async()=>{
   device.engine.dispose();
   console.log('PASS localhost original learning: D none, E reviews D, F reviews E→D; real metrics/history, admission, quick/history exclusion, frozen cross-day resume, archive/JSON/Firebase mock.');
 })();
+
+})().catch(error => { console.error(error); process.exitCode = 1; });

@@ -37,5 +37,7 @@ form.fire('submit'); form.fire('submit'); assert.equal(app.state().materials.len
 const before = JSON.stringify(app.state().materials);
 app = boot({ location, store: app.store });
 assert.equal(JSON.stringify(app.state().materials), before);
+assert.equal(app.nodes['pocket-main'].hidden, false);
+app.nodes['quick-material-entry'].fire('click');
 assert.equal(app.document.getElementById('quick-material').hidden, false);
 console.log('PASS localhost continuous 3 saves, same page/form, retained subject, reset/defaults, focus, order, no duplicate submit, failed save retains all fields, retry and reload.');

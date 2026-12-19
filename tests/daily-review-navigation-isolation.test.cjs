@@ -1,6 +1,7 @@
+(async () => {
 'use strict';
 const assert = require('node:assert/strict');
-const { boot, seed } = require('./helpers/pocket-learning-ui.cjs');
+const { bootAsync, seed } = require('./helpers/pocket-learning-ui.cjs');
 const MAIN = 'cognivex-pocket-state';
 const positionOf = ui => { const view = ui.context.PocketNavigation.pocket(); return JSON.stringify([view.page, view.outputPage, view.context]); };
 for (const originalReview of [false, true]) {
@@ -16,7 +17,8 @@ for (const originalReview of [false, true]) {
       currentStep: 'output', mode: 'material-review', queue: [{ materialId: 'm1', groupId: 'g1', runIndex: 1, startedAt: 10, status: 'pending' }] };
   }
   const store = new Map([[MAIN, JSON.stringify(initial)]]);
-  let ui = boot({ store, clock });
+  let ui = await bootAsync({ store, clock });
+  ui.nodes['start-button'].fire('click');
   const durable = store.get(MAIN);
   ui.button('视频').fire('click');
   const video = ui.button('← 返回 OUTPUT');
@@ -27,7 +29,7 @@ for (const originalReview of [false, true]) {
   assert.equal(ui.button('← 返回 OUTPUT'), video); // No automatic rerender of the active task.
   assert.equal(store.get(MAIN), durable);
   assert.equal(positionOf(ui), position);
-  ui = boot({ store, clock });
+  ui = await bootAsync({ store, clock });
   assert.ok(ui.button('← 返回 OUTPUT'));
   assert.equal(store.get(MAIN), durable);
   assert.equal(positionOf(ui), position);
@@ -77,3 +79,5 @@ for (const originalReview of [false, true]) {
   }
 }
 console.log('PASS cross-day main/original-review VIDEO and OUTPUT restore, passive lifecycle preserves DOM/data, creation-only daily guidance, explicit stable round, independent completion and next-day gating');
+
+})().catch(error => { console.error(error); process.exitCode = 1; });

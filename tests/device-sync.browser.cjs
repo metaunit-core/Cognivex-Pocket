@@ -1,6 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const playwright = require(path.join(path.dirname(process.execPath), 'node_modules/playwright'));
+const {seed}=require('./helpers/pocket-learning-ui.cjs');
 const root = path.resolve(__dirname, '..');
 const output = path.join(root, 'artifacts/firebase-emulator-tools/auto-sync-release-browser');
 const origin = 'https://metaunit-core.github.io';
@@ -63,13 +64,13 @@ const origin = 'https://metaunit-core.github.io';
       assert.equal(await page.locator('#sync-wizard-enable').isDisabled(),true);
       await page.locator('#sync-initialization-wizard').screenshot({path:path.join(output,`initialization-wizard-${width}.png`)});
       if (width === 390) {
-        const backups = await page.evaluate(async () => {
+        const ipadState=seed(1),phoneState=seed(1);
+        ipadState.materials[0].id='ipad-preserved';ipadState.materials[0].title='隔离 iPad 模拟资料';
+        phoneState.materials[0].id='phone-unique';
+        const backups = await page.evaluate(async ({ipad,phone,cloud}) => {
           const make = async state => JSON.stringify(await PocketLearningBackup.createFromEntries(PocketLearningBackup.KEYS.map(({key}) => ({key,content:key==='cognivex-pocket-state'?JSON.stringify(state):null}))));
-          const ipad = {version:1,review:{lastReviewedAt:null},currentSession:null,materials:[{id:'ipad-preserved',title:'隔离 iPad 模拟资料',groups:[{id:'group-1',runs:[{startedAt:1,completedAt:2}]}]}]};
-          const phone = {version:1,review:{lastReviewedAt:null},currentSession:null,materials:[{id:'phone-unique',groups:[]}]};
-          const cloud = {version:1,review:{lastReviewedAt:null},currentSession:null,materials:[]};
           return {ipad:await make(ipad),phone:await make(phone),cloud:await make(cloud)};
-        });
+        },{ipad:ipadState,phone:phoneState,cloud:seed(0)});
         const before = await page.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([key])=>!['pocket-last-view-v1','pocket-view-history-v1'].includes(key)).sort()));
         await page.locator('#sync-ipad-candidate > summary').click();
         await page.locator('#sync-ipad-candidate-file').setInputFiles({name:'isolated-ipad.json',mimeType:'application/json',buffer:Buffer.from(backups.ipad)});

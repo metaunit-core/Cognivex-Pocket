@@ -27,9 +27,13 @@ const text = () => walk(app.document.getElementById('focus-review')).map(node =>
 for (const view of [{ subject: '物理', questionList: true }, { subject: '物理' }, { subject: '物理', focusGroup: groupId }]) {
   app.context.PocketFocusReviewUI.open(view);
   if (view.questionList || view.focusGroup) {
-    assert.match(text(), /力学 · 受力分析修订版/);
-    if (!view.focusGroup) assert.match(text(), /物理 · 受力分析/);
-    assert.match(text(), /第 3 题/);
+    const nodes = walk(app.document.getElementById('focus-review'));
+    assert.ok(nodes.some(node => node.textContent === '力学'));
+    assert.ok(nodes.some(node => node.textContent === '受力分析修订版 · 第3题'));
+    if (!view.focusGroup) {
+      assert.ok(nodes.some(node => node.textContent === '物理'));
+      assert.ok(nodes.some(node => node.textContent === '受力分析 · 第3题'));
+    }
   } else assert.match(text(), /力学/);
   assert.ok(!text().includes('错误快照学科')); assert.ok(!text().includes('错误快照资料'));
 }

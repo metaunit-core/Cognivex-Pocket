@@ -12,12 +12,12 @@ async function setup() {
     return nodes.get(id);
   };
   node('sync-wizard-role').value = 'phone';
-  let authObserver, currentUser = null, manualCalls = 0;
+  let authObserver, authUser = null, manualCalls = 0;
   const context = vm.createContext({ console, setTimeout, clearTimeout, URL, Blob,
     document: { getElementById: node, querySelectorAll: () => [], addEventListener: listen },
     addEventListener: listen, confirm: () => true,
     PocketEnvironment: { mode: 'cloud-sync', firebaseAllowed: true, requireStorage: () => ({ getItem: key => values.get(key) ?? null }), assertFirebaseAllowed() {} },
-    PocketCloudBackup: { createEngine(options) { return {
+    PocketCloudBackup: { createEngine(options) { let currentUser = null; return {
       view: () => ({ user: currentUser }),
       async setUser(user) { currentUser = user; options.onChange({ user }); }, dispose() {}
     }; } },
@@ -27,7 +27,12 @@ async function setup() {
       async activate(preview, evidence) { assert.equal(evidence.confirmed, true); manualCalls++; return { initialized: true }; },
       request() {}, async dispose() {}
     }; } },
-    connectFirebase: async () => ({ adapter: {}, observe(handler) { authObserver = handler; return () => {}; } })
+    connectFirebase: async () => ({ adapter: {}, observe(handler) {
+      authObserver = handler;
+      // Firebase emits the current Auth state for every new subscription.
+      setImmediate(() => { if (authObserver === handler) void handler(authUser); });
+      return () => { if (authObserver === handler) authObserver = null; };
+    } })
   });
   context.window = context;
   context.PocketDeviceSyncUI = { setAccountState() {}, setDataState() {}, render() { context.PocketSyncWizard?.refresh(); } };
@@ -36,7 +41,12 @@ async function setup() {
   vm.runInContext(fs.readFileSync('js/firebase-ui.js', 'utf8').replace(/^import[^\n]+\n/gm, ''), context);
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(typeof authObserver, 'function', node('firebase-backup-status').textContent);
-  return { context, node, fire: name => events.get(name).forEach(handler => handler()), values, calls: () => manualCalls, restore: authObserver };
+  return { context, node, fire: name => events.get(name).forEach(handler => handler()), values, calls: () => manualCalls,
+    async restore(user) {
+      authUser = user;
+      await authObserver(user);
+      await new Promise(resolve => setImmediate(resolve));
+    } };
 }
 
 (async () => {

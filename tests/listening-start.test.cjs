@@ -17,7 +17,11 @@ for(const raw of ['invalid-json',...['ready','running','paused','completed'].map
       initial.currentSession={materialId:'m1',currentGroupIndex:0,currentRunIndex:group.runs.length-1,currentStep:'output',mode:'new',schedulerState:{phase:'new',newGroupIndex:0,reviewGroupIndex:0}};
     }
     const store=new Map([[stateKey,JSON.stringify(initial)],[key,raw],['pocket-last-view-v1',JSON.stringify({page:'listening',subject:'数学',localDate:'2026-10-09'})]]);
-    let app=boot({store});assert.equal(store.get(key),raw);assert.equal(JSON.parse(store.get('pocket-last-view-v1')).page,'learning');
+    let app=boot({store});assert.equal(store.get(key),raw);
+    assert.equal(app.context.PocketNavigation.current().page,'home','unsigned legacy route cannot restore a learning scene');
+    assert.deepEqual(app.state().currentSession,initial.currentSession);
+    app.context.PocketNavigation.navigate({page:'listening'});
+    assert.equal(JSON.parse(store.get('pocket-last-view-v1')).page,'learning');
     assert.equal(app.state().currentSession.currentStep,existing?'output':'basic');assert.equal(app.state().materials.length,existing?1:0);
     const before=store.get(stateKey),session=app.state().currentSession;
     app.context.PocketNavigation.navigate({page:'listening'});assert.equal(store.get(stateKey),before);

@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/review-ui.js", "2026.12.06-archive-diag.1-c9e587e712c6", "c70566c3326c24c639dbec195231d3c72c7cb040f4c9fd6571dc1650ccb28a2e");
+globalThis.PocketBuild?.register("js/review-ui.js", "2026.12.06-archive-diag.1-c0d6ab764613", "21e8e9fb53cb2729f22bbca669e76b56c726563006447b12940ee17db636c6b2");
 (function (global) {
   'use strict';
   let videoPage, videoSources=[], videoStateApi;
@@ -440,6 +440,14 @@ step('4、边看边速记（一个字：快！）', [['优先检查课前问题�
     const back = element('button', '← 返回 OUTPUT', 'practice-back'); back.type = 'button';
     const complete=options.complete();
     complete.className=((complete.className || '')+' output-task-complete').trim();
+    const topComplete=complete.cloneNode(true);
+    topComplete.removeAttribute('id');
+    topComplete.querySelectorAll('[id]').forEach(node=>node.removeAttribute('id'));
+    topComplete.setAttribute('data-output-complete-copy','true');
+    topComplete.addEventListener('click',()=>{
+      if(topComplete.isConnected && complete.isConnected && !complete.disabled)complete.click();
+    });
+    task.prepend(topComplete);
     let sources=[],sourceScroll=0;
     function restoreSource() {
       sources.forEach(([node,hidden])=>{node.hidden=hidden;});

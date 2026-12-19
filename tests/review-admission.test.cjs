@@ -94,7 +94,7 @@ module.exports = (async () => {
   focus.transition(emptyAfterStart, emptyRun, 'videoSkip', {}, today + 1); focus.transition(emptyAfterStart, emptyRun, 'finish', {}, today + 2);
   assert.equal(admission.status(emptyAfterStart, today).unlocked, false);
   app.context.PocketLearning.showHome();
-  const entry = () => app.all().find(node => node.tag === 'button' && node.textContent === '重点复习系统');
+  const entry = () => app.all().find(node => node.tag === 'button' && node.querySelector('.focus-review-entry-title')?.textContent === '重点复习系统');
   entry().fire('click');
   assert.equal(app.state().reviewAdmission.lastClicked.system, 'focus');
   assert.equal(admission.status(app.state(), today).unlocked, false);

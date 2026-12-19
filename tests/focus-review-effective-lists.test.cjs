@@ -32,19 +32,19 @@ function checkLibrary(expectedCards, count) {
   assert.equal(effective.allQuestions(app.state(), '数学').length, count);
 }
 openRun(); removeFirst();
-checkLibrary([['数学 · 圆锥', '第 4 题'], ['数学 · 函数', '第 1 题']], 2);
+checkLibrary([['数学', '圆锥 · 第4题'], ['数学', '函数 · 第1题']], 2);
 assert.match(app.document.getElementById('focus-review-statistics').textContent, /重点题 2 道/);
 openRun(); assert.equal(app.context.PocketFocusReview.active(app.state()).question.number, 4);
 removeFirst();
-checkLibrary([['数学 · 函数', '第 1 题']], 1);
+checkLibrary([['数学', '函数 · 第1题']], 1);
 app = boot({ location, store: app.store, focusReview: true });
-checkLibrary([['数学 · 函数', '第 1 题']], 1);
+checkLibrary([['数学', '函数 · 第1题']], 1);
 assert.equal(JSON.stringify(app.state().materials), materials);
 assert.equal(JSON.stringify(app.state().focusReview.groups[0].members), members);
 assert.equal(app.state().focusReview.groups[0].runs[0].questionProgress[0].resolution, 'removed');
 openRun(); press('输出达标 → 下一步');
 const completedCards = page().children.filter(node => node.className === 'focus-question focus-strip');
-assert.deepEqual(completedCards.map(card => card.children[1].textContent), ['第 1 题']);
+assert.deepEqual(completedCards.map(card => card.children[1].textContent), ['函数 · 第1题']);
 const state = app.state(); model.start(state, groupId);
 assert.deepEqual(JSON.parse(JSON.stringify(model.active(state).run.members.map(question => question.number))), [1]);
 console.log('PASS removal immediately filters effective material cards/numbers/counts, hides empty cards, retains collapsed management/history, persists on reload and filters future queues/regrouping without rewriting members/sources.');
