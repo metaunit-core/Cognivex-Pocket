@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.1-c0d6ab764613", "6d6b3d4813d28ac0acaa7acbf64367a657f3728cec9c09c3bcaaef977529e95d");
+globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.1-540c36b4cad6", "af0b89aaa3516a52fa21697110f190e020c985a589d136bef1d035b714649830");
 (function (global) {
   'use strict';
   const copyPrompt = '我现在正在利用零碎时间抄写学习资料，遇到了一个不理解的地方。\n\n请只针对我当前提出的问题，按照最简单、直观、口语化的方式进行解释，讲清楚为什么，以及这一步是如何得到的。\n\n如果需要补充基础知识，只补充解决当前疑问所必需的内容。\n\n不要深度拓展，不要延伸其他知识点，不要重新讲解整道题目或完整知识体系。\n\n以让我快速理解当前疑问、能够继续抄写为目标。\n\n如果信息不足，请直接指出需要我补充什么，不要猜测或编造。';
@@ -8,6 +8,7 @@ globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.
   let stack = [], source = [], sourceScroll = 0, sourceFocus = null, sourceBackDisabled = null;
   const element = (tag,text='',className='') => {const node=document.createElement(tag);node.textContent=text;node.className=className;return node;};
   const paths = {
+    compass:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM16 8l-3 5-5 3 3-5Z',
     pen:'m16 3 5 5-12 12-6 1 1-6ZM13 6l5 5M4 21h16',
     book:'M12 6Q7 2 3 5v15q4-3 9 0 5-3 9 0V5q-4-3-9 1Zm0 0v14',
     sigma:'M19 4H5l7 8-7 8h14',
@@ -95,7 +96,7 @@ globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.
   function resetTemplates(root) {root.querySelectorAll('.question-essay-template').forEach(node=>templates.get(node)?.reset());}
   function close() {
     if(!stack.length)return false;
-    stack.forEach(({node})=>{resetTemplates(node);node.hidden=true;node.remove();});stack=[];
+    stack.forEach(({node})=>{resetTemplates(node);restoreLight(node);node.hidden=true;node.remove();});stack=[];
     source.forEach(([node,hidden])=>{if(node.isConnected)node.hidden=hidden;});source=[];
     const navigationBack=document.getElementById('pocket-back-button');if(navigationBack && sourceBackDisabled!==null)navigationBack.disabled=sourceBackDisabled;sourceBackDisabled=null;
     global.scrollTo?.(0,sourceScroll);if(sourceFocus?.isConnected)sourceFocus.focus({preventScroll:true});sourceFocus=null;return true;
@@ -103,7 +104,7 @@ globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.
   function back() {
     if(!stack.length)return false;
     if(stack.length===1)return close();
-    const current=stack.pop();resetTemplates(current.node);current.node.remove();const previous=stack.at(-1);previous.node.hidden=false;global.scrollTo?.(0,previous.scroll);return true;
+    const current=stack.pop();resetTemplates(current.node);restoreLight(current.node);current.node.remove();const previous=stack.at(-1);previous.node.hidden=false;global.scrollTo?.(0,previous.scroll);return true;
   }
   function begin() {
     sourceScroll=global.scrollY;sourceFocus=document.activeElement;
@@ -122,9 +123,28 @@ globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.
     close();const node=page('构建解题体系'),actions=element('div','','study-entries');
     actions.append(entry('构建&默写导图','平时抄写积累 · 定期默写补漏','gold','network',openMap),entry('解题能力构建','从单题突破到综合运用','blue','layers',()=>{const ability=global.PocketSummaryCards.open({ability:true});present(ability);}));node.append(actions);present(node);return true;
   }
+  const lightSources = new WeakMap();
+  function restoreLight(node) {
+    const record=lightSources.get(node);if(!record)return;
+    lightSources.delete(node);record.button.removeEventListener('click',record.onBack,true);record.section.hidden=true;
+    if(record.parent.isConnected)record.parent.insertBefore(record.section,record.next?.parentNode===record.parent?record.next:null);
+  }
+  function openLight() {
+    if(stack.at(-1)?.node.id!=='knowledge-video-hub')return false;
+    const section=document.getElementById('training-active-recall');
+    if(!section?.isConnected || !section.hidden)return false;
+    const node=element('main','','practice-tool study-guide-page');node.id='study-guide-light';
+    const button=section.querySelector('#active-recall-back');
+    const onBack=event=>{if(stack.at(-1)?.node!==node)return;event.stopImmediatePropagation();back();};
+    lightSources.set(node,{section,parent:section.parentElement,next:section.nextSibling,button,onBack});
+    button.addEventListener('click',onBack,true);node.append(section);section.hidden=false;present(node);return true;
+  }
   function openVideo() {
     if(stack.at(-1)?.node.id==='knowledge-video-hub')return true;
     close();const node=page('视频学习','','knowledge-video-hub'),actions=element('div','','study-entries');
+    const guidance=card('陌生领域 · 前置学习','对于暂时没有备考感觉的学科，先通过视频轻学习，了解这个学科学什么、怎么学，逐渐建立学科感觉后，再进入正式学习。','gold','compass');
+    guidance.classList.add('study-prelearning');const light=element('button','前往视频轻学习','study-light-button');light.type='button';light.append(icon('right'));light.addEventListener('click',openLight);guidance.append(light);
+    node.append(guidance,element('div','正式学习','study-formal-divider'));
     actions.append(entry('知识点学习','自主复述 · 理解记忆 · 做题检测','blue','book',()=>present(global.PocketKnowledgeGuides.createVideo())),entry('做题学习','自主探索 · 模仿对标 · 独立内化','gold','target',()=>global.PocketVideoModes.openFromHub()));node.append(actions);present(node);return true;
   }
   function openCopy() {
