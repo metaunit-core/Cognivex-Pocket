@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/video-learning-modes.js", "2026.12.06-archive-diag.1-277b0f8b5fe4", "f04fdea113f74e6b669075c1c6d0e2041f8b319b3ab10d5f4da932230ad25417");
+globalThis.PocketBuild?.register("js/video-learning-modes.js", "2026.12.06-archive-diag.1-c9e587e712c6", "f04fdea113f74e6b669075c1c6d0e2041f8b319b3ab10d5f4da932230ad25417");
 (function(global){
   'use strict';
   let api,selectionFromHub=false;

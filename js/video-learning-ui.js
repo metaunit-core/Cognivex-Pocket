@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-diag.1-277b0f8b5fe4", "8125b74451c80c794f63700b0684e3e700273f743472170da3918ca944fc7ca3");
+globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-diag.1-c9e587e712c6", "8a1f2b25c33081a81637e89ec292d8b25d48475056c3935d59831f33d2bb4c06");
 (function (global) {
   'use strict';
   const model=global.PocketVideoLearning;
@@ -374,7 +374,9 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
     const imitate=card('04','单题深度突破');imitate.classList.add('question-gold','question-boundary-study');
     const next=button('',()=>go(1),'question-fusion-next');const label=element('span');label.append(element('strong','进入第2步：教学法＋复盘'),element('small','深挖边界题与重点题'));next.append(questionIcon('book'),label,questionIcon('right'));
     imitate.append(arrow(true),next);
-    body.append(divide,arrow(),explore,arrow(),watch,arrow(),selection,arrow(true),imitate);
+    const copying=element('section','','question-card question-gold understanding-copy'),copyingTitle=element('h3','理解性抄写 · 模仿熟悉');copyingTitle.prepend(questionIcon('pen'));
+    copying.append(copyingTitle,element('p','看完视频后，对照题目答案，边理解、边抄写，熟悉完整的解题思考过程。'));
+    body.append(divide,arrow(),explore,arrow(),watch,arrow(),copying,arrow(),selection,arrow(true),imitate);
     const folds=[divide,explore,watch,selection,skip,light,deep];
     let initialized=false;
     function readFolds(){if(initialized)folds.forEach((fold,index)=>{questionFolds['video-'+index]=fold.open;});}

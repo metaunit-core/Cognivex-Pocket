@@ -2230,6 +2230,11 @@ button.video-path-card { cursor:pointer; }
 .study-guide-page > .study-fold, .study-guide-page > .study-card { margin-top: 16px; }
 .study-blue { background: #192536; border-color: #405673; color: #9DBBE8; }
 .study-gold { background: #302719; border-color: #B89448; color: #E8BF62; }
+.basic-review-step.understanding-copy { padding: 12px; margin-bottom: 20px; }
+.basic-review-step.understanding-copy::before { display: none; }
+:is(#video-learning-system,.study-guide-page,.output-basic-review) .understanding-copy :is(h3,strong,svg,span.basic-review-number) { color: #E8BF62; }
+:is(#video-learning-system,.study-guide-page,.output-basic-review) .understanding-copy p { color: #D6C29A; }
+.understanding-copy .basic-review-number { background: #27231B; }
 .study-gray { background: #21252F; border-color: #48556A; color: #A5AFBE; }
 .study-dark { background: #171B23; border-color: #405673; color: #9DBBE8; }
 .study-red { background: #352025; border-color: #80505A; color: #E2A0A7; }
@@ -2325,4 +2330,4 @@ button.video-path-card { cursor:pointer; }
 .knowledge-guide > .video-boundary-guide .video-boundary-takeaway p { line-height: 1.85; }
 .knowledge-guide .study-bold { font-weight: 600; }
 /* pocket-build-css */
-:root { --pocket-running-build: "2026.12.06-archive-diag.1-277b0f8b5fe4"; }
+:root { --pocket-running-build: "2026.12.06-archive-diag.1-c9e587e712c6"; }

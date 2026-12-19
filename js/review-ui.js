@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/review-ui.js", "2026.12.06-archive-diag.1-277b0f8b5fe4", "dc0669e0fbe23254c0f5ad3787f63eb2b4ea57e7764c236f02ed75cacec9f75e");
+globalThis.PocketBuild?.register("js/review-ui.js", "2026.12.06-archive-diag.1-c9e587e712c6", "c70566c3326c24c639dbec195231d3c72c7cb040f4c9fd6571dc1650ccb28a2e");
 (function (global) {
   'use strict';
   let videoPage, videoSources=[], videoStateApi;
@@ -376,19 +376,21 @@ step('4、边看边速记（一个字：快！）', [['优先检查课前问题�
       const optionalArchive=fold('','optionalArchive','basic-review-optional-archive'),archiveLabel=element('span');archiveLabel.append(element('strong','选做 · 学习过程存档'),element('small','按需整理有学习价值的内容。'));optionalArchive.wrapper.querySelector('button').append(assistanceIcon('archive'),archiveLabel);
       const steps=[['截图 · 精准提问','截图，按模板向 AI 提问自己的卡点。'],
         ['持续提问 · 理解断点','对看不懂的地方继续提问，直到理解。'],
+        ['理解性抄写 · 模仿熟悉','对照答案，边理解、边抄写，熟悉完整的解题思考过程。'],
         ['独立口述 · 动手重做','能够独立完整口述思考过程后，再动手重做。'],
-        ['循环补强','循环第 1—3 步，直到独立做对。'],
+        ['循环补强','循环第 1—4 步，直到独立做对。'],
         ['整理学会的过程','按模板让 AI 整理聊天记录，总结学会的过程。'],
         ['OneNote 存档','将题目截图与学会的过程存档至 OneNote。']];
       let timeline=element('div','','basic-review-timeline');help.body.append(timeline);
       steps.forEach(([title,text],index)=>{
-        if (index===3) {
-          const loop=element('aside','','basic-review-loop'),heading=element('h6','④ '+title);
+        if (index===4) {
+          const loop=element('aside','','basic-review-loop'),heading=element('h6','⑤ '+title);
           heading.prepend(assistanceIcon('repeat'));loop.append(heading,element('p',text));help.body.append(loop,element('hr'));
           timeline=element('div','','basic-review-timeline');optionalArchive.body.append(timeline);help.body.append(optionalArchive.wrapper);return;
         }
         const step=element('div','','basic-review-step'),content=element('div','','basic-review-step-content');
-        content.append(element('strong',title),element('p',text));step.append(element('span',['①','②','③','④','⑤','⑥'][index],'basic-review-number'),content);if(index===5)timeline.append(element('hr'));timeline.append(step);
+        if(index===2)step.className+=' study-card study-gold understanding-copy';
+        content.append(element('strong',title),element('p',text));step.append(element('span',['①','②','③','④','⑤','⑥','⑦'][index],'basic-review-number'),content);if(index===6)timeline.append(element('hr'));timeline.append(step);
       });
       const insight=fold('02 心得迭代','insight','basic-review-insight'),insightSteps=element('ol');
       const firstInsight=element('li'),firstInsightText=element('div');
