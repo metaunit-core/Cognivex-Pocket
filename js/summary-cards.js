@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/summary-cards.js", "2026.12.06-archive-diag.1-139018cc5404", "bd0a3c93e2fd5f15c51e66f163e4a965f41ae96a554222be906ddf658d872a87");
+globalThis.PocketBuild?.register("js/summary-cards.js", "2026.12.06-archive-diag.1-226abf448583", "bd0a3c93e2fd5f15c51e66f163e4a965f41ae96a554222be906ddf658d872a87");
 (function (global) {
   'use strict';
   const cards = [

@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/knowledge-guides.js", "2026.12.06-archive-diag.1-139018cc5404", "373581a5c7ef440e3ba69184619314b610c6fd5e116bbb0f95456d06d0f839ca");
+globalThis.PocketBuild?.register("js/knowledge-guides.js", "2026.12.06-archive-diag.1-226abf448583", "373581a5c7ef440e3ba69184619314b610c6fd5e116bbb0f95456d06d0f839ca");
 (function(global){
   'use strict';
   const guides=global.PocketStudyGuides,ui=guides.ui,text=global.PocketKnowledgeGuideText;

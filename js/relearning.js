@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/relearning.js", "2026.12.06-archive-diag.1-139018cc5404", "c2101d1138bdf945f8d810685b8a3fd4a8f94a04d481bafd57f588900ecdfe3f");
+globalThis.PocketBuild?.register("js/relearning.js", "2026.12.06-archive-diag.1-226abf448583", "06ec18aa300ae24f0cbbbb5812b620cf3ef0bcfebe520bd57899dca125839e6a");
 (function (global) {
   'use strict';
   const clone = value => JSON.parse(JSON.stringify(value));
@@ -425,16 +425,17 @@ globalThis.PocketBuild?.register("js/relearning.js", "2026.12.06-archive-diag.1-
         assertCurrent();await global.PocketCloudSession?.check();global.PocketCloudSession?.assertWrite('cognivex-pocket-state');global.PocketDeviceSync?.recoveryReady();assertCurrent();
         const state=api.get(),continuation=global.PocketLearningContinuation,store=global.PocketEnvironment.requireStorage();
         let target={page:'relearning'},position=null;
-        const owned=value=>value?.anchor?.kind==='relearning' && value.anchor.id===state.relearning.id || value?.anchor?.task?.kind==='relearning' && value.anchor.task.id===state.relearning.id;
+        const owned=value=>value?.anchor?.kind==='relearning' || value?.anchor?.task?.kind==='relearning';
         if(continuation){
           for(const key of [continuation.KEY,continuation.CONTROL]){
             const raw=store.getItem(key);if(!raw)continue;
             let record;try{record=JSON.parse(raw);}catch(_){throw Error('学习位置记录无法解析，原记录已保留。');}
             if(!owned(record.position))continue;
             if(contextUid && record.uid!==contextUid)throw Error('学习位置所属账号不匹配，原记录已保留。');
-            const actual=continuation.localScene(record.position.view,state);
-            if(actual && JSON.stringify(actual.anchor)===JSON.stringify(record.position.anchor)){position=actual;break;}
-            if(key===continuation.KEY)throw Error('本次重学的待接续位置已失效，原任务和断点已保留。');
+            const actual=await continuation.validateLocalRecord(record,state,key===continuation.KEY);
+            if(store.getItem(key)!==raw)throw Error('学习位置记录已变化，原记录已保留，请重新打开核对。');
+            if(actual){position=actual;break;}
+            throw Error('本次重学的待接续位置已失效，原任务和断点已保留。');
           }
           if(position)target=position.view;
         }

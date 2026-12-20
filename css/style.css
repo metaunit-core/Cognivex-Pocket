@@ -2373,4 +2373,4 @@ button.video-path-card { cursor:pointer; }
 .study-formal-divider::before, .study-formal-divider::after { content: ''; flex: 1; height: 1px; background: #343942; }
 .home-fragment-subtitle { color: #A5AFBE; font-size: 13px; margin: -4px 0 12px; }
 /* pocket-build-css */
-:root { --pocket-running-build: "2026.12.06-archive-diag.1-139018cc5404"; }
+:root { --pocket-running-build: "2026.12.06-archive-diag.1-226abf448583"; }

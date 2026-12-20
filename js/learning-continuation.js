@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/learning-continuation.js", "2026.12.06-archive-diag.1-139018cc5404", "2a6ec2e675113344a1d57f7aca155f4a48a21482a5fa28352cfbd65c83cd8f26");
+globalThis.PocketBuild?.register("js/learning-continuation.js", "2026.12.06-archive-diag.1-226abf448583", "18ad972b2472e8227c241cc5f3f4fce586c1251059f40555f4611b5c4c9ff1ae");
 (function (global) {
   'use strict';
   const store = global.PocketEnvironment.requireStorage();
@@ -112,6 +112,27 @@ globalThis.PocketBuild?.register("js/learning-continuation.js", "2026.12.06-arch
   }
   function canReceive() {
     return !engaged && !global.document?.hidden && !global.document?.querySelector?.('dialog[open], #pocket-settings[open]');
+  }
+  // Continuation envelopes use validView's canonical wire format. localScene's
+  // additional evidence is reconstructed only after the full core snapshot hash
+  // proves that the current groups/runs are the ones bound to the record.
+  async function validateLocalRecord(record, state, pending = true) {
+    const raw = localText(), metaRaw = store.getItem(global.PocketDeviceSync.META), meta = read(global.PocketDeviceSync.META);
+    const uid = global.PocketDeviceCloud?.identity?.()?.uid || meta?.uid;
+    if (!record || !uid || record.uid !== uid || meta?.uid !== uid || meta.conflict ||
+        (pending ? record.version !== 1 : record.version !== undefined && record.version !== 1) ||
+        typeof record.id !== 'string' || !record.id || record.id.length > 80 ||
+        JSON.stringify(JSON.parse(store.getItem('cognivex-pocket-state') || 'null')) !== JSON.stringify(state)) return null;
+    const canonical = validView(record.position?.view, state);
+    const scene = localScene(record.position?.view, state);
+    if (!canonical || !scene) return null;
+    // Accept only either complete known representation, never a partial merge.
+    const serialized = JSON.stringify(record.position);
+    if (serialized !== JSON.stringify(canonical) && serialized !== JSON.stringify(scene)) return null;
+    if (record.coreHash !== await global.PocketCloudBackup.sha(raw) || localText() !== raw ||
+        store.getItem(global.PocketDeviceSync.META) !== metaRaw ||
+        (global.PocketDeviceCloud?.identity?.()?.uid || meta.uid) !== uid) return null;
+    return scene;
   }
   async function capturePosition(options = {}) {
     if (applying || global.PocketEnvironment.mode !== 'cloud-sync') return;
@@ -234,7 +255,7 @@ globalThis.PocketBuild?.register("js/learning-continuation.js", "2026.12.06-arch
   global.addEventListener?.('focus', () => { if (blurred) { blurred = false; foreground(); } });
   global.document?.addEventListener?.('visibilitychange', () => { if (!global.document.hidden) foreground(); });
   global.addEventListener?.('online', () => { if (!engaged) eligible = true; global.PocketDeviceCloud?.requestSync?.(); });
-  global.PocketLearningContinuation = Object.freeze({ SLOT, KEY, CONTROL, plan, acknowledge, accept, canReceive, capture, foreground, renderLocal, localScene,
+  global.PocketLearningContinuation = Object.freeze({ SLOT, KEY, CONTROL, plan, acknowledge, accept, canReceive, capture, foreground, renderLocal, localScene, validateLocalRecord,
     receiveDiagnostics() { return {engaged,hidden:!!global.document?.hidden,
       openWindows:[...(global.document?.querySelectorAll?.('dialog[open], #pocket-settings[open]') || [])].map(node=>({tag:node.tagName,id:node.id || null})),
       lastInteraction,capturing:!!capturing}; },
