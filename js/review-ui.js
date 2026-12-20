@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/review-ui.js", "2026.12.06-archive-diag.1-540c36b4cad6", "21e8e9fb53cb2729f22bbca669e76b56c726563006447b12940ee17db636c6b2");
+globalThis.PocketBuild?.register("js/review-ui.js", "2026.12.06-archive-diag.1-139018cc5404", "7b849ab512db077903e3051d53e6aaebcefa7d32327a4e634309b594da57efcd");
 (function (global) {
   'use strict';
   let videoPage, videoSources=[], videoStateApi;
@@ -31,6 +31,7 @@ globalThis.PocketBuild?.register("js/review-ui.js", "2026.12.06-archive-diag.1-5
     }else{
       page.append(element('h2','请选择视频学习方式'),element('p','根据当前的学习情况，自由选择适合的辅助学习方式。','assistance-intro'));
       [['target','逐题突破','某道题重做有问题可进入此操作，适用于某道题中有讲解视频的'],['repeat','完整重看已学视频','连续重看 → 深化理解 → 模仿思维']].forEach(([icon,title,description],index)=>{
+        if(!index){page.append(global.PocketVideoModes.questionButton(true));return;}
         const entry=element('button','',`assistance-entry${index?' assistance-entry-rewatch':''}`),row=element('span','','assistance-entry-heading');entry.type='button';row.append(assistanceIcon(icon),element('strong',title),assistanceIcon('right'));entry.append(row,element('span',description,'assistance-entry-description'));
         entry.addEventListener('click',()=>{global.PocketNavigation.checkpoint();if(index)openVideoAssistance({view:'rewatch'});else global.PocketVideoLearningUI.open({view:'question'});});page.append(entry);
       });

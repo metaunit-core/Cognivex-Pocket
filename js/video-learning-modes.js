@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/video-learning-modes.js", "2026.12.06-archive-diag.1-540c36b4cad6", "408797c07e33315b2de30d8a500b13f6753b1872b6c4109ad735168056ba505a");
+globalThis.PocketBuild?.register("js/video-learning-modes.js", "2026.12.06-archive-diag.1-139018cc5404", "3cffcfc80c48a3a8cb65cf2cfd079a94045e75a1f6b4cccc797babb60055cd7d");
 (function(global){
   'use strict';
   let api,selectionFromHub=false;
@@ -17,6 +17,15 @@ globalThis.PocketBuild?.register("js/video-learning-modes.js", "2026.12.06-archi
   const arrow=()=>{const item=node('div','','video-path-arrow');item.append(icon('down'));return item;};
   function enter(module,learningMode){global.PocketNavigation.checkpoint();global.PocketVideoLearningUI.open({view:module,learningMode});}
   function grouping(){global.PocketLearning.openHomeGrouping();}
+  function questionButton(reviewGuidance=false){
+    const primary=card('逐题突破','',()=>{
+      global.PocketNavigation.checkpoint();
+      global.PocketVideoLearningUI.open({view:'question',learningMode:'bottomUp',...(reviewGuidance?{reviewGuidance:true}:{})});
+    },false,'target');
+    primary.querySelector('.video-path-heading').lastChild.replaceWith(node('small','主要操作','video-path-muted'));
+    ['01 视频学习','02 逐道题目重做','03 教学法＋复盘','04 从头到尾独立重做'].forEach(text=>primary.append(node('span',text,'video-path-sub')));
+    primary.append(node('hr'),node('strong','达标标准'),node('span','逐道题目都能够独立重做。'));return primary;
+  }
   function groupCard(defaultNext=false){const item=card('进入新增资料分组',defaultNext?'默认下一步':'按照原有学习机制循环训练',grouping,true);item.classList.add('video-path-grouping');if(defaultNext)item.append(node('hr'),node('span','按照原有学习机制循环训练'));return item;}
   function optional(learningMode,short=false){
     const area=node('section','','video-path-optional'),heading=node('h3','可选深化操作');if(!short)heading.append(node('small','按需执行'));area.append(heading,node('p','根据实际掌握程度自主选择，不必全部执行。','video-path-muted'));
@@ -68,7 +77,7 @@ globalThis.PocketBuild?.register("js/video-learning-modes.js", "2026.12.06-archi
       const auxiliary=node('section','','video-path-auxiliary');global.PocketVideoLearningUI.home(auxiliary,true);page.append(auxiliary);
     }else if(mode==='bottomUp'){
       page.append(node('p','从局部到整体 · 按需深化','video-path-muted'));
-      const primary=card('逐题突破','',()=>enter('question',mode),false,'target');primary.querySelector('.video-path-heading').lastChild.replaceWith(node('small','主要操作','video-path-muted'));['01 视频学习','02 逐道题目重做','03 教学法＋复盘','04 从头到尾独立重做'].forEach(text=>primary.append(node('span',text,'video-path-sub')));primary.append(node('hr'),node('strong','达标标准'),node('span','逐道题目都能够独立重做。'));page.append(primary,arrow(),groupCard(true),optional(mode));
+      page.append(questionButton(),arrow(),groupCard(true),optional(mode));
     }else{
       const intro=card('从整体到局部','',null);intro.append(node('p','先建立整体认识，再分段深化，最后针对卡点进行突破。'));page.append(intro);
       [['intro','阶段一','完整观看视频，建立整体认识。'],['continuous','阶段二','分段理解，检测学习效果。'],['question','阶段三','针对卡住的题目，解决具体问题。']].forEach(([module,stage,text],index)=>{if(index)page.append(arrow());const entry=card(global.PocketVideoLearning.modes[module],text,()=>enter(module,mode));entry.classList.add('video-path-stage');const heading=entry.querySelector('.video-path-heading');heading.firstChild.remove();entry.insertBefore(node('span',stage,'video-path-stage-label'),heading);entry.prepend(node('span',String(index+1).padStart(2,'0'),'video-path-number'));page.append(entry);});page.append(arrow(),groupCard());
@@ -78,6 +87,6 @@ globalThis.PocketBuild?.register("js/video-learning-modes.js", "2026.12.06-archi
   function openFromHub(){selectionFromHub=true;return open({view:'selection'});}
   function backToHub(){const page=document.getElementById('video-learning-modes'),view=global.PocketNavigation.current();if(!selectionFromHub || page?.hidden!==false || view.page!=='video-learning-modes' || view.view!=='selection')return false;selectionFromHub=false;global.PocketNavigation.back();global.PocketStudyGuides.openVideo();return true;}
   document.getElementById('pocket-home-button')?.addEventListener('click',()=>{selectionFromHub=false;});
-  global.PocketVideoModes=Object.freeze({attach:bridge=>{api=bridge;},open,openFromHub,backToHub,enter,optional,completion,card,node,grouping,materialGuide});
+  global.PocketVideoModes=Object.freeze({attach:bridge=>{api=bridge;},open,openFromHub,backToHub,enter,optional,completion,card,node,grouping,materialGuide,questionButton});
   global.PocketNavigation.register('video-learning-modes',open);
 })(globalThis);
