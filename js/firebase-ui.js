@@ -1,6 +1,6 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/firebase-ui.js", "2026.12.06-archive-diag.1-0b63b0b745ac", "3d337631e22f0312be33fb028b392fbcab710229c753bdac762c0533d6b69af3");
-import { connectFirebase } from './firebase-adapter.js?v=2026.12.06-archive-diag.1-0b63b0b745ac';
+globalThis.PocketBuild?.register("js/firebase-ui.js", "2026.12.06-archive-diag.1-1707a3517908", "3d337631e22f0312be33fb028b392fbcab710229c753bdac762c0533d6b69af3");
+import { connectFirebase } from './firebase-adapter.js?v=2026.12.06-archive-diag.1-1707a3517908';
   const pocketLocalStore = globalThis.PocketEnvironment.requireStorage();
 
 const get = id => document.getElementById(id);

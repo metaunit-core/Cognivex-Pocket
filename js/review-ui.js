@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/review-ui.js", "2026.12.06-archive-diag.1-0b63b0b745ac", "ffbdd15c73c7648cb44ca1711faa29e7e9676ed9ed27d45208f7d79e215333cc");
+globalThis.PocketBuild?.register("js/review-ui.js", "2026.12.06-archive-diag.1-1707a3517908", "d36a7dfb6c4cdf60b5b6ed168457700f774c7fd9fa8258e5e8fcc6868f40a96d");
 (function (global) {
   'use strict';
   let videoPage, videoSources=[], videoStateApi;
@@ -391,7 +391,7 @@ step('4、边看边速记（一个字：快！）', [['优先检查课前问题�
         }
         const step=element('div','','basic-review-step'),content=element('div','','basic-review-step-content');
         if(index===2)step.className+=' study-card study-gold understanding-copy';
-        content.append(element('strong',title),element('p',text));step.append(element('span',['①','②','③','④','⑤','⑥','⑦'][index],'basic-review-number'),content);if(index===6)timeline.append(element('hr'));timeline.append(step);if(index===1)timeline.append(global.PocketStudyGuides.ui.aiStepCard());
+        content.append(element('strong',title),element('p',text));step.append(element('span',['①','②','③','④','⑤','⑥','⑦'][index],'basic-review-number'),content);if(index===6)timeline.append(element('hr'));timeline.append(step);if(index===1){const aiTimeline=timeline;aiTimeline.append(global.PocketStudyGuides.ui.aiStepCard(undefined,node=>node.parentElement===aiTimeline && aiTimeline.parentElement===help.body && task.contains(help.body) && task.isConnected && basicReviewKey===options.guidanceKey));}
       });
       const insight=fold('02 心得迭代','insight','basic-review-insight'),insightSteps=element('ol');
       const firstInsight=element('li'),firstInsightText=element('div');

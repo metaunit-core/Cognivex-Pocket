@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.1-0b63b0b745ac", "868cbd56961e686c3c22d562fe64f560cf2ba96d0ef93b050225e37a50e577b2");
+globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.1-1707a3517908", "99eae84db53f06b5927096189d7bac615ef0bb849bf16d20b48e2bc14e5ac214");
 (function (global) {
   'use strict';
   const copyPrompt = '我现在正在利用零碎时间抄写学习资料，遇到了一个不理解的地方。\n\n请只针对我当前提出的问题，按照最简单、直观、口语化的方式进行解释，讲清楚为什么，以及这一步是如何得到的。\n\n如果需要补充基础知识，只补充解决当前疑问所必需的内容。\n\n不要深度拓展，不要延伸其他知识点，不要重新讲解整道题目或完整知识体系。\n\n以让我快速理解当前疑问、能够继续抄写为目标。\n\n如果信息不足，请直接指出需要我补充什么，不要猜测或编造。';
@@ -8,6 +8,7 @@ globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.
   let stack = [], source = [], sourceScroll = 0, sourceFocus = null, sourceBackDisabled = null;
   const element = (tag,text='',className='') => {const node=document.createElement(tag);node.textContent=text;node.className=className;return node;};
   const paths = {
+    calendar:'M3 5h18v16H3ZM7 2v6M17 2v6M3 10h18M7 14h3m4 0h3m-10 4h3',
     compass:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM16 8l-3 5-5 3 3-5Z',
     pen:'m16 3 5 5-12 12-6 1 1-6ZM13 6l5 5M4 21h16',
     book:'M12 6Q7 2 3 5v15q4-3 9 0 5-3 9 0V5q-4-3-9 1Zm0 0v14',
@@ -86,6 +87,7 @@ globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.
   }
   function ownsTemplate(node,host) {
     const record=templates.get(node);if(!record || record.host!==host || node.parentElement!==host)return false;
+    if(record.current)return node.isConnected && !node.closest('[hidden]') && node.getClientRects().length>0 && record.current(host);
     const owner=inlineOwners.get(host);if(currentInline(owner) && node.getClientRects().length>0 && validTree(host,owner.root))return true;
     const root=stack.at(-1)?.node;return !!root?.contains(host) && !root.hidden && validTree(host,root);
   }
@@ -118,6 +120,22 @@ globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.
   }
   function page(title,subtitle='',id='') {const node=element('main','','practice-tool study-guide-page');node.id=id || 'study-guide-'+(title==='抄写学习'?'copy':title==='构建解题体系'?'system':'map');const backButton=element('button','← 返回','practice-back');backButton.type='button';backButton.addEventListener('click',back);const name=element('h1',title);name.tabIndex=-1;node.append(backButton,name);if(subtitle)node.append(element('p',subtitle,'study-subtitle'));return node;}
   function entry(title,subtitle,tone,graphic,action) {const node=element('button','','study-entry study-'+tone);node.type='button';const label=element('span');label.append(element('strong',title),element('small',subtitle));node.append(icon(graphic),label,icon('right'));node.addEventListener('click',action);return node;}
+  function openPlanning() {
+    if(stack.at(-1)?.node.id==='study-planning')return true;
+    const node=page('备考学习规划','每日执行 · 阶段推进 · 长期达标','study-planning');
+    function table(headers,rows){const t=element('table','','planning-table'),head=element('thead'),tr=element('tr'),body=element('tbody');headers.forEach(text=>tr.append(element('th',text)));head.append(tr);rows.forEach(row=>{const line=element('tr');row.forEach(text=>line.append(element('td',text,text==='当天不强制学习新课'?'study-gold-text':'')));body.append(line);});t.append(head,body);return t;}
+    const daily=fold('01 每日学习执行原则','blue','calendar');
+    daily.body.append(heading('h3','1、每日学习顺序'),flow([['Pocket 今日复习','gold'],['理科新内容学习','blue'],['语言副线学习','blue'],['保存学习断点','green']]),element('p','每天优先完成 Cognivex Pocket 的今日复习任务，再进入新内容学习。'),element('p','不固定每日复习时长，不规定每日新课数量，完成复习后，在剩余学习时间内能学多少新内容就学多少。'),heading('h3','2、每日时间安排'),table(['时间','学习安排'],[
+      ['08:00—09:00','起床、早餐、洗漱'],['09:00—12:00','Pocket复习，完成后进入理科新内容学习'],['12:00—14:00','午餐、午休'],['14:00—17:00','继续复习或理科新内容学习'],['17:00—19:00','晚餐、运动、休息'],['19:00—21:00','语言副线（雅思／英语／语文）'],['21:00—22:00','弹性学习时间'],['22:00—23:30','自由时间'],['23:30—08:00','睡眠']]));
+    const stats=element('div','','planning-stats');[['理科主线','6h','blue'],['语言副线','2h','gold'],['弹性学习','1h','green']].forEach(([title,time,tone])=>stats.append(card(title,time,tone)));
+    const ratio=element('div','','planning-ratio');ratio.setAttribute('role','img');ratio.setAttribute('aria-label','理科主线6小时，语言副线2小时，弹性学习1小时');['blue','gold','green'].forEach(tone=>ratio.append(element('span','','planning-'+tone)));
+    daily.body.append(stats,ratio,element('p','每日计划学习区间共9小时，期间根据实际状态安排短休息。'),heading('h3','3、复习与新课的动态分配'),table(['Pocket复习耗时','理科新内容学习时间'],[['1小时','5小时'],['2小时','4小时'],['3小时','3小时'],['4小时','2小时'],['5小时','1小时'],['6小时','当天不强制学习新课']]),element('p','随着复习次数增加，知识与解题能力逐渐熟练，单题复习成本有望降低，同时提高新内容的学习效率。'),heading('h3','4、英语副线安排'),card('雅思考试前','以雅思备考和英语能力积累为主。'),card('雅思考试后','切换为高考英语学习。'));
+    const first=fold('02 第一阶段：集中完成理科新课','blue','book');first.body.append(element('p','按学科推进。'));[['第1组｜数学 + 英语（雅思）','集中学习数学新课，英语作为搭配科目。'],['第2组｜物理 + 语文','数学新课完成后，集中学习物理新课。'],['第3组｜化学 + 英语（雅思）','物理新课完成后，集中学习化学新课。'],['第4组｜生物 + 语文','最后集中完成生物新课。']].forEach(([title,text])=>first.body.append(card(title,text),arrow()));first.body.append(card('四门理科新课全部完成','','green'));
+    const second=fold('03 第二阶段：多科穿插学习','blue','layers');second.body.append(element('p','四组搭配每天轮换，进入综合复习、刷题、补漏与能力训练。'),table(['星期','学习安排'],[['周一','第 1 组｜数学 + 英语（雅思）'],['周二','第 2 组｜物理 + 语文'],['周三','第 3 组｜化学 + 英语（雅思）'],['周四','第 4 组｜生物 + 语文'],['周五','数学 + 英语（雅思）'],['周六','物理 + 语文']]),card('周日 · 检测','检查本周学习情况、复习效果、新内容学习进度与实际能力，定期进行雅思模考，并安排适当休息。','gold'));
+    const english=fold('04 雅思备考时间安排','blue','calendar'),timeline=element('ol','','planning-timeline');[['2026.12—2027.05','英语能力积累、雅思基础训练'],['2027.06','雅思模考、定位薄弱项'],['2027.07','雅思专项强化、报名考试'],['2027.08.01—08.20','雅思真题、全真模拟、精准补漏'],['2027.08.21','雅思正式考试（暂定）'],['2027.09—10','切换高考英语，必要时补考雅思'],['2027.11—2028.06','全面高考化']].forEach(([date,text])=>{const item=element('li');item.append(element('strong',date,date==='2027.08.21'?'study-gold-text':''),element('p',text));timeline.append(item);});english.body.append(timeline,element('p','雅思备考融入英语副线，不改变理科学习主线及 Pocket 复习优先机制。雅思考前可灵活使用晚间弹性学习时间进行专项强化。'));
+    const core=fold('05 核心学习原则','gold','target');core.body.append(element('p','先复习，再学新；固定学习时间，不固定新课数量。','study-gold-text'),element('hr'),element('p','不为了赶新课进度而敷衍复习，不为了完成学习数量而降低掌握程度。'),element('p','通过持续复习，让已学知识与解题能力越来越熟练，逐渐降低复习成本，提高新内容的学习效率，形成长期正向循环。'),element('hr'),element('p','以实际能力达标为目标，而不是以完成学习数量为目标。','study-gold-text'));
+    node.append(daily.node,first.node,second.node,english.node,core.node);present(node);return true;
+  }
   function openSystem() {
     if(stack.at(-1)?.node.id==='study-guide-system')return true;
     close();const node=page('构建解题体系'),actions=element('div','','study-entries');
@@ -170,7 +188,9 @@ globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.
     const ai=fold('03 AI 辅助 · 导图结构优化','blue','sparkles');ai.body.append(card('默写失败或遗漏','','red'),arrow(),card('将导图及实际默写情况交给 AI','分析为什么在这个位置出现问题。'),arrow());const causes=element('div','','study-columns');[['自身能力问题',['理解不足','记忆不熟','知识联系不清晰'],'针对性补强','blue'],['导图结构问题',['分类不合理','逻辑断裂','回忆线索不足'],'优化导图结构','gold']].forEach(([title,lines,result,tone])=>{const item=card(title,'','dark');lines.forEach(text=>item.append(element('p',text)));item.append(element('hr'),element('strong',result,'study-'+tone+'-text'));causes.append(item);});ai.body.append(causes,element('p','以上为可能原因，不表示两类原因互斥，也不自动判断实际原因。','study-secondary'),arrow(),card('局部独立默写','验证补强及优化效果','gold'),arrow('',true),card('局部默写成功后','再次完整默写导图','green'),element('hr'));template(ai.body,mapPrompt,'导图默写断点分析与结构优化');
     const lifelong=card('长期循环内化','','gray');lifelong.firstElementChild.classList.add('study-gold-text');const lifelongDiagram=graphic(300,270,'持续积累导图 → 定期独立回忆 → 定位断点 · 补强与优化 → 独立回忆验证 → 返回持续积累导图');[['持续积累导图','blue'],['定期独立回忆','blue'],['定位断点 · 补强与优化','red'],['独立回忆验证','gold']].forEach(([text,tone],index)=>{svgNode(lifelongDiagram,text,30,index*58,250,tone);if(index<3)line(lifelongDiagram,`M155 ${index*58+39}v15m-4-5 4 5 4-5`,'gray');});line(lifelongDiagram,'M155 214v20H8V18h18m-5-4 5 4-5 4','gold');const loopLabel=document.createElementNS(lifelongDiagram.namespaceURI,'text');loopLabel.setAttribute('x','50');loopLabel.setAttribute('y','258');loopLabel.textContent='返回持续积累导图';lifelongDiagram.append(loopLabel);lifelong.append(lifelongDiagram,element('p','伴随日常学习持续积累、回忆、补强及优化，将纸面上的解题体系逐渐内化到脑海中。'));node.append(format.node,recall.node,ai.node,lifelong);present(node);return true;
   }
-  function aiStepCard(goal='独立完成整道题') {
+  const aiQuestionPrompt='请沿着我目前的思路，引导我独立完成这道题。\n\n每次只解决我当前卡住的一步，讲清楚为什么这样做、怎么想到的，然后停下来，让我自己动手继续做，等待我反馈后再继续。\n\n如果我再次卡住，就继续解决下一处卡点。\n\n如果我的思路能够推进，优先保留我的思路；如果存在错误，就进行最小程度的修正。\n\n不要提前展示后续步骤或完整答案，也不要替我完成本来能够独立完成的思考。\n\n每次讲解前先自行核验，确保准确、简单、易懂。';
+  const aiKnowledgePrompt='请从我目前的理解出发，引导我独立完成当前知识点的理解或公式推导。\n\n每次只解决我当前卡住的一步，讲清楚为什么这样做、怎么想到的，然后停下来，让我自己继续理解、思考或推导，等待我反馈后再继续。\n\n如果我再次卡住，就继续解决下一处卡点。\n\n如果我的思路能够推进，优先保留我的思路；如果存在错误，就进行最小程度的修正。\n\n不要提前展示后续步骤或完整推导，也不要替我完成本来能够独立完成的思考。\n\n每次讲解前先自行核验，确保准确、简单、易懂。';
+  function aiStepCard(goal='独立完成整道题',current=null) {
     const node=element('aside','','ai-step-card'),title=element('h4','AI 逐步引导 · 单步突破');
     title.prepend(icon('messages'));
     node.append(title,element('p','与 AI 沟通时，可以让 AI 每次只讲解当前卡住的一步，然后自己动手继续做，遇到新的卡点再继续提问。'),element('hr'));
@@ -178,10 +198,14 @@ globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.
     ['AI 讲解当前一步','自己独立推进','遇到卡点继续提问',goal].forEach((text,index)=>{
       if(index)flow.append(element('span','↓','ai-step-arrow'));
       flow.append(element('p',text,index===3?'ai-step-goal':''));
-    });node.append(flow);return node;
+    });node.append(flow,element('hr'));
+    const result=global.PocketVideoLearningUI.createGuideTemplate(node,goal==='独立完成整道题'?aiQuestionPrompt:aiKnowledgePrompt,'',true);
+    result.template.classList.add('ai-step-copy');templates.set(result.template,{host:node,reset:result.reset,current});node.append(result.template);return node;
   }
   global.PocketStudyGuides=Object.freeze({openCopy,openSystem,openVideo,back,close,active:()=>stack.length>0,registerEntry,bindInline,releaseInline,isReadOnlyInteraction,isReadOnlyToggle,ownsTemplate,ui:Object.freeze({aiStepCard,element,heading,card,fold,arrow,flow,graphic,svgNode,line,icon,template,entry,page})});
   const group=document.querySelector('#home-fragment-group .home-system-grid');
+  const planningAnchor=document.getElementById('home-system-group');
+  if(planningAnchor){const planning=entry('规划','每日执行 · 阶段安排','blue','calendar',openPlanning);planning.id='home-planning-entry';planningAnchor.after(planning);registerEntry(planning,planning.parentElement);}
   if(group){const button=entry('抄写学习','知识点 · 公式推导 · 讲义答案','blue','pen',openCopy);button.id='copy-learning-entry';group.append(button);registerEntry(button,group);}
   const videoEntry=document.getElementById('home-video-shortcut');if(videoEntry)registerEntry(videoEntry);
 })(globalThis);

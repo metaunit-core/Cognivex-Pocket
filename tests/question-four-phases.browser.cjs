@@ -13,7 +13,7 @@ async function run(){
    const inspect=async()=>{assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.ok(await view.evaluate(node=>node.scrollWidth<=node.clientWidth));};
    assert.equal(await heading.textContent(),'第1步　视频学习');assert.equal(await view.locator('.question-boundary-selection').count(),0);
    assert.equal(await view.locator('.question-video-fusion > details').count(),3);assert.deepEqual(await view.locator('.question-video-fusion > details').evaluateAll(nodes=>nodes.map(node=>node.open)),[false,false,false]);
-   assert.equal(await view.locator('.understanding-copy > p').textContent(),'看完视频后，对照题目答案，边理解、边抄写，熟悉完整的解题思考过程。');
+   assert.equal(await view.locator('.understanding-copy > p').first().textContent(),'看完视频后，对照题目答案，边理解、边抄写，熟悉完整的解题思考过程。');
    await shot('stage1');await inspect();await view.locator('.question-fusion-next').click();
    assert.equal(await heading.textContent(),'第2步　逐道题目重做');assert.equal(await view.locator('.question-boundary-selection').count(),0);
    const folds=view.locator('.question-redo-body > details');assert.equal(await folds.count(),3);assert.deepEqual(await folds.evaluateAll(nodes=>nodes.map(node=>node.open)),[false,false,false]);

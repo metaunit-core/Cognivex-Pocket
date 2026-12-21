@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/knowledge-guides.js", "2026.12.06-archive-diag.1-0b63b0b745ac", "60eef4e52bb39d61e523ce9aab58f37da4d9b4b1140319d60b9f949699fa96ad");
+globalThis.PocketBuild?.register("js/knowledge-guides.js", "2026.12.06-archive-diag.1-1707a3517908", "f1a13d4330572a801b8d1c4b4131540153d732302cd3ee8b332a15bd05f50327");
 (function(global){
   'use strict';
   const guides=global.PocketStudyGuides,ui=guides.ui,text=global.PocketKnowledgeGuideText;
@@ -50,6 +50,7 @@ globalThis.PocketBuild?.register("js/knowledge-guides.js", "2026.12.06-archive-d
     const dialogue=fold('dialogue','② 持续与 AI 互动沟通','blue','messages','精准提问 · 循环理解');dialogue.body.append(element('p','针对不懂的地方不断向 AI 提问，直到自己真正理解。'),loopDiagram([['发现自己不懂的地方','red'],['继续向 AI 精准提问','blue'],['自主理解 · 尝试复述','blue']],'仍然不懂，就继续沟通'),success('真正理解知识点'));
     dialogue.body.append(global.PocketStudyGuides.ui.aiStepCard('独立完成整个理解与推导过程'));
     const copying=card('理解性抄写 · 模仿熟悉','看完视频后，对照知识点内容，边理解、边抄写，熟悉知识点的定义、公式及推导过程。','gold','pen');copying.classList.add('understanding-copy');
+    copying.append(element('hr'),element('p','刚看完视频，不可能一下子消化所有知识。先通过理解性抄写慢慢消化，再尝试独立输出。','understanding-copy-note study-gold-text'));
     const test=fold('test','③ 独立做题检测','gold','target','独立做题 · 补强漏洞 · 首次达标');test.body.append(flow([['AI 针对知识点出题','blue'],['自己独立完成全部题目','gold'],['AI 批改 · 核验掌握情况','blue']]),arrow(),results(['存在错题','继续提问','补强知识漏洞','重新做题检测'],['全部独立做对','知识点','第一次达标','进入心得总结'],true));after.body.append(copying,arrow(),ask.node,arrow(),dialogue.node,arrow(),test.node);
     const first=card('知识点第一次达标标准','','green','target');first.classList.add('knowledge-first');paragraphs(first,['✓ 能够独立、正确地复述知识点。','✓ 理解知识点产生的原因及实际用途。','✓ 能够独立正确完成 AI 出具的检测题目。']);
     const reflection=fold('reflection','04 学习心得总结','gray','pen','根据理解难度 · 自主选择');reflection.node.classList.add('knowledge-gold-heading');reflection.body.append(element('p','根据实际理解过程，自主选择总结方式。'));

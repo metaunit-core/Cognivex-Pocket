@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-diag.1-0b63b0b745ac", "c1ce413417942ebf8137c1c2bc2f5aa17f68b788bd616a691d1aa14c9cda7f48");
+globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-diag.1-1707a3517908", "d56e4f6bd570fa4d660a5b9aef2e13deca619cf4a575bfd27cd7ec12749e4fce");
 (function (global) {
   'use strict';
   const model=global.PocketVideoLearning;
@@ -191,15 +191,15 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
     if(target===record.reading)return target.parentElement===record.fold && record.fold.parentElement===record.template && record.fold.open && !control;
     return target===record.fallback && target.parentElement===document.body && target.readOnly && document.activeElement===target;
   }
-  function essayTemplate(imitation,content,reflection,text=reflectionEssayPrompt,name='手写解题思考过程小论文',container=content,guideHost=null) {
+  function essayTemplate(imitation,content,reflection,text=reflectionEssayPrompt,name='手写解题思考过程小论文',container=content,guideHost=null,compact=false) {
     const template=element('section','','question-essay-template'),fold=element('details','','question-essay-full'),summary=element('summary','','question-inner-toggle'),label=element('span','','reflection-fold-label');
     const title=element('h4');title.append(questionIcon('fileText'),document.createTextNode(name));const subtitle=element('small','提问模板 · 展开查看');label.append(title,subtitle);summary.append(label);
     const reading=element('pre',text,'question-essay-reading');reading.tabIndex=0;fold.append(summary,reading);
     const status=element('p','','question-essay-copy-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.hidden=true;
-    const copy=button('',copyPrompt,'question-essay-copy');template.append(fold,copy,status);
+    const copy=button('',copyPrompt,'question-essay-copy');template.append(...(compact?[copy,status]:[fold,copy,status]));
     const record={template,fold,copy,reading,imitation,content,container,reflection,guideHost};reflectionReadOnly.set(copy,record);reflectionReadOnly.set(reading,record);
     let timer=0,epoch=0,copying=false;
-    function paint(success=false){copy.classList.toggle('is-copied',success);copy.replaceChildren(questionIcon(success?'check':'copy'),document.createTextNode(success?'已复制':'复制提问模板'));}
+    function paint(success=false){copy.classList.toggle('is-copied',success);copy.replaceChildren(questionIcon(success?'check':'copy'),document.createTextNode(success?'已复制':compact?'复制提问词':'复制提问模板'));}
     function reset(){epoch++;global.clearTimeout(timer);timer=0;copying=false;paint();status.textContent='';status.hidden=true;}
     function fallback() {
       const field=element('textarea');field.value=text;field.readOnly=true;field.tabIndex=-1;field.setAttribute('aria-label','临时复制提问模板');field.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;font-size:16px;';
@@ -214,7 +214,7 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
         if(global.navigator.clipboard?.writeText){try{await global.navigator.clipboard.writeText(text);}catch(_){fallback();}}
         else fallback();
         if(token!==epoch)return;paint(true);timer=global.setTimeout(()=>{if(token===epoch){paint();timer=0;}},1500);
-      }catch(_){if(token!==epoch)return;paint();status.textContent='复制失败，请展开模板后手动复制。';status.hidden=false;}
+      }catch(_){if(token!==epoch)return;paint();status.textContent=compact?'复制失败，请重试。':'复制失败，请展开模板后手动复制。';status.hidden=false;}
       finally{if(token===epoch)copying=false;}
     }
     fold.addEventListener('toggle',()=>{subtitle.textContent=fold.open?'提问模板 · 收起全文':'提问模板 · 展开查看';});paint();return {template,fold,reset};
@@ -311,7 +311,8 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
     ]),loopNote('循环沟通与教学','直到能够独立、完整、正确地讲解思考过程，没有未解决的疑问。'),arrow('',true),
       guideSteps([['独立动手重做','能够独立教学后，再动手独立做题。']],3),
       loopNote('重做失败，继续循环','定位新的卡点，循环第1—4步，直到独立做对。'));
-    failed.querySelector('.question-final-steps > li:nth-child(2) > div').append(global.PocketStudyGuides.ui.aiStepCard());
+    const aiHost=failed.querySelector('.question-final-steps > li:nth-child(2) > div');
+    aiHost.append(global.PocketStudyGuides.ui.aiStepCard(undefined,node=>node.parentElement===aiHost && failed.contains(aiHost) && failed.closest('#video-learning-system')===page));
     const retry=button('',()=>go('mark'),'question-retry');retry.append(questionIcon('undo'),document.createTextNode('回到标注问题'));
     failed.append(retry,element('p','小问题直接在当前步骤解决，必要时返回标注问题。','question-result-note'));
     const success=card();success.classList.add('question-teaching-success');success.append(line('教学与重做成功','check'));
@@ -379,6 +380,7 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
     imitate.append(arrow(true),next);
     const copying=element('section','','question-card question-gold understanding-copy'),copyingTitle=element('h3','理解性抄写 · 模仿熟悉');copyingTitle.prepend(questionIcon('pen'));
     copying.append(copyingTitle,element('p','看完视频后，对照题目答案，边理解、边抄写，熟悉完整的解题思考过程。'));
+    copying.append(element('hr'),element('p','刚看完视频，不可能一下子就会独立做题。先通过理解性抄写慢慢消化老师的思路，再尝试独立重做。','understanding-copy-note study-gold-text'));
     const redo=element('div','','video-question-body question-redo-body');
     if(fourPhase){
       redo.append(element('p','独立重做 · 自主判断 · 按需补强','question-fusion-subtitle'),preparation,skip,light,deep);
@@ -691,6 +693,6 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
     try{refresh();}catch(error){notice.textContent=error.message;previous.disabled=true;next.disabled=true;}
     page.append(card);remember();global.scrollTo?.(0,0);title.focus({preventScroll:true});return true;
   }
-  global.PocketVideoLearningUI=Object.freeze({attach:bridge=>{api=bridge;global.PocketVideoModes?.attach(bridge);},home,open,isReflectionReadOnlyInteraction,isExplorationReadOnlyInteraction,localSentencePrompt,createGuideTemplate:(host,text,title)=>essayTemplate(null,null,null,text,title,host,host)});
+  global.PocketVideoLearningUI=Object.freeze({attach:bridge=>{api=bridge;global.PocketVideoModes?.attach(bridge);},home,open,isReflectionReadOnlyInteraction,isExplorationReadOnlyInteraction,localSentencePrompt,createGuideTemplate:(host,text,title,compact=false)=>essayTemplate(null,null,null,text,title,host,host,compact)});
   global.PocketNavigation.register('video-learning',open);
 })(globalThis);
