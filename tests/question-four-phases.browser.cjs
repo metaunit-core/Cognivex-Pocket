@@ -43,8 +43,15 @@ async function run(){
    await actions.getByRole('button',{name:'下一步 →',exact:true}).click();assert.equal(await heading.textContent(),'第3步　教学法＋复盘');
    await actions.locator('.question-success-next').click();assert.equal(await heading.textContent(),'第4步　从头到尾独立重做');
    assert.equal(await page.evaluate(()=>PocketStorage.loadState().videoLearning.guidance.question),4);
-   assert.deepEqual(await actions.locator('button:visible').allTextContents(),['返回单题突破','进入新增资料分组']);
-   const sizes=await actions.locator('button:visible').evaluateAll(nodes=>nodes.map(node=>{const box=node.getBoundingClientRect();return [box.width,box.height];}));assert.deepEqual(sizes[0],sizes[1]);
+   assert.deepEqual(await actions.locator('button:visible').allTextContents(),['学习新视频和做题','返回单题突破','进入新增资料分组']);
+   const sizes=await actions.locator('button:visible').evaluateAll(nodes=>nodes.map(node=>{const box=node.getBoundingClientRect();return [box.width,box.height];}));assert.ok(sizes.every(size=>Math.abs(size[0]-sizes[0][0])<0.1 && size[1]===sizes[0][1]),'equal grid columns within browser subpixel rounding, equal heights');
+   assert.equal(await actions.locator('button:visible:disabled').count(),0);
+   const beforeNew=await page.evaluate(()=>PocketStorage.loadState());
+   await actions.locator('.question-new-video').click();assert.equal(await heading.textContent(),'第1步　视频学习');
+   assert.equal(await view.locator('.question-video-fusion .ai-step-card').count(),0);
+   const afterNew=await page.evaluate(()=>PocketStorage.loadState());beforeNew.videoLearning.guidance.question=0;assert.deepEqual(afterNew,beforeNew);
+   await view.locator('.question-fusion-card').nth(2).evaluate(node=>node.open=true);await shot('stage1-without-ai');
+   await view.locator('.question-fusion-next').click();await actions.getByRole('button',{name:'下一步 →',exact:true}).click();await view.locator('.question-success-next').click();
    const outcomes=view.locator('.question-four-final .question-fusion-choices > section');assert.equal(await outcomes.count(),2);assert.equal(await outcomes.locator('button,input,a').count(),0);
    const colors=await outcomes.evaluateAll(nodes=>nodes.map(node=>getComputedStyle(node).backgroundColor));assert.deepEqual(colors,['rgb(53, 32, 37)','rgb(28, 48, 40)']);
    const branch=view.locator('.question-four-branch');assert.ok(await branch.evaluate(node=>node.getBoundingClientRect().width>200));

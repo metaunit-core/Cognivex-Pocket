@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/sync-bootstrap.js", "2026.12.06-archive-diag.1-226abf448583", "287b28edc59608a37e1279145d35a76a939b11c76620acfefb721a5e1280d3eb");
+globalThis.PocketBuild?.register("js/sync-bootstrap.js", "2026.12.06-archive-diag.1-0b63b0b745ac", "287b28edc59608a37e1279145d35a76a939b11c76620acfefb721a5e1280d3eb");
 (function (global) {
   'use strict';
   const PRODUCTION_ENABLED = true;

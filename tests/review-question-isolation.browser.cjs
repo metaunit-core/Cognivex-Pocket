@@ -41,6 +41,12 @@ const output=path.resolve(__dirname,'../artifacts/review-question-isolation');
      if(step===1)await view.locator('.video-learning-step-actions').getByRole('button',{name:'下一步 →',exact:true}).click();
      if(step===2)await view.locator('.question-success-next').click();
     }
+    await view.locator('.question-new-video').click();
+    assert.equal(await view.locator('.video-learning-operation > .video-learning-muted').textContent(),'当前步骤 1/4');
+    assert.equal(await page.evaluate(()=>localStorage.getItem('cognivex-pocket-state')),before,'new video button preserves formal guidance and review task');
+    await view.locator('.question-fusion-next').click();
+    await view.locator('.video-learning-step-actions').getByRole('button',{name:'下一步 →',exact:true}).click();
+    await view.locator('.question-success-next').click();
     await view.locator('.question-next-study').click();
     assert.equal(await page.evaluate(()=>localStorage.getItem('cognivex-pocket-state')),before);
     await view.locator('.practice-back').click();await assistance.waitFor({state:'visible'});

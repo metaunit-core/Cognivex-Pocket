@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.1-226abf448583", "af0b89aaa3516a52fa21697110f190e020c985a589d136bef1d035b714649830");
+globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.1-0b63b0b745ac", "868cbd56961e686c3c22d562fe64f560cf2ba96d0ef93b050225e37a50e577b2");
 (function (global) {
   'use strict';
   const copyPrompt = '我现在正在利用零碎时间抄写学习资料，遇到了一个不理解的地方。\n\n请只针对我当前提出的问题，按照最简单、直观、口语化的方式进行解释，讲清楚为什么，以及这一步是如何得到的。\n\n如果需要补充基础知识，只补充解决当前疑问所必需的内容。\n\n不要深度拓展，不要延伸其他知识点，不要重新讲解整道题目或完整知识体系。\n\n以让我快速理解当前疑问、能够继续抄写为目标。\n\n如果信息不足，请直接指出需要我补充什么，不要猜测或编造。';
@@ -170,7 +170,17 @@ globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.
     const ai=fold('03 AI 辅助 · 导图结构优化','blue','sparkles');ai.body.append(card('默写失败或遗漏','','red'),arrow(),card('将导图及实际默写情况交给 AI','分析为什么在这个位置出现问题。'),arrow());const causes=element('div','','study-columns');[['自身能力问题',['理解不足','记忆不熟','知识联系不清晰'],'针对性补强','blue'],['导图结构问题',['分类不合理','逻辑断裂','回忆线索不足'],'优化导图结构','gold']].forEach(([title,lines,result,tone])=>{const item=card(title,'','dark');lines.forEach(text=>item.append(element('p',text)));item.append(element('hr'),element('strong',result,'study-'+tone+'-text'));causes.append(item);});ai.body.append(causes,element('p','以上为可能原因，不表示两类原因互斥，也不自动判断实际原因。','study-secondary'),arrow(),card('局部独立默写','验证补强及优化效果','gold'),arrow('',true),card('局部默写成功后','再次完整默写导图','green'),element('hr'));template(ai.body,mapPrompt,'导图默写断点分析与结构优化');
     const lifelong=card('长期循环内化','','gray');lifelong.firstElementChild.classList.add('study-gold-text');const lifelongDiagram=graphic(300,270,'持续积累导图 → 定期独立回忆 → 定位断点 · 补强与优化 → 独立回忆验证 → 返回持续积累导图');[['持续积累导图','blue'],['定期独立回忆','blue'],['定位断点 · 补强与优化','red'],['独立回忆验证','gold']].forEach(([text,tone],index)=>{svgNode(lifelongDiagram,text,30,index*58,250,tone);if(index<3)line(lifelongDiagram,`M155 ${index*58+39}v15m-4-5 4 5 4-5`,'gray');});line(lifelongDiagram,'M155 214v20H8V18h18m-5-4 5 4-5 4','gold');const loopLabel=document.createElementNS(lifelongDiagram.namespaceURI,'text');loopLabel.setAttribute('x','50');loopLabel.setAttribute('y','258');loopLabel.textContent='返回持续积累导图';lifelongDiagram.append(loopLabel);lifelong.append(lifelongDiagram,element('p','伴随日常学习持续积累、回忆、补强及优化，将纸面上的解题体系逐渐内化到脑海中。'));node.append(format.node,recall.node,ai.node,lifelong);present(node);return true;
   }
-  global.PocketStudyGuides=Object.freeze({openCopy,openSystem,openVideo,back,close,active:()=>stack.length>0,registerEntry,bindInline,releaseInline,isReadOnlyInteraction,isReadOnlyToggle,ownsTemplate,ui:Object.freeze({element,heading,card,fold,arrow,flow,graphic,svgNode,line,icon,template,entry,page})});
+  function aiStepCard(goal='独立完成整道题') {
+    const node=element('aside','','ai-step-card'),title=element('h4','AI 逐步引导 · 单步突破');
+    title.prepend(icon('messages'));
+    node.append(title,element('p','与 AI 沟通时，可以让 AI 每次只讲解当前卡住的一步，然后自己动手继续做，遇到新的卡点再继续提问。'),element('hr'));
+    const flow=element('div','','ai-step-flow');
+    ['AI 讲解当前一步','自己独立推进','遇到卡点继续提问',goal].forEach((text,index)=>{
+      if(index)flow.append(element('span','↓','ai-step-arrow'));
+      flow.append(element('p',text,index===3?'ai-step-goal':''));
+    });node.append(flow);return node;
+  }
+  global.PocketStudyGuides=Object.freeze({openCopy,openSystem,openVideo,back,close,active:()=>stack.length>0,registerEntry,bindInline,releaseInline,isReadOnlyInteraction,isReadOnlyToggle,ownsTemplate,ui:Object.freeze({aiStepCard,element,heading,card,fold,arrow,flow,graphic,svgNode,line,icon,template,entry,page})});
   const group=document.querySelector('#home-fragment-group .home-system-grid');
   if(group){const button=entry('抄写学习','知识点 · 公式推导 · 讲义答案','blue','pen',openCopy);button.id='copy-learning-entry';group.append(button);registerEntry(button,group);}
   const videoEntry=document.getElementById('home-video-shortcut');if(videoEntry)registerEntry(videoEntry);

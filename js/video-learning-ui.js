@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-diag.1-226abf448583", "2bf39e515d06a3ee692c3d960f8500ad8727657edb9d9ad3409c536bf1c205d0");
+globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-diag.1-0b63b0b745ac", "c1ce413417942ebf8137c1c2bc2f5aa17f68b788bd616a691d1aa14c9cda7f48");
 (function (global) {
   'use strict';
   const model=global.PocketVideoLearning;
@@ -311,6 +311,7 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
     ]),loopNote('循环沟通与教学','直到能够独立、完整、正确地讲解思考过程，没有未解决的疑问。'),arrow('',true),
       guideSteps([['独立动手重做','能够独立教学后，再动手独立做题。']],3),
       loopNote('重做失败，继续循环','定位新的卡点，循环第1—4步，直到独立做对。'));
+    failed.querySelector('.question-final-steps > li:nth-child(2) > div').append(global.PocketStudyGuides.ui.aiStepCard());
     const retry=button('',()=>go('mark'),'question-retry');retry.append(questionIcon('undo'),document.createTextNode('回到标注问题'));
     failed.append(retry,element('p','小问题直接在当前步骤解决，必要时返回标注问题。','question-result-note'));
     const success=card();success.classList.add('question-teaching-success');success.append(line('教学与重做成功','check'));
@@ -520,6 +521,8 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
     const previous=button('上一步',()=>save('step',stepIndex()-1));
     const next=button('进入下一步',()=>save('step',(stepIndex()+1)%steps.length));actions.append(previous,next);
     const studyNext=button('',()=>save('step',fourPhase?2:0),'question-next-study');studyNext.append(document.createTextNode(fourPhase?'返回单题突破':'学习下一道题'),questionIcon('right'));
+    const newVideo=fourPhase?button('',()=>save('step',0),'question-new-video'):null;
+    if(newVideo)newVideo.append(questionIcon('play'),element('span','学习新视频和做题'));
     const groupingNext=fourPhase?global.PocketVideoModes.completion('',learningMode).querySelector('.video-path-primary'):null;
     function remember(){if(!reviewGuidance)global.PocketNavigation.remember({page:'video-learning',view:mode,...(learningMode?{learningMode}:{}),...(redoStage?{stage:'question-redo'}:{})});}
     const nextChoice=element('p','本资料还有题目未完成独立重做时，点击「学习下一道题」。','question-manual-choice question-manual-next');
@@ -565,7 +568,9 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
       actions.classList.toggle('question-teaching-navigation',teachingStep || fourPhase && index===1);
       if(bodies){if(teachingStep)actions.append(bodies.successNext);else bodies.successNext.remove();}
       previous.textContent=teachingStep || fourPhase?'← 上一步':'上一步';
-      actions.classList.toggle('question-final-navigation',finalStep);if(finalStep)actions.append(studyNext);else studyNext.remove();
+      actions.classList.toggle('question-final-navigation',finalStep);
+      if(newVideo){if(finalStep)actions.append(newVideo);else newVideo.remove();}
+      if(finalStep)actions.append(studyNext);else studyNext.remove();
       if(groupingNext){if(finalStep)actions.append(groupingNext);else groupingNext.remove();}
       previous.hidden=mode==='question' && (index===0 || fourPhase && finalStep);
       next.textContent=mode==='question'?({0:'下一步：标注问题',2:'下一步：教学法＋复盘'}[index] || '进入下一步'):'进入下一步';
