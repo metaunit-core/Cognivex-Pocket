@@ -1,10 +1,11 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/knowledge-guides.js", "2026.12.06-archive-diag.1-1707a3517908", "f1a13d4330572a801b8d1c4b4131540153d732302cd3ee8b332a15bd05f50327");
+globalThis.PocketBuild?.register("js/knowledge-guides.js", "2026.12.06-archive-diag.1-f5c486b7e110", "065f22716ec88f79d4e2d2d4965e3c32b11f1c5426a8e36dba4915f83fd40485");
 (function(global){
   'use strict';
   const guides=global.PocketStudyGuides,ui=guides.ui,text=global.PocketKnowledgeGuideText;
   const {element,heading,card,arrow,flow,graphic,svgNode,line,icon,template}=ui;
   let basicModel=null;
+  const questionPrompt='这是我刚刚通过视频学习的知识点。\n\n请从最基础的定义、公式或原理出发，按照人的自然理解顺序，用简单、直观、口语化的方式帮我彻底理解这个知识点。\n\n重点解释：\n\n1. 这个知识点是什么？\n2. 为了解决什么问题，才提出了这个知识点？\n3. 这个知识点有什么用？在什么情况下应该想到并使用它？\n4. 应该如何通过理解进行记忆，让我能够脱离资料独立回忆这个知识点？\n5、知识点要解决什么问题，回头再回忆知识点具体内容\n\n如果涉及公式，请帮助我理解公式的推导逻辑、成立条件及适用范围。\n\n在讲解结束后，为了检测我是否真正掌握了这个知识点，请针对该知识点设计几道有代表性的题目，重点检测我对知识点的理解、记忆、辨析及实际运用能力，方便我知道知识点要解决什么问题，方便我回头再回忆知识点具体内容方式出题。\n（按照合适的理解顺序编写题目类型，比如：选择题、填空题、口述题等）\n\n题目数量根据知识点的复杂程度决定，不重复出题，不无必要地拓展其他知识点。\n\n先只给出题目，不提供答案、解析或解题提示，等我独立完成后，再逐题批改。\n\n如果我做错了，请定位我具体的知识漏洞，针对性地帮助我补强，并重新出题检测，直到我能够独立正确完成全部检测题目。\n\n请先自行核验知识点、推导、题目及答案的准确性，再进行回答。如果信息不足或存在不确定的地方，请如实说明，不要猜测或编造。';
   function fold(key,title,tone,graphicName,subtitle='') {const result=ui.fold(title,tone,graphicName,subtitle);result.node.dataset.knowledgeFold=key;return result;}
   function paragraphs(parent,items) {items.forEach(value=>parent.append(element('p',value)));return parent;}
   function listCard(title,items,tone='dark') {const node=card(title,'',tone);items.forEach((value,index)=>{if(index)node.append(element('hr'));node.append(element('p',value));});return node;}
@@ -51,7 +52,7 @@ globalThis.PocketBuild?.register("js/knowledge-guides.js", "2026.12.06-archive-d
     dialogue.body.append(global.PocketStudyGuides.ui.aiStepCard('独立完成整个理解与推导过程'));
     const copying=card('理解性抄写 · 模仿熟悉','看完视频后，对照知识点内容，边理解、边抄写，熟悉知识点的定义、公式及推导过程。','gold','pen');copying.classList.add('understanding-copy');
     copying.append(element('hr'),element('p','刚看完视频，不可能一下子消化所有知识。先通过理解性抄写慢慢消化，再尝试独立输出。','understanding-copy-note study-gold-text'));
-    const test=fold('test','③ 独立做题检测','gold','target','独立做题 · 补强漏洞 · 首次达标');test.body.append(flow([['AI 针对知识点出题','blue'],['自己独立完成全部题目','gold'],['AI 批改 · 核验掌握情况','blue']]),arrow(),results(['存在错题','继续提问','补强知识漏洞','重新做题检测'],['全部独立做对','知识点','第一次达标','进入心得总结'],true));after.body.append(copying,arrow(),ask.node,arrow(),dialogue.node,arrow(),test.node);
+    const test=fold('test','③ 独立做题检测','gold','target','独立做题 · 补强漏洞 · 首次达标');const questionCopy=template(test.body,questionPrompt,'','AI 出题');questionCopy.template.classList.add('ai-step-copy','knowledge-question-copy');test.body.append(element('hr'));test.body.append(flow([['AI 针对知识点出题','blue'],['自己独立完成全部题目','gold'],['AI 批改 · 核验掌握情况','blue']]),arrow(),results(['存在错题','继续提问','补强知识漏洞','重新做题检测'],['全部独立做对','知识点','第一次达标','进入心得总结'],true));after.body.append(copying,arrow(),ask.node,arrow(),dialogue.node,arrow(),test.node);
     const first=card('知识点第一次达标标准','','green','target');first.classList.add('knowledge-first');paragraphs(first,['✓ 能够独立、正确地复述知识点。','✓ 理解知识点产生的原因及实际用途。','✓ 能够独立正确完成 AI 出具的检测题目。']);
     const reflection=fold('reflection','04 学习心得总结','gray','pen','根据理解难度 · 自主选择');reflection.node.classList.add('knowledge-gold-heading');reflection.body.append(element('p','根据实际理解过程，自主选择总结方式。'));
     const quick=fold('quick','A 理解较快 · 一句话心得','blue','message','轻量总结 · 提炼核心收获');quick.body.append(element('p','与 AI 沟通后，能够较快理解知识点，并独立做对检测题目。'),card('用一句口语化的话总结','这个知识点的本质是什么？有什么值得记住的收获？','dark'),element('p','无需完整手写思考过程。','study-secondary'));reflection.body.append(quick.node,videoWriting());

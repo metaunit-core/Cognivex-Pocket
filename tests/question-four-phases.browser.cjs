@@ -57,7 +57,9 @@ async function run(){
    const branch=view.locator('.question-four-branch');assert.ok(await branch.evaluate(node=>node.getBoundingClientRect().width>200));
    assert.equal(await view.locator('.video-question-progress').evaluate(node=>getComputedStyle(node).gridTemplateColumns.split(' ').length),4);
    await shot('stage4');await inspect();await actions.getByRole('button',{name:'返回单题突破',exact:true}).click();assert.equal(await heading.textContent(),'第3步　教学法＋复盘');
-   await view.locator('.question-failure-toggle').click();await view.locator('.question-retry').click();assert.equal(await heading.textContent(),'第1步　视频学习');assert.ok(await view.locator('#question-exploration').evaluate(node=>node.parentElement.open));
+   await view.locator('.question-failure-toggle').click();assert.equal(await view.locator('.question-retry').count(),0);assert.ok(!(await view.textContent()).includes('小问题直接在当前步骤解决，必要时返回标注问题。'));
+   if([402,768,1280].includes(width)){const failed=view.locator('.question-teaching-failed');await failed.evaluate(node=>scrollTo(0,node.getBoundingClientRect().top+scrollY-130));await failed.screenshot({path:path.join(output,'teaching-without-retry-'+width+'.png')});}
+   await actions.getByRole('button',{name:'← 上一步',exact:true}).click();await actions.getByRole('button',{name:'← 上一步',exact:true}).click();assert.equal(await heading.textContent(),'第1步　视频学习');await view.locator('#question-exploration').click();assert.ok(await view.locator('#question-exploration').evaluate(node=>node.parentElement.open));
    await view.locator('.question-fusion-next').click();await page.evaluate(()=>PocketNavigation.updateScene());await page.reload({waitUntil:'networkidle'});
    await page.waitForFunction(()=>document.querySelector('#video-learning-system:not([hidden]) .question-redo-body'));assert.equal(await heading.textContent(),'第2步　逐道题目重做');
    for(const [position,title]of [[0,'第1步　视频学习'],[1,'第1步　视频学习'],[2,'第1步　视频学习'],[3,'第3步　教学法＋复盘'],[4,'第4步　从头到尾独立重做']]){

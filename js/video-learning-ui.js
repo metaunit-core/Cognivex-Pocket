@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-diag.1-1707a3517908", "d56e4f6bd570fa4d660a5b9aef2e13deca619cf4a575bfd27cd7ec12749e4fce");
+globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-diag.1-f5c486b7e110", "6301840182b1eecc7bc40e84704090da9876cc09e6c1361a32453a80c9bca2c0");
 (function (global) {
   'use strict';
   const model=global.PocketVideoLearning;
@@ -199,7 +199,7 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
     const copy=button('',copyPrompt,'question-essay-copy');template.append(...(compact?[copy,status]:[fold,copy,status]));
     const record={template,fold,copy,reading,imitation,content,container,reflection,guideHost};reflectionReadOnly.set(copy,record);reflectionReadOnly.set(reading,record);
     let timer=0,epoch=0,copying=false;
-    function paint(success=false){copy.classList.toggle('is-copied',success);copy.replaceChildren(questionIcon(success?'check':'copy'),document.createTextNode(success?'已复制':compact?'复制提问词':'复制提问模板'));}
+    function paint(success=false){copy.classList.toggle('is-copied',success);copy.replaceChildren(questionIcon(success?'check':'copy'),document.createTextNode(success?'已复制':compact?(typeof compact==='string'?compact:'复制提问词'):'复制提问模板'));}
     function reset(){epoch++;global.clearTimeout(timer);timer=0;copying=false;paint();status.textContent='';status.hidden=true;}
     function fallback() {
       const field=element('textarea');field.value=text;field.readOnly=true;field.tabIndex=-1;field.setAttribute('aria-label','临时复制提问模板');field.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;font-size:16px;';
@@ -313,8 +313,6 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
       loopNote('重做失败，继续循环','定位新的卡点，循环第1—4步，直到独立做对。'));
     const aiHost=failed.querySelector('.question-final-steps > li:nth-child(2) > div');
     aiHost.append(global.PocketStudyGuides.ui.aiStepCard(undefined,node=>node.parentElement===aiHost && failed.contains(aiHost) && failed.closest('#video-learning-system')===page));
-    const retry=button('',()=>go('mark'),'question-retry');retry.append(questionIcon('undo'),document.createTextNode('回到标注问题'));
-    failed.append(retry,element('p','小问题直接在当前步骤解决，必要时返回标注问题。','question-result-note'));
     const success=card();success.classList.add('question-teaching-success');success.append(line('教学与重做成功','check'));
     const standards=element('div','','question-subcard question-result-standards');
     ['能独立讲清楚解题思路','能独立完成解题过程'].forEach(text=>{const row=element('p');row.append(questionIcon('tick'),document.createTextNode(text));standards.append(row);});

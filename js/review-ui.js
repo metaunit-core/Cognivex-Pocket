@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/review-ui.js", "2026.12.06-archive-diag.1-1707a3517908", "d36a7dfb6c4cdf60b5b6ed168457700f774c7fd9fa8258e5e8fcc6868f40a96d");
+globalThis.PocketBuild?.register("js/review-ui.js", "2026.12.06-archive-diag.1-f5c486b7e110", "c09cf65f15536b6c47b2b9499e6afb78906ae8f6866d8876068f1e5da9fa99dc");
 (function (global) {
   'use strict';
   let videoPage, videoSources=[], videoStateApi;
@@ -375,24 +375,21 @@ step('4、边看边速记（一个字：快！）', [['优先检查课前问题�
       }
       const help=fold('做不出旧做法/学习新做法','help','basic-review-help');
       const optionalArchive=fold('','optionalArchive','basic-review-optional-archive'),archiveLabel=element('span');archiveLabel.append(element('strong','选做 · 学习过程存档'),element('small','按需整理有学习价值的内容。'));optionalArchive.wrapper.querySelector('button').append(assistanceIcon('archive'),archiveLabel);
-      const steps=[['截图 · 精准提问','截图，按模板向 AI 提问自己的卡点。'],
-        ['持续提问 · 理解断点','对看不懂的地方继续提问，直到理解。'],
-        ['理解性抄写 · 模仿熟悉','对照答案，边理解、边抄写，熟悉完整的解题思考过程。'],
-        ['独立口述 · 动手重做','能够独立完整口述思考过程后，再动手重做。'],
-        ['循环补强','循环第 1—4 步，直到独立做对。'],
-        ['整理学会的过程','按模板让 AI 整理聊天记录，总结学会的过程。'],
-        ['OneNote 存档','将题目截图与学会的过程存档至 OneNote。']];
-      let timeline=element('div','','basic-review-timeline');help.body.append(timeline);
-      steps.forEach(([title,text],index)=>{
-        if (index===4) {
-          const loop=element('aside','','basic-review-loop'),heading=element('h6','⑤ '+title);
-          heading.prepend(assistanceIcon('repeat'));loop.append(heading,element('p',text));help.body.append(loop,element('hr'));
-          timeline=element('div','','basic-review-timeline');optionalArchive.body.append(timeline);help.body.append(optionalArchive.wrapper);return;
-        }
-        const step=element('div','','basic-review-step'),content=element('div','','basic-review-step-content');
-        if(index===2)step.className+=' study-card study-gold understanding-copy';
-        content.append(element('strong',title),element('p',text));step.append(element('span',['①','②','③','④','⑤','⑥','⑦'][index],'basic-review-number'),content);if(index===6)timeline.append(element('hr'));timeline.append(step);if(index===1){const aiTimeline=timeline;aiTimeline.append(global.PocketStudyGuides.ui.aiStepCard(undefined,node=>node.parentElement===aiTimeline && aiTimeline.parentElement===help.body && task.contains(help.body) && task.isConnected && basicReviewKey===options.guidanceKey));}
-      });
+      const guide=global.PocketStudyGuides,ui=guide.ui;
+      const currentHelp=()=>task.isConnected && task.contains(help.body) && basicReviewKey===options.guidanceKey;
+      const videoHelp=ui.fold('① 看视频（选做）','blue','play','快速回看 · 找回思路');
+      const aiHelp=ui.fold('② AI 精准补强','blue','messages','定位卡点 · 逐步突破');
+      const copyHelp=ui.fold('③ 理解性抄写（按需）','gold','pen','模仿熟悉 · 消化思路');
+      function branches(items){const row=element('div','','basic-help-results');items.forEach(([title,lines,tone,graphic])=>{const box=ui.card(title,'',tone,graphic);lines.forEach(text=>box.append(text==='—'?element('hr'):element('p',text)));row.append(box);});return row;}
+      videoHelp.body.append(element('p','倍速播放，拉动进度条，只看自己不懂的地方。'),ui.flow([['快速回看视频','blue'],['独立口述思考过程','blue'],['动手独立重做','blue']]),branches([['独立做对',['↓','心得迭代'],'green','check'],['仍然不会',['↓','AI 精准补强'],'gold','refresh']]));
+      aiHelp.body.append(element('h4','截图 · 精准提问'),element('p','截图，告诉 AI 自己具体卡在哪里。'),element('hr'),element('h4','持续提问 · 理解断点'),element('p','哪里不懂就问哪里，理解后立即尝试自己继续做。'),ui.aiStepCard(undefined,node=>node.parentElement===aiHelp.body && aiHelp.node.parentElement===help.body && currentHelp()),element('p','能够独立做对，就不需要继续补强。','basic-help-success'));
+      copyHelp.body.append(element('p','如果已经理解，但还不能独立复现思考过程，就对照答案，边理解、边抄写，熟悉自己不熟练的部分。'),element('hr'),element('p','局部不熟悉就抄局部，整体不熟悉再抄完整过程。','basic-help-gold'));
+      help.body.classList.add('basic-help-guidance');
+      help.body.append(ui.card('补强原则','哪里不会就补哪里，不需要每次都走完整个流程。只要能够独立做对，就可以进入心得迭代。','gold'),videoHelp.node,aiHelp.node,copyHelp.node,ui.card('④ 独立口述 · 动手重做','脱离答案，独立口述完整的思考过程，再动手重做整道题。','blue','brain'),ui.arrow(),branches([['仍然不会',['找到新的卡点','返回对应环节补强','—','再次独立重做'],'red','refresh'],['独立做对',['完成本次补强','不再重复无效操作','—','进入心得迭代'],'green','check']]));
+      for(const nested of [videoHelp,aiHelp,copyHelp])guide.bindInline(nested.node,()=>nested.node.parentElement===help.body && currentHelp());
+      const archiveTimeline=element('div','','basic-review-timeline');
+      [['整理学会的过程','按模板让 AI 整理聊天记录，总结学会的过程。'],['OneNote 存档','将题目截图与学会的过程存档至 OneNote。']].forEach(([title,text],index)=>{const step=element('div','','basic-review-step'),content=element('div','','basic-review-step-content');content.append(element('strong',title),element('p',text));step.append(element('span',index?'⑦':'⑥','basic-review-number'),content);if(index)archiveTimeline.append(element('hr'));archiveTimeline.append(step);});
+      optionalArchive.body.append(archiveTimeline);help.body.append(optionalArchive.wrapper);
       const insight=fold('02 心得迭代','insight','basic-review-insight'),insightSteps=element('ol');
       const firstInsight=element('li'),firstInsightText=element('div');
       firstInsightText.append(document.createTextNode('查看已有的 '),element('strong','OneNote 存档'),document.createTextNode('及'),element('strong','手写思考过程'),document.createTextNode('。'));

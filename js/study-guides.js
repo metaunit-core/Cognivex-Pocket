@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.1-1707a3517908", "99eae84db53f06b5927096189d7bac615ef0bb849bf16d20b48e2bc14e5ac214");
+globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.1-f5c486b7e110", "f56a0d33c5fb02b5d7ac209630e2803b2916db196a75d0c23e9c73019cfdc617");
 (function (global) {
   'use strict';
   const copyPrompt = '我现在正在利用零碎时间抄写学习资料，遇到了一个不理解的地方。\n\n请只针对我当前提出的问题，按照最简单、直观、口语化的方式进行解释，讲清楚为什么，以及这一步是如何得到的。\n\n如果需要补充基础知识，只补充解决当前疑问所必需的内容。\n\n不要深度拓展，不要延伸其他知识点，不要重新讲解整道题目或完整知识体系。\n\n以让我快速理解当前疑问、能够继续抄写为目标。\n\n如果信息不足，请直接指出需要我补充什么，不要猜测或编造。';
@@ -57,7 +57,7 @@ globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.
     const stem=16+branch.length*14,start=positionY-14;
     leaves.forEach((text,index)=>{line(svg,`M${stem} ${start}V${positionY+18}h16`);svgNode(svg,text,32+branch.length*14,positionY,260-branch.length*14,index===leaves.length-1?'gold':'blue');positionY+=50;});return svg;
   }
-  function template(host,text,title) {const result=global.PocketVideoLearningUI.createGuideTemplate(host,text,title);templates.set(result.template,{host,reset:result.reset});host.append(result.template);return result;}
+  function template(host,text,title,compact=false) {const result=global.PocketVideoLearningUI.createGuideTemplate(host,text,title,compact);templates.set(result.template,{host,reset:result.reset});host.append(result.template);return result;}
   function registerTree(root) {for(const node of [root,...root.querySelectorAll('*')])parents.set(node,node.parentElement);}
   function registerEntry(node,parent=node.parentElement,isCurrent=()=>true) {registerTree(node);entries.set(node,{parent,isCurrent});}
   function bindInline(root,isCurrent) {

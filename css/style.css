@@ -2402,5 +2402,25 @@ button.video-path-card { cursor:pointer; }
 #study-planning .planning-timeline li{position:relative;padding:0 0 20px 12px}
 #study-planning .planning-timeline li::before{content:'';position:absolute;left:-21px;top:6px;width:9px;height:9px;border-radius:50%;background:#9DBBE8}
 #study-planning .study-green h3{color:#88CCAD}
+.basic-help-guidance .study-fold{margin:12px 0;border:1px solid #526F93;border-radius:12px;background:#192536;padding:0;color:#C4CEDD}
+.basic-help-guidance .study-fold.study-gold{background:#302719;border-color:#B89448}
+.basic-help-guidance .study-fold > summary{display:flex;align-items:center;gap:10px;padding:14px;cursor:pointer;color:#9DBBE8;list-style:none}
+.basic-help-guidance .study-fold.study-gold > summary{color:#E8BF62}
+.basic-help-guidance .study-fold-label{display:flex;flex-direction:column;gap:5px}
+.basic-help-guidance .study-fold-label small{color:#8793A5}
+.basic-help-guidance .study-fold-body{padding:0 14px 14px}
+.basic-help-guidance svg{width:22px;height:22px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.7}
+.basic-help-guidance .study-card{padding:14px;border:1px solid #526F93;border-radius:12px;background:#192536;margin:12px 0}
+.basic-help-guidance .study-card h3{display:flex;align-items:center;gap:8px;font-size:16px;color:inherit}
+.basic-help-guidance .study-gold{background:#302719;border-color:#B89448;color:#E8BF62}
+.basic-help-guidance .study-red{background:#352025;border-color:#80505A;color:#E2A0A7}
+.basic-help-guidance .study-green{background:#1C3028;border-color:#426F59;color:#88CCAD}
+.basic-help-guidance .study-flow,.basic-help-guidance .study-arrow{text-align:center}
+.basic-help-guidance .study-arrow{color:#8793A5}
+.basic-help-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch}
+.basic-help-results .study-card{min-width:0;text-align:center;overflow-wrap:anywhere}
+.basic-help-results .study-card h3{justify-content:center}
+.basic-help-guidance .basic-help-success{color:#88CCAD}.basic-help-guidance .basic-help-gold{color:#E8BF62}
+.knowledge-guide .knowledge-question-copy{margin:0;padding:0;border:0;background:transparent}
 /* pocket-build-css */
-:root { --pocket-running-build: "2026.12.06-archive-diag.1-1707a3517908"; }
+:root { --pocket-running-build: "2026.12.06-archive-diag.1-f5c486b7e110"; }
