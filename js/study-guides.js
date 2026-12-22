@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.1-f5c486b7e110", "f56a0d33c5fb02b5d7ac209630e2803b2916db196a75d0c23e9c73019cfdc617");
+globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.1-7b03209817a2", "f56a0d33c5fb02b5d7ac209630e2803b2916db196a75d0c23e9c73019cfdc617");
 (function (global) {
   'use strict';
   const copyPrompt = '我现在正在利用零碎时间抄写学习资料，遇到了一个不理解的地方。\n\n请只针对我当前提出的问题，按照最简单、直观、口语化的方式进行解释，讲清楚为什么，以及这一步是如何得到的。\n\n如果需要补充基础知识，只补充解决当前疑问所必需的内容。\n\n不要深度拓展，不要延伸其他知识点，不要重新讲解整道题目或完整知识体系。\n\n以让我快速理解当前疑问、能够继续抄写为目标。\n\n如果信息不足，请直接指出需要我补充什么，不要猜测或编造。';

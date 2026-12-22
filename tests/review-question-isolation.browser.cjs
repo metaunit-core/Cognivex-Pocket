@@ -32,36 +32,42 @@ const output=path.resolve(__dirname,'../artifacts/review-question-isolation');
     assert.equal(await button.evaluate(n=>n.outerHTML),await page.evaluate(()=>PocketVideoModes.questionButton().outerHTML));
     await button.click();
     const view=page.locator('#video-learning-system');
-    for(let step=0;step<4;step++){
-     assert.equal(await view.locator('.video-learning-operation > .video-learning-muted, .question-final-heading > .video-learning-muted').textContent(),'当前步骤 '+(step+1)+'/4');
+    for(let step=0;step<5;step++){
+     assert.equal(await view.locator('.video-learning-operation > .video-learning-muted, .question-final-heading > .video-learning-muted').textContent(),'当前步骤 '+(step+1)+'/5');
      assert.equal(await page.evaluate(()=>localStorage.getItem('cognivex-pocket-state')),before,'formal guidance and review task unchanged');
      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'horizontal overflow');
      if([402,768,1280].includes(width))await page.screenshot({path:path.join(output,role+'-'+width+'-step'+(step+1)+'.png'),fullPage:true});
      if(step===0)await view.locator('.question-fusion-next').click();
-     if(step===1)await view.locator('.video-learning-step-actions').getByRole('button',{name:'下一步 →',exact:true}).click();
-     if(step===2)await view.locator('.question-success-next').click();
+     if(step===1){await view.locator('.question-boundary-deep').evaluate(n=>n.open=true);await view.locator('.question-boundary-deep > button').click();
+     }
+     if(step===2)await view.locator('.question-current-mastered').click();
+     if(step===3){
+      await view.locator('.question-cumulative-teaching').click();assert.equal(await view.locator('.question-current-mastered').count(),0);
+      await view.getByRole('button',{name:'返回累积复习',exact:true}).click();await view.locator('.question-cumulative-advance button').nth(1).click();
+     }
+     if(step===4){await view.locator('.question-next-study').click();await view.getByRole('button',{name:'返回最终独立重做',exact:true}).click();}
     }
     await view.locator('.question-new-video').click();
-    assert.equal(await view.locator('.video-learning-operation > .video-learning-muted').textContent(),'当前步骤 1/4');
+    assert.equal(await view.locator('.video-learning-operation > .video-learning-muted').textContent(),'当前步骤 1/5');
     assert.equal(await page.evaluate(()=>localStorage.getItem('cognivex-pocket-state')),before,'new video button preserves formal guidance and review task');
     await view.locator('.question-fusion-next').click();
-    await view.locator('.video-learning-step-actions').getByRole('button',{name:'下一步 →',exact:true}).click();
-    await view.locator('.question-success-next').click();
+    await view.locator('.question-boundary-deep').evaluate(n=>n.open=true);await view.locator('.question-boundary-deep > button').click();
+    await view.locator('.question-current-mastered').click();await view.locator('.question-cumulative-advance button').nth(1).click();
     await view.locator('.question-next-study').click();
     assert.equal(await page.evaluate(()=>localStorage.getItem('cognivex-pocket-state')),before);
     await view.locator('.practice-back').click();await assistance.waitFor({state:'visible'});
     await assistance.locator('.video-path-card').first().click();
-    assert.equal(await view.locator('.video-learning-operation > .video-learning-muted, .question-final-heading > .video-learning-muted').textContent(),'当前步骤 1/4');
+    assert.equal(await view.locator('.video-learning-operation > .video-learning-muted, .question-final-heading > .video-learning-muted').textContent(),'当前步骤 1/5');
     await view.locator('.question-fusion-next').click();
-    await view.locator('.video-learning-step-actions').getByRole('button',{name:'下一步 →',exact:true}).click();
-    await view.locator('.question-success-next').click();
+    await view.locator('.question-boundary-deep').evaluate(n=>n.open=true);await view.locator('.question-boundary-deep > button').click();
+    await view.locator('.question-current-mastered').click();await view.locator('.question-cumulative-advance button').nth(1).click();
     await view.locator('.video-path-primary').click();
-    assert.equal(await page.evaluate(()=>localStorage.getItem('cognivex-pocket-state')),before,'fourth-step grouping must not mutate review task');
+    assert.equal(await page.evaluate(()=>localStorage.getItem('cognivex-pocket-state')),before,'final-step grouping must not mutate review task');
     await page.reload({waitUntil:'networkidle'});
    }
    // Formal entry still persists its own original progress.
    await page.evaluate(()=>{PocketEnvironment.setMode('local-only');PocketVideoLearningUI.open({view:'question',learningMode:'bottomUp'});});
-   await page.locator('#video-learning-system .question-success-next').click();
+   await page.locator('#video-learning-system .question-current-mastered').click();
    assert.equal(await page.evaluate(()=>PocketStorage.loadState().videoLearning.guidance.question),4);
    assert.equal(app.metrics().external,0);assert.deepEqual(app.metrics().errors,[]);
    console.log('PASS '+width+' review/relearning isolation, reset, back, final action and formal save');

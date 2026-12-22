@@ -1,9 +1,9 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/video-learning-modes.js", "2026.12.06-archive-diag.1-f5c486b7e110", "3cffcfc80c48a3a8cb65cf2cfd079a94045e75a1f6b4cccc797babb60055cd7d");
+globalThis.PocketBuild?.register("js/video-learning-modes.js", "2026.12.06-archive-diag.1-7b03209817a2", "e808b90dccfe93fe45d437fe5a10d1072768a4db0d2c74fe722c12f713a9739c");
 (function(global){
   'use strict';
   let api,selectionFromHub=false;
-  const titles={bottomUp:'逐题构建模式',topDown:'整体推进模式'};
+  const titles={bottomUp:'分段推进',topDown:'整体推进模式'};
   const node=(tag,text='',className='')=>{const item=document.createElement(tag);item.textContent=text;item.className=className;return item;};
   function icon(name){
     const paths={blocks:'M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z',layers:'m3 7 9-4 9 4-9 4ZM3 12l9 4 9-4M3 17l9 4 9-4',target:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10M12 11v2',play:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M10 8l6 4-6 4Z',repeat:'M20 8a8 8 0 0 0-14-3L3 8m0-5v5h5M4 16a8 8 0 0 0 14 3l3-3m0 5v-5h-5',right:'m9 5 7 7-7 7',down:'M12 3v18m-6-6 6 6 6-6',check:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M7 12l3 3 7-7'};
@@ -18,12 +18,12 @@ globalThis.PocketBuild?.register("js/video-learning-modes.js", "2026.12.06-archi
   function enter(module,learningMode){global.PocketNavigation.checkpoint();global.PocketVideoLearningUI.open({view:module,learningMode});}
   function grouping(){global.PocketLearning.openHomeGrouping();}
   function questionButton(reviewGuidance=false){
-    const primary=card('逐题突破','',()=>{
+    const primary=card('分段推进','自适应分段 · 累积复习 · 整体达标',()=>{
       global.PocketNavigation.checkpoint();
       global.PocketVideoLearningUI.open({view:'question',learningMode:'bottomUp',...(reviewGuidance?{reviewGuidance:true}:{})});
     },false,'target');
     primary.querySelector('.video-path-heading').lastChild.replaceWith(node('small','主要操作','video-path-muted'));
-    ['01 视频学习','02 逐道题目重做','03 教学法＋复盘','04 从头到尾独立重做'].forEach(text=>primary.append(node('span',text,'video-path-sub')));
+    ['01 视频学习','02 当前部分进度条逐题重做','03 教学法＋复盘','04 累积复习 · 继续推进','05 从头到尾独立重做'].forEach(text=>primary.append(node('span',text,'video-path-sub')));
     primary.append(node('hr'),node('strong','达标标准'),node('span','逐道题目都能够独立重做。'));return primary;
   }
   function groupCard(defaultNext=false){const item=card('进入新增资料分组',defaultNext?'默认下一步':'按照原有学习机制循环训练',grouping,true);item.classList.add('video-path-grouping');if(defaultNext)item.append(node('hr'),node('span','按照原有学习机制循环训练'));return item;}
@@ -33,9 +33,25 @@ globalThis.PocketBuild?.register("js/video-learning-modes.js", "2026.12.06-archi
   }
   function newVideo(learningMode){const item=node('button','开始新视频学习','video-path-new');item.type='button';item.addEventListener('click',()=>{api.save(next=>global.PocketVideoLearning.saveProgress(next,'intro','step',0));enter('intro',learningMode);});return item;}
   function completion(text,learningMode,withOptional=false){const area=node('section','','video-path-completion'),item=card('新旧内容循环推进','',null,true,'check');item.append(node('p',text));const entry=node('button','进入新增资料分组','video-path-primary');entry.type='button';entry.addEventListener('click',grouping);item.append(entry);area.append(item);if(withOptional)area.append(optional(learningMode,true));area.append(newVideo(learningMode));return area;}
+  function selectMode(mode){global.PocketNavigation.checkpoint();open({view:mode});}
   function summary(mode){
-    const bottom=mode==='bottomUp',item=card(titles[mode],bottom?'从局部到整体 · 按需深化':'从整体到局部 · 快速学习',()=>{global.PocketNavigation.checkpoint();open({view:mode});},bottom,bottom?'blocks':'layers');
-    item.append(node('hr'),node('strong','适用场景'),node('span',bottom?'知识陌生、基础不熟练、连续看课容易遗忘，需要学一道、消化一道。':'已有知识基础，能够快速理解老师的讲解，并且可以独立完成多数题目。','video-path-muted'));return item;
+    const bottom=mode==='bottomUp',item=card(titles[mode],bottom?'自适应分段 · 累积复习 · 整体达标':'从整体到局部 · 快速学习',()=>selectMode(mode),bottom,bottom?'blocks':'layers');
+    const scenario=node('span','','video-path-muted');
+    if(bottom)scenario.textContent='知识陌生、基础不熟练，连续看课难以充分消化，需要根据自身能力划分学习范围，逐步掌握、逐渐拓展。';
+    else scenario.append('已有一定知识基础，能够快速理解老师的讲解，适合先建立整体认识，',node('strong','适当拉倍速'),'，再针对薄弱部分进行深入学习。');
+    item.append(node('hr'),node('strong','适用场景'),scenario);return item;
+  }
+  function selectionBasis(){
+    const item=node('section','','video-path-card video-mode-basis'),heading=node('span','','video-path-heading');
+    heading.append(global.PocketStudyGuides.ui.icon('brain'),node('strong','学习模式选择依据'));
+    const choices=node('div','','video-mode-choices');
+    for(const [answer,mode,tone] of [['不能','分段推进','gold'],['能','整体推进','blue']]){
+      const choice=node('div','','video-mode-choice video-mode-choice-'+tone);
+      const button=node('button',mode,'video-mode-shortcut');button.type='button';
+      button.addEventListener('click',()=>selectMode(tone==='gold'?'bottomUp':'topDown'));
+      choice.append(node('strong',answer),node('span','↓'),button);choices.append(choice);
+    }
+    item.append(heading,node('p','连续看课时，我能不能跟上老师的思路，并且记住前面讲过的内容？','video-mode-question'),node('hr'),choices);return item;
   }
   function materialGuide(bodyId='video-boundary-guide-body'){
     const item=node('section','','video-path-card video-path-gold video-boundary-guide');
@@ -73,14 +89,21 @@ globalThis.PocketBuild?.register("js/video-learning-modes.js", "2026.12.06-archi
       const navigationBack=document.getElementById('pocket-back-button');if(navigationBack)global.PocketStudyGuides?.registerEntry(navigationBack,navigationBack.parentElement,()=>global.PocketStudyGuides.active() || current());
     }
     if(mode==='selection'){
-      page.append(node('h2','请选择视频学习模式'),node('p','根据当前的知识基础、理解能力及内容难度，选择适合自己的学习方式。','video-path-muted'),materialGuide(),summary('bottomUp'),summary('topDown'));
-      const auxiliary=node('section','','video-path-auxiliary');global.PocketVideoLearningUI.home(auxiliary,true);page.append(auxiliary);
+      page.append(node('h2','请选择视频学习模式'),node('p','根据当前的知识基础、理解能力及内容难度，选择适合自己的学习方式。','video-path-muted'),materialGuide(),selectionBasis(),summary('bottomUp'),summary('topDown'));
     }else if(mode==='bottomUp'){
-      page.append(node('p','从局部到整体 · 按需深化','video-path-muted'));
+      page.append(node('p','自适应分段 · 累积复习 · 整体达标','video-path-muted'));
       page.append(questionButton(),arrow(),groupCard(true),optional(mode));
     }else{
-      const intro=card('从整体到局部','',null);intro.append(node('p','先建立整体认识，再分段深化，最后针对卡点进行突破。'));page.append(intro);
-      [['intro','阶段一','完整观看视频，建立整体认识。'],['continuous','阶段二','分段理解，检测学习效果。'],['question','阶段三','针对卡住的题目，解决具体问题。']].forEach(([module,stage,text],index)=>{if(index)page.append(arrow());const entry=card(global.PocketVideoLearning.modes[module],text,()=>enter(module,mode));entry.classList.add('video-path-stage');const heading=entry.querySelector('.video-path-heading');heading.firstChild.remove();entry.insertBefore(node('span',stage,'video-path-stage-label'),heading);entry.prepend(node('span',String(index+1).padStart(2,'0'),'video-path-number'));page.append(entry);});page.append(arrow(),groupCard());
+      const intro=card('从整体到局部','',null);intro.append(node('p','先建立整体认识，再通过分段推进深入学习。'));page.append(intro);
+      const stages=[
+        {title:global.PocketVideoLearning.modes.intro,stage:'阶段一',text:'完整观看视频，建立整体认识。',action:()=>enter('intro',mode)},
+        {title:'分段推进',stage:'阶段二',text:'自适应分段 · 累积复习 · 整体达标',action:()=>{global.PocketNavigation.checkpoint();global.PocketVideoLearningUI.open({view:'question',learningMode:'bottomUp',fromTopDown:true});},gold:true}
+      ];
+      stages.forEach(({title,stage,text,action,gold},index)=>{
+        if(index)page.append(arrow());
+        const entry=card(title,text,action,gold);entry.classList.add('video-path-stage');
+        const heading=entry.querySelector('.video-path-heading');heading.firstChild.remove();entry.insertBefore(node('span',stage,'video-path-stage-label'),heading);entry.prepend(node('span',String(index+1).padStart(2,'0'),'video-path-number'));page.append(entry);
+      });page.append(arrow(),groupCard());
     }
     global.PocketNavigation.remember({page:'video-learning-modes',view:mode});global.scrollTo?.(0,0);heading.focus({preventScroll:true});return true;
   }

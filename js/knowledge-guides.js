@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/knowledge-guides.js", "2026.12.06-archive-diag.1-f5c486b7e110", "065f22716ec88f79d4e2d2d4965e3c32b11f1c5426a8e36dba4915f83fd40485");
+globalThis.PocketBuild?.register("js/knowledge-guides.js", "2026.12.06-archive-diag.1-7b03209817a2", "496457f81439f381c06164da52c385d1983015e05fd47111ce11bc7b5aacfa8c");
 (function(global){
   'use strict';
   const guides=global.PocketStudyGuides,ui=guides.ui,text=global.PocketKnowledgeGuideText;
@@ -46,17 +46,33 @@ globalThis.PocketBuild?.register("js/knowledge-guides.js", "2026.12.06-archive-d
     const node=ui.page('知识点学习','自主复述 · 理解记忆 · 做题检测','knowledge-video-page');node.classList.add('knowledge-guide');
     const before=fold('before','01 看视频前 · 自主复述','blue','brain','先尝试自己理解');before.body.append(element('p','尝试用自己的话独立复述：'),listCard('',['① 这个知识点是什么？','② 这个知识点有什么用？']),element('p','将自己无法理解及复述的地方记录下来。'));
     const during=fold('during','02 看视频时 · 带着问题听课','blue','play','对标老师 · 解决疑问');during.body.append(element('p','带着看视频前的两个问题听课。'),listCard('重点关注',['① 老师是如何解释这个知识点的？','② 老师是如何解释这个知识点的用途的？'],'blue'),element('p','重点解决自己在课前自主复述时遇到的问题。'));
-    const after=fold('after','03 看完视频 · AI 理解与检测','blue','sparkles','持续沟通 · 理解记忆 · 独立做题');
-    const ask=fold('ask','① 按模板向 AI 提问','blue','message','知识本质 · 产生原因 · 用途 · 记忆');ask.body.append(element('p','将知识点截图发给 AI，按照专属提问模板进行学习。'),listCard('理解与记忆',['① 这个知识点是什么？','② 为了解决什么问题提出的？','③ 有什么用？','④ 怎么记忆？'],'blue'));prompt(ask.body,'understanding','知识点理解 · 记忆与达标检测');
-    const dialogue=fold('dialogue','② 持续与 AI 互动沟通','blue','messages','精准提问 · 循环理解');dialogue.body.append(element('p','针对不懂的地方不断向 AI 提问，直到自己真正理解。'),loopDiagram([['发现自己不懂的地方','red'],['继续向 AI 精准提问','blue'],['自主理解 · 尝试复述','blue']],'仍然不懂，就继续沟通'),success('真正理解知识点'));
+    const after=fold('after','03 看完视频 · AI 理解与检测','blue','sparkles','自主输出 · 按需补强 · 最低达标');
+    const ask=fold('ask','按模板向 AI 提问','blue','message','知识本质 · 产生原因 · 用途 · 记忆');ask.body.append(element('p','将知识点截图发给 AI，按照专属提问模板进行学习。'),listCard('理解与记忆',['① 这个知识点是什么？','② 为了解决什么问题提出的？','③ 有什么用？','④ 怎么记忆？'],'blue'));prompt(ask.body,'understanding','知识点理解 · 记忆与达标检测');
+    const dialogue=fold('dialogue','持续与 AI 互动沟通','blue','messages','精准提问 · 循环理解');dialogue.body.append(element('p','针对不懂的地方不断向 AI 提问，直到自己真正理解。'),loopDiagram([['发现自己不懂的地方','red'],['继续向 AI 精准提问','blue'],['自主理解 · 尝试复述','blue']],'仍然不懂，就继续沟通'),success('真正理解知识点'));
     dialogue.body.append(global.PocketStudyGuides.ui.aiStepCard('独立完成整个理解与推导过程'));
-    const copying=card('理解性抄写 · 模仿熟悉','看完视频后，对照知识点内容，边理解、边抄写，熟悉知识点的定义、公式及推导过程。','gold','pen');copying.classList.add('understanding-copy');
-    copying.append(element('hr'),element('p','刚看完视频，不可能一下子消化所有知识。先通过理解性抄写慢慢消化，再尝试独立输出。','understanding-copy-note study-gold-text'));
-    const test=fold('test','③ 独立做题检测','gold','target','独立做题 · 补强漏洞 · 首次达标');const questionCopy=template(test.body,questionPrompt,'','AI 出题');questionCopy.template.classList.add('ai-step-copy','knowledge-question-copy');test.body.append(element('hr'));test.body.append(flow([['AI 针对知识点出题','blue'],['自己独立完成全部题目','gold'],['AI 批改 · 核验掌握情况','blue']]),arrow(),results(['存在错题','继续提问','补强知识漏洞','重新做题检测'],['全部独立做对','知识点','第一次达标','进入心得总结'],true));after.body.append(copying,arrow(),ask.node,arrow(),dialogue.node,arrow(),test.node);
-    const first=card('知识点第一次达标标准','','green','target');first.classList.add('knowledge-first');paragraphs(first,['✓ 能够独立、正确地复述知识点。','✓ 理解知识点产生的原因及实际用途。','✓ 能够独立正确完成 AI 出具的检测题目。']);
+    const copying=card('自主讲解 · 对标老师','看着空白讲义上的知识点，回忆老师在课上是怎么讲解的，模仿老师的思考及讲解过程。','gold','pen');copying.classList.add('knowledge-teach-back');
+    const selfExplain=element('section','','knowledge-teach-back-output');selfExplain.append(element('p','不看老师的笔记','study-secondary'),icon('brain'),element('strong','一边讲解，一边写笔记'),element('p','可选择录音，记录自己的讲解过程','study-secondary'),arrow());
+    const compare=card('对标老师的笔记','将自己边讲边写的笔记与老师的笔记进行对比。','dark','file');compare.classList.add('knowledge-teach-back-compare');compare.querySelector('h3 svg').replaceWith(icon('file'));
+    const locate=element('div','','study-columns knowledge-teach-back-locate');
+    const error=card('哪里有问题？','理解及推导错误','red','help'),missing=card('哪里有遗漏？','知识及思考断点','red','listFilter');
+    [error,missing].forEach(item=>item.classList.add('knowledge-teach-back-issue'));locate.append(error,missing);
+    copying.append(selfExplain,compare,locate,element('hr'),element('p','先尝试独立输出，再对标老师，找到自己真正需要补强的地方。','study-gold-text knowledge-teach-back-goal'));
+    const test=fold('test','独立做题检测','gold','target');const questionCopy=template(test.body,questionPrompt,'','AI 出题');questionCopy.template.classList.add('ai-step-copy','knowledge-question-copy');test.body.append(element('hr'));test.body.append(flow([['AI 针对知识点出题','blue'],['自己独立完成全部题目','gold'],['AI 批改 · 核验掌握情况','blue']]));
+    const explain=fold('explain','自主讲解 · 对标老师','gold','pen');
+    explain.body.append(...[...copying.children].slice(1));
+    function minimum(part,number,requirement){
+      part.node.querySelector('.study-fold-label').prepend(element('small','最低达标 '+number,'knowledge-minimum-label'));
+      const wrapper=element('section','','study-card study-gold knowledge-minimum');
+      wrapper.append(part.node,element('hr'),element('p',requirement,'knowledge-minimum-requirement'));return wrapper;
+    }
+    const strengthen=card('未达标 · 按需补强','任意一个标准未达到，就针对问题选择以下补强操作。','dark','refresh');strengthen.classList.add('knowledge-strengthen');
+    const cycle=element('div','','knowledge-centered knowledge-strengthen-cycle');cycle.append(icon('refresh'),element('strong','重新讲解或独立做题'),element('p','循环补强，直到两个标准均已达到'));
+    strengthen.append(ask.node,dialogue.node,element('hr'),cycle);
+    const first=element('section','','study-card study-green knowledge-first knowledge-centered');first.append(icon('check'),element('strong','两个标准均已达到'),element('strong','知识点最低达标'),element('p','进入学习心得总结'));
+    after.body.append(minimum(explain,'01','能够独立边讲边写，完整复现老师的知识内容及讲解思路，无实质性错误及遗漏。'),arrow(),minimum(test,'02','能够独立正确完成 AI 针对该知识点出的全部检测题目。'),arrow(),strengthen,arrow(),first);
     const reflection=fold('reflection','04 学习心得总结','gray','pen','根据理解难度 · 自主选择');reflection.node.classList.add('knowledge-gold-heading');reflection.body.append(element('p','根据实际理解过程，自主选择总结方式。'));
     const quick=fold('quick','A 理解较快 · 一句话心得','blue','message','轻量总结 · 提炼核心收获');quick.body.append(element('p','与 AI 沟通后，能够较快理解知识点，并独立做对检测题目。'),card('用一句口语化的话总结','这个知识点的本质是什么？有什么值得记住的收获？','dark'),element('p','无需完整手写思考过程。','study-secondary'));reflection.body.append(quick.node,videoWriting());
-    node.append(global.PocketVideoModes.materialGuide('knowledge-video-boundary-guide-body'),before.node,arrow(),during.node,arrow(),after.node,arrow('',true),first,arrow(),reflection.node,arrow('',true),finalStandard());return node;
+    node.append(global.PocketVideoModes.materialGuide('knowledge-video-boundary-guide-body'),before.node,arrow(),during.node,arrow(),after.node,arrow(),reflection.node,arrow('',true),finalStandard());return node;
   }
   function reviewFailure() {
     const failure=fold('failure','默写失败','red','refresh','分析原因 · 局部补强');

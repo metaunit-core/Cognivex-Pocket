@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/relearning.js", "2026.12.06-archive-diag.1-f5c486b7e110", "06ec18aa300ae24f0cbbbb5812b620cf3ef0bcfebe520bd57899dca125839e6a");
+globalThis.PocketBuild?.register("js/relearning.js", "2026.12.06-archive-diag.1-7b03209817a2", "06ec18aa300ae24f0cbbbb5812b620cf3ef0bcfebe520bd57899dca125839e6a");
 (function (global) {
   'use strict';
   const clone = value => JSON.parse(JSON.stringify(value));

@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/focus-review-ui.js", "2026.12.06-archive-diag.1-f5c486b7e110", "f389f7f71480493999c083dec129367e5540c61679b81b940d300ffe7d54fb63");
+globalThis.PocketBuild?.register("js/focus-review-ui.js", "2026.12.06-archive-diag.1-7b03209817a2", "f389f7f71480493999c083dec129367e5540c61679b81b940d300ffe7d54fb63");
 (function (global) {
   'use strict';
   const model = global.PocketFocusReview;
