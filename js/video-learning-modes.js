@@ -1,8 +1,11 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/video-learning-modes.js", "2026.12.06-archive-diag.1-7b03209817a2", "e808b90dccfe93fe45d437fe5a10d1072768a4db0d2c74fe722c12f713a9739c");
+globalThis.PocketBuild?.register("js/video-learning-modes.js", "2026.12.06-archive-diag.1-d9fd8ff7844f", "6d2ca532c602c202cefa216421cf7ffb37a238e15ba97a88dfcfa7d307bfa818");
 (function(global){
   'use strict';
   let api,selectionFromHub=false;
+  const review=()=>global.PocketStudyGuides?.reviewContext();
+  const action=(node,callback,business=false)=>global.PocketStudyGuides?.reviewAction(node,callback,business) || callback;
+  function saveGuidance(change){const context=review();if(context)change(context.state);else api.save(change);}
   const titles={bottomUp:'分段推进',topDown:'整体推进模式'};
   const node=(tag,text='',className='')=>{const item=document.createElement(tag);item.textContent=text;item.className=className;return item;};
   function icon(name){
@@ -11,7 +14,7 @@ globalThis.PocketBuild?.register("js/video-learning-modes.js", "2026.12.06-archi
   }
   function card(title,subtitle,action,gold=false,graphic='layers'){
     const item=node(action?'button':'section','','video-path-card'+(gold?' video-path-gold':'')),heading=node('span','','video-path-heading');
-    if(action){item.type='button';item.addEventListener('click',action);}
+    if(action){item.type='button';item.addEventListener('click',global.PocketStudyGuides?.reviewAction(item,action,action===grouping) || action);}
     heading.append(icon(graphic),node('strong',title));if(action)heading.append(icon('right'));item.append(heading);if(subtitle)item.append(node('span',subtitle,'video-path-muted'));return item;
   }
   const arrow=()=>{const item=node('div','','video-path-arrow');item.append(icon('down'));return item;};
@@ -31,8 +34,8 @@ globalThis.PocketBuild?.register("js/video-learning-modes.js", "2026.12.06-archi
     const area=node('section','','video-path-optional'),heading=node('h3','可选深化操作');if(!short)heading.append(node('small','按需执行'));area.append(heading,node('p','根据实际掌握程度自主选择，不必全部执行。','video-path-muted'));
     area.append(card('分段看＋独立重做',short?'关联组题 · 深化理解 · 查漏补缺':'需要进一步理解一组题目之间的联系时使用。',()=>enter('continuous',learningMode)),card('知识模块速通',short?'完整重看 · 整体整合 · 模仿思维':'需要整体整合知识、深化理解、模仿老师思维时使用。',()=>enter('intro',learningMode),false,'repeat'));return area;
   }
-  function newVideo(learningMode){const item=node('button','开始新视频学习','video-path-new');item.type='button';item.addEventListener('click',()=>{api.save(next=>global.PocketVideoLearning.saveProgress(next,'intro','step',0));enter('intro',learningMode);});return item;}
-  function completion(text,learningMode,withOptional=false){const area=node('section','','video-path-completion'),item=card('新旧内容循环推进','',null,true,'check');item.append(node('p',text));const entry=node('button','进入新增资料分组','video-path-primary');entry.type='button';entry.addEventListener('click',grouping);item.append(entry);area.append(item);if(withOptional)area.append(optional(learningMode,true));area.append(newVideo(learningMode));return area;}
+  function newVideo(learningMode){const item=node('button','开始新视频学习','video-path-new');item.type='button';item.addEventListener('click',action(item,()=>{saveGuidance(next=>global.PocketVideoLearning.saveProgress(next,'intro','step',0));enter('intro',learningMode);}));return item;}
+  function completion(text,learningMode,withOptional=false){const area=node('section','','video-path-completion'),item=card('新旧内容循环推进','',null,true,'check');item.append(node('p',text));const entry=node('button','进入新增资料分组','video-path-primary');entry.type='button';entry.addEventListener('click',action(entry,grouping,true));item.append(entry);area.append(item);if(withOptional)area.append(optional(learningMode,true));area.append(newVideo(learningMode));return area;}
   function selectMode(mode){global.PocketNavigation.checkpoint();open({view:mode});}
   function summary(mode){
     const bottom=mode==='bottomUp',item=card(titles[mode],bottom?'自适应分段 · 累积复习 · 整体达标':'从整体到局部 · 快速学习',()=>selectMode(mode),bottom,bottom?'blocks':'layers');
@@ -48,7 +51,7 @@ globalThis.PocketBuild?.register("js/video-learning-modes.js", "2026.12.06-archi
     for(const [answer,mode,tone] of [['不能','分段推进','gold'],['能','整体推进','blue']]){
       const choice=node('div','','video-mode-choice video-mode-choice-'+tone);
       const button=node('button',mode,'video-mode-shortcut');button.type='button';
-      button.addEventListener('click',()=>selectMode(tone==='gold'?'bottomUp':'topDown'));
+      button.addEventListener('click',action(button,()=>selectMode(tone==='gold'?'bottomUp':'topDown')));
       choice.append(node('strong',answer),node('span','↓'),button);choices.append(choice);
     }
     item.append(heading,node('p','连续看课时，我能不能跟上老师的思路，并且记住前面讲过的内容？','video-mode-question'),node('hr'),choices);return item;
@@ -78,12 +81,13 @@ globalThis.PocketBuild?.register("js/video-learning-modes.js", "2026.12.06-archi
   }
   function open(view={}){
     if(!api)return false;
+    const context=review();
     const mode=Object.hasOwn(titles,view.view)?view.view:'selection';
-    if(mode!=='selection')api.save(next=>{const model=global.PocketVideoLearning;model.records(next);if(!next.videoLearning?.guidance)model.saveProgress(next,'intro','step',0);next.videoLearning.guidance.learningMode=mode;});
-    global.PocketNavigation.hideTools();document.getElementById('pocket-main').hidden=true;
-    let page=document.getElementById('video-learning-modes');if(!page){page=node('main','','practice-tool video-path-page');page.id='video-learning-modes';document.body.append(page);}page.hidden=false;
-    const back=node('button','← 返回','practice-back');back.type='button';back.addEventListener('click',()=>{if(!backToHub())global.PocketNavigation.back();});const heading=node('h1',titles[mode]||'做题学习');heading.tabIndex=-1;page.replaceChildren(back,heading);
-    if(mode==='selection'){
+    if(mode!=='selection')saveGuidance(next=>{const model=global.PocketVideoLearning;model.records(next);if(!next.videoLearning?.guidance)model.saveProgress(next,'intro','step',0);next.videoLearning.guidance.learningMode=mode;});
+    if(!context){global.PocketNavigation.hideTools();document.getElementById('pocket-main').hidden=true;}
+    let page=context?null:document.getElementById('video-learning-modes');if(!page){page=node('main','','practice-tool video-path-page');page.id='video-learning-modes';if(!context)document.body.append(page);}page.hidden=false;
+    const back=node('button','← 返回','practice-back');back.type='button';back.addEventListener('click',action(back,()=>{if(context)return global.PocketStudyGuides.back();if(!backToHub())global.PocketNavigation.back();}));const heading=node('h1',titles[mode]||'做题学习');heading.tabIndex=-1;page.replaceChildren(back,heading);
+    if(mode==='selection' && !context){
       const current=()=>selectionFromHub && !page.hidden && global.PocketNavigation.current().page==='video-learning-modes' && global.PocketNavigation.current().view==='selection';
       global.PocketStudyGuides?.registerEntry(back,page,current);
       const navigationBack=document.getElementById('pocket-back-button');if(navigationBack)global.PocketStudyGuides?.registerEntry(navigationBack,navigationBack.parentElement,()=>global.PocketStudyGuides.active() || current());
@@ -105,9 +109,9 @@ globalThis.PocketBuild?.register("js/video-learning-modes.js", "2026.12.06-archi
         const heading=entry.querySelector('.video-path-heading');heading.firstChild.remove();entry.insertBefore(node('span',stage,'video-path-stage-label'),heading);entry.prepend(node('span',String(index+1).padStart(2,'0'),'video-path-number'));page.append(entry);
       });page.append(arrow(),groupCard());
     }
-    global.PocketNavigation.remember({page:'video-learning-modes',view:mode});global.scrollTo?.(0,0);heading.focus({preventScroll:true});return true;
+    if(context)global.PocketStudyGuides.presentReviewPage(page);else global.PocketNavigation.remember({page:'video-learning-modes',view:mode});global.scrollTo?.(0,0);heading.focus({preventScroll:true});return true;
   }
-  function openFromHub(){selectionFromHub=true;return open({view:'selection'});}
+  function openFromHub(){if(!review())selectionFromHub=true;return open({view:'selection'});}
   function backToHub(){const page=document.getElementById('video-learning-modes'),view=global.PocketNavigation.current();if(!selectionFromHub || page?.hidden!==false || view.page!=='video-learning-modes' || view.view!=='selection')return false;selectionFromHub=false;global.PocketNavigation.back();global.PocketStudyGuides.openVideo();return true;}
   document.getElementById('pocket-home-button')?.addEventListener('click',()=>{selectionFromHub=false;});
   global.PocketVideoModes=Object.freeze({attach:bridge=>{api=bridge;},open,openFromHub,backToHub,enter,optional,completion,card,node,grouping,materialGuide,questionButton});

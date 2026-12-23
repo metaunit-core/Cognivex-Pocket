@@ -8,9 +8,9 @@ async function run(){
   const app=await fixture(width),{page,view}=app;
   try{
    await page.evaluate(()=>{PocketEnvironment.setMode('local-only');const state=PocketStorage.loadState();PocketVideoLearning.saveProgress(state,'question','step',0);PocketStorage.saveState(state);PocketSyncMemory.apply(state,{deferNavigation:true});PocketVideoModes.open({view:'selection'});});
-   const modeEntry=page.locator('#video-learning-modes > .video-path-card').filter({hasText:'分段推进'});
+   const modeEntry=page.locator('#video-learning-modes > button.video-path-card').filter({hasText:'分段推进'});
    assert.ok((await modeEntry.textContent()).includes('自适应分段 · 累积复习 · 整体达标'));await modeEntry.click();
-   await page.locator('#video-learning-modes > .video-path-card').filter({hasText:'分段推进'}).click();
+   await page.locator('#video-learning-modes > button.video-path-card').filter({hasText:'分段推进'}).click();
    const heading=view.locator('.video-learning-operation > h2,.question-final-heading > h2'),actions=view.locator('.video-learning-step-actions');
    const shot=async name=>{if([402,768,1280].includes(width)){await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:path.join(output,name+'-'+width+'.png'),fullPage:true});}};
    const inspect=async()=>{assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.ok(await view.evaluate(node=>node.scrollWidth<=node.clientWidth));};

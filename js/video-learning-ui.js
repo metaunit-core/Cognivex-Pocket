@@ -1,16 +1,19 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-diag.1-7b03209817a2", "ca52ed7442ca63636056d6ffe10d343eee8bb73e1e6e2f5db59c23e891f9e09c");
+globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-diag.1-d9fd8ff7844f", "1bc099a5a89282af4f5f8c59fa3465aa512e1e0402589f0a925de6f2789dae23");
 (function (global) {
   'use strict';
   const model=global.PocketVideoLearning;
   const reflectionEssayPrompt = "请完整回顾我们关于这道题的交流记录，结合我的疑问、想法、解题过程、遇到的卡点及最终的理解，模仿我的思考方式和语言表达习惯，以第一人称写一篇解题思考过程小论文。\n\n请严格按照以下格式整理：\n\n一、简单概括\n\n01｜核心题型问题\n\n用一句话概括这道题背后需要解决的核心题型问题。\n\n不要复述具体题目或求解目标，而是从具体题目中抽象出具有通用性、迁移价值的一类问题，明确这道题的学习能够帮助我解决以后遇到的什么类型的问题。\n\n概括应简单、准确、具体，既不要局限于本题，也不要过度抽象。\n\n02｜解题方法\n\n用简单、准确的词语分别概括：\n\n* 我的做法（如果有）\n* 老师的做法\n\n03｜一句话心得\n\n用一句简单、口语化、具有迁移价值的话，总结本题最值得积累的做题经验。\n\n二、手写思考过程\n\n按照真实的思考和理解顺序，以第一人称还原：\n\n* 我最初是如何观察题目、寻找切入点并展开思考的？\n* 我的做法及具体思考过程是什么？\n* 我在哪里卡住了？卡住的原因是什么？\n* 我是如何解决这些关键问题并逐步弄懂的？\n* 老师的做法是什么？每一步为什么可以这样做？\n* 老师为什么能够想到这种做法？从题目的哪些特征出发，可以自然想到这个突破口？\n\n重点还原思考过程，而不是单纯罗列解题步骤。保留有价值的疑问、想法、关键推导和认知突破，省略重复交流及无关内容。\n\n三、对比与思维提升\n\n01｜思维差距\n\n我的想法与老师的想法有什么区别？如果存在差距，具体体现在哪里？\n\n02｜差距产生的原因\n\n为什么老师能够想到，而我当时没有想到？是知识掌握、题目观察、知识调用、思维方式，还是解题经验方面的差异？\n\n03｜思维补强\n\n我应该补足哪些知识或思维上的漏洞？以后遇到类似的陌生题目，应该如何观察和思考，才能逐渐具备老师那样的解题能力？\n\n04｜考场做法选择\n\n客观比较我的做法和老师的做法，从思路识别难度、计算量、解题速度、错误风险及实际掌握程度等方面，判断哪种做法更适合考场使用，并说明原因。\n\n整理要求\n\n* 严格依据真实的交流记录，不要编造我没有产生过的想法。\n* 区分我自主想到的内容、老师提供的做法和 AI 引导后理解的内容。\n* 对老师为什么能够想到的分析，应基于解法和题目特征进行合理还原，不要将推测当成老师真实的思考过程。\n* 客观评价我的做法，不要盲目附和我，也不要默认老师的做法一定更好。\n* 如果我的思维已经足够合理、高效，请直接肯定，不要为了找问题而找问题。\n* 如果某部分没有相关记录，请如实说明，不要强行补充。\n* 请先自行梳理并核验，再进行整理。\n\n语言自然、口语化、精准、易懂，符合人的真实思考和理解顺序，像我自己理解题目后写下的思考笔记，而不是 AI 生成的标准答案。\n\n始终以强化独立解题能力、构建解题思维体系和提高考试得分能力为目标。";
   const reflectionReadOnly = new WeakMap();
   const explorationReadOnly = new WeakMap();
-  let api,page,segmentSelection=0;
+  let api,activePage,segmentSelection=0;
+  const review=()=>global.PocketStudyGuides?.reviewContext();
+  function selectedSegment(value){const context=review();if(value!==undefined){if(context)context.segmentSelection=value;else segmentSelection=value;}return context?context.segmentSelection || 0:segmentSelection;}
+  function saveGuidance(change){const context=review();if(context)change(context.state);else api.save(change);}
   let questionFoldKey, questionFolds = {}, questionFoldReader, videoFoldReader;
   const element=(tag,text='',className='')=>{const node=document.createElement(tag);node.textContent=text;if(className)node.className=className;return node;};
-  const button=(text,action,className='secondary')=>{const node=element('button',text,className);node.type='button';node.addEventListener('click',action);return node;};
-  const recallTemplateEntry=()=>button('查看 AI 提问模板',()=>global.PocketNavigation.navigate({page:'training',view:'recall-template'}),'secondary video-recall-template-entry');
+  const button=(text,action,className='secondary')=>{const node=element('button',text,className);node.type='button';node.addEventListener('click',global.PocketStudyGuides?.reviewAction(node,action,className==='video-module-review') || action);return node;};
+  const recallTemplateEntry=()=>button('查看 AI 提问模板',()=>review()?global.PocketStudyGuides.openReviewTemplate():global.PocketNavigation.navigate({page:'training',view:'recall-template'}),'secondary video-recall-template-entry');
   function masteryCard() {
     const card=element('section','','video-mastery-card'),heading=element('div','','video-mastery-heading');
     const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -54,7 +57,7 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
       try{global.PocketLearning.openHomeGrouping();}catch(error){notice.textContent=error.message;}
     },'video-module-review'));
     area.append(reminder,button('开始新视频学习',()=>{
-      try{api.save(next=>model.saveProgress(next,'intro','step',0));segmentSelection=0;open({view:'intro',...(learningMode?{learningMode}:{})});}
+      try{saveGuidance(next=>model.saveProgress(next,'intro','step',0));selectedSegment(0);open({view:'intro',...(learningMode?{learningMode}:{})});}
       catch(error){notice.textContent=error.message;}
     }),notice);return area;
   }
@@ -144,7 +147,7 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
     };
     Object.entries(model.modes).forEach(([mode,title],index)=>{
       const buttonTitle=title;
-      const entry=button('',()=>{segmentSelection=0;global.PocketNavigation.checkpoint();open({view:mode});});
+      const entry=button('',()=>{selectedSegment(0);global.PocketNavigation.checkpoint();open({view:mode});});
       const titleRow=element('span','','video-mode-heading');titleRow.append(modeIcon(mode),element('strong',buttonTitle));
       entry.setAttribute('aria-label',buttonTitle);entry.append(element('span',String(index+1).padStart(2,'0'),'video-mode-number'),titleRow,element('span',descriptions[mode],'video-mode-description'));actions.append(entry);
       if(mode==='intro'){
@@ -181,14 +184,14 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
   function isExplorationReadOnlyInteraction(event){
     if(event.type!=='click' || event.target?.closest?.('button,a,summary,input,textarea,select,[contenteditable]'))return false;
     const record=explorationReadOnly.get(event.target);
-    return !!record && record.hint.contains(event.target) && record.hint.parentElement===record.explore && record.explore.parentElement===record.body && record.body.closest('#video-learning-system')===page && record.body.isConnected;
+    return !!record && record.hint.contains(event.target) && record.hint.parentElement===record.explore && record.explore.parentElement===record.body && record.body.closest('#video-learning-system')===activePage && record.body.isConnected;
   }
   function isReflectionReadOnlyInteraction(event) {
     if(!['click','keydown'].includes(event.type))return false;
     const control=event.target?.closest?.('button,a,summary,input,textarea,select,[contenteditable]'),target=control || event.target,record=reflectionReadOnly.get(target);
     if(!record || !target.isConnected || !record.template.isConnected)return false;
     if(record.guideHost){if(!global.PocketStudyGuides?.ownsTemplate(record.template,record.guideHost))return false;}
-    else if(record.template.closest('.question-reflection-card')!==record.reflection || record.template.parentElement!==record.container || (record.container!==record.content && record.container.parentElement!==record.content) || record.content.parentElement!==record.imitation || record.reflection.closest('#video-learning-system')!==page)return false;
+    else if(record.template.closest('.question-reflection-card')!==record.reflection || record.template.parentElement!==record.container || (record.container!==record.content && record.container.parentElement!==record.content) || record.content.parentElement!==record.imitation || record.reflection.closest('#video-learning-system')!==activePage)return false;
     if(target===record.copy)return target.parentElement===record.template && target.type==='button';
     if(target===record.reading)return target.parentElement===record.fold && record.fold.parentElement===record.template && record.fold.open && !control;
     return target===record.fallback && target.parentElement===document.body && target.readOnly && document.activeElement===target;
@@ -314,7 +317,7 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
       guideSteps([['独立动手重做','能够独立教学后，再动手独立做题。']],3),
       loopNote('重做失败，继续循环','定位新的卡点，循环第1—4步，直到独立做对。'));
     const aiHost=failed.querySelector('.question-final-steps > li:nth-child(2) > div');
-    aiHost.append(global.PocketStudyGuides.ui.aiStepCard(undefined,node=>node.parentElement===aiHost && failed.contains(aiHost) && failed.closest('#video-learning-system')===page));
+    aiHost.append(global.PocketStudyGuides.ui.aiStepCard(undefined,node=>node.parentElement===aiHost && failed.contains(aiHost) && failed.closest('#video-learning-system')===activePage));
     const success=card();success.classList.add('question-teaching-success');success.append(line('教学与重做成功','check'));
     const standards=element('div','','question-subcard question-result-standards');
     ['能独立讲清楚解题思路','能独立完成解题过程'].forEach(text=>{const row=element('p');row.append(questionIcon('tick'),document.createTextNode(text));standards.append(row);});
@@ -444,23 +447,27 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
   function open(view={}) {
     if(!api)return false;
     // Review assistance owns only this render's steps; formal guidance is untouched.
-    const reviewGuidance=view.reviewGuidance===true && view.view==='question' && view.learningMode==='bottomUp';
+    const context=review();
+    const reviewGuidance=!!context || view.reviewGuidance===true && view.view==='question' && view.learningMode==='bottomUp';
     const temporary={intro:0,continuous:0,question:0,currentQuestion:1};
-    const progress=()=>reviewGuidance?temporary:model.progress(api.get());
+    const progress=()=>context?model.progress(context.state):reviewGuidance?temporary:model.progress(api.get());
     questionFoldReader?.();
     videoFoldReader?.();
     const learningMode=['bottomUp','topDown'].includes(view.learningMode)?view.learningMode:undefined,bottomUp=learningMode==='bottomUp';
     const enter=module=>{global.PocketNavigation.checkpoint();open({view:module,...(learningMode?{learningMode}:{})});};
     let mode=Object.hasOwn(model.modes,view.view)?view.view:'continuous';
-    if(view.videoId){try{mode=model.find(api.get(),view.videoId).mode;}catch(_) {}}
+    if(view.videoId && !context){try{mode=model.find(api.get(),view.videoId).mode;}catch(_) {}}
     const fourPhase=bottomUp && mode==='question',teachingIndex=fourPhase?2:1,finalIndex=fourPhase?4:2;
-    let redoStage=fourPhase && view.stage==='question-redo' && progress().question<3;
+    const stage=view.stage || context?.questionStage;
+    let redoStage=fourPhase && stage==='question-redo' && progress().question<3;
     // Keep old guidance positions intact. The existing scene stage distinguishes
     // cumulative review from final redo; teaching origin belongs to this render only.
-    let cumulativeStage=fourPhase && view.stage==='question-cumulative' && progress().question===4,teachingSource=1,teachingContext;
-    global.PocketNavigation.hideTools();document.getElementById('pocket-main').hidden=true;
-    if(!page){page=element('main','','practice-tool');page.id='video-learning-system';document.body.append(page);}
+    let cumulativeStage=fourPhase && stage==='question-cumulative' && progress().question===4,teachingSource=context?.teachingSource || 1,teachingContext;
+    if(!context){global.PocketNavigation.hideTools();document.getElementById('pocket-main').hidden=true;}
+    let page=context?null:document.getElementById('video-learning-system');
+    if(!page || !page.isConnected){page=element('main','','practice-tool');page.id='video-learning-system';if(!context)document.body.append(page);}
     page.hidden=false;page.replaceChildren(button(bottomUp && mode==='question'?'← 分段推进':'← 返回',()=>{
+      if(context)return global.PocketStudyGuides.back();
       if(reviewGuidance)return global.PocketNavigation.resumeLearning(global.PocketNavigation.current());
       if(fourPhase && view.fromTopDown===true)return global.PocketNavigation.resumeLearning({page:'video-learning-modes',view:'topDown'});
       return global.PocketNavigation.back();
@@ -477,7 +484,7 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
     const questionEntry=button('进入逐题突破',()=>{
       try{
         if(bottomUp){enter('question');return;}
-        api.save(next=>{
+        saveGuidance(next=>{
           model.saveProgress(next,'question','step',0);
           model.saveProgress(next,'question','question',1);
         });
@@ -490,8 +497,8 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
         if(learningMode==='topDown'){
           global.PocketNavigation.checkpoint();open({view:'question',learningMode:'bottomUp',fromTopDown:true});return;
         }
-        segmentSelection=0;
-        api.save(next=>model.saveProgress(next,'continuous','step',0));
+        selectedSegment(0);
+        saveGuidance(next=>model.saveProgress(next,'continuous','step',0));
         enter('continuous');
       }catch(error){notice.textContent=error.message;}
     });
@@ -545,14 +552,16 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
       try{
         const origin=stepIndex();
         const mapped=mode==='question'&&action==='step'?(fourPhase?[0,0,3,4,4]:[0,3,4])[value]:value;
-        if(reviewGuidance){
+        if(context){global.PocketVideoLearning.saveProgress(context.state,mode,action,mapped);}
+        else if(reviewGuidance){
           if(action==='step' && Number.isInteger(value) && value>=0 && value<steps.length)temporary.question=mapped;
           else if(action==='question' && Number.isSafeInteger(value) && value>=1)temporary.currentQuestion=value;
           else throw Error('步骤位置无效。');
-        }else api.save(next=>model.saveProgress(next,mode,action,mapped));
+        }else saveGuidance(next=>model.saveProgress(next,mode,action,mapped));
         if(fourPhase && action==='step'){
           if(value===2 && origin!==2)teachingSource=[1,3,4].includes(origin)?origin:1;
           redoStage=value===1;cumulativeStage=value===3;remember();
+          if(context){context.questionStage=redoStage?'question-redo':cumulativeStage?'question-cumulative':null;context.teachingSource=teachingSource;}
         }notice.textContent='';refresh();
       }catch(error){notice.textContent=error.message;}
     }
@@ -717,9 +726,9 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
           group.append(node);
         });
         const controls=panels.map((panel,index)=>{
-          panel.hidden=index!==segmentSelection;
-          const control=button(panel.querySelector('h3').textContent,()=>{segmentSelection=index;panels.forEach((node,selected)=>{node.hidden=selected!==index;controls[selected].setAttribute('aria-pressed',String(selected===index));});});
-          control.setAttribute('aria-pressed',String(index===segmentSelection));return control;
+          panel.hidden=index!==selectedSegment();
+          const control=button(panel.querySelector('h3').textContent,()=>{selectedSegment(index);panels.forEach((node,selected)=>{node.hidden=selected!==index;controls[selected].setAttribute('aria-pressed',String(selected===index));});});
+          control.setAttribute('aria-pressed',String(index===selectedSegment()));return control;
         });
         panels[1].append(recallTemplateEntry());
         tabs.append(...controls);content.replaceChildren(tabs,...panels,...cards);description.replaceChildren(content);
@@ -755,11 +764,12 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
         const groupingEntry=handoff.querySelector('.video-path-primary, .video-module-review');
         if(groupingEntry)groupingEntry.before(element('p','本资料所有题目均已完成独立重做时，点击「进入新增资料分组」。','question-manual-choice question-manual-grouping'));
       }
+      if(context)global.PocketStudyGuides.refreshReviewPage(page);
       previous.disabled=index===0;
       if(question){question.value=String(currentProgress.currentQuestion);previousQuestion.disabled=currentProgress.currentQuestion===1;}
     }
     try{refresh();}catch(error){notice.textContent=error.message;previous.disabled=true;next.disabled=true;}
-    page.append(card);remember();global.scrollTo?.(0,0);title.focus({preventScroll:true});return true;
+    page.append(card);activePage=page;if(context)global.PocketStudyGuides.presentReviewPage(page,()=>{activePage=page;questionFoldReader=bodies?.readFolds || null;videoFoldReader=fusion?.readFolds || null;refresh();});remember();global.scrollTo?.(0,0);title.focus({preventScroll:true});return true;
   }
   global.PocketVideoLearningUI=Object.freeze({attach:bridge=>{api=bridge;global.PocketVideoModes?.attach(bridge);},home,open,isReflectionReadOnlyInteraction,isExplorationReadOnlyInteraction,localSentencePrompt,createGuideTemplate:(host,text,title,compact=false)=>essayTemplate(null,null,null,text,title,host,host,compact)});
   global.PocketNavigation.register('video-learning',open);

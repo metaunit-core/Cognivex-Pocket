@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/review-ui.js", "2026.12.06-archive-diag.1-7b03209817a2", "c09cf65f15536b6c47b2b9499e6afb78906ae8f6866d8876068f1e5da9fa99dc");
+globalThis.PocketBuild?.register("js/review-ui.js", "2026.12.06-archive-diag.1-d9fd8ff7844f", "55806cf5c93087421d9b0f84b0eba3005a62394ec5789e29fa45473e0e2452e9");
 (function (global) {
   'use strict';
   let videoPage, videoSources=[], videoStateApi;
@@ -483,7 +483,9 @@ step('4、边看边速记（一个字：快！）', [['优先检查课前问题�
       if(name==='questions'){
         const questionEntry=element('button','','output-entry');questionEntry.type='button';
         questionEntry.append(element('strong','视频辅助学习'),element('span','逐题突破 · 完整重看已学视频'));
-        questionEntry.addEventListener('click',()=>{global.PocketNavigation.checkpoint();openVideoAssistance();});
+        const current=()=>task.isConnected && choices.contains(questionEntry) && (!options.reviewGuidance || basicReviewKey===options.guidanceKey);
+        global.PocketStudyGuides.registerEntry(questionEntry,choices,current);
+        questionEntry.addEventListener('click',()=>{if(current())global.PocketStudyGuides.openReviewVideo(task,current);});
         choices.append(questionEntry);
       }
       const entry = element('button', '', 'output-entry'); entry.type = 'button';

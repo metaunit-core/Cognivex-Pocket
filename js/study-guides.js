@@ -1,11 +1,42 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.1-7b03209817a2", "f56a0d33c5fb02b5d7ac209630e2803b2916db196a75d0c23e9c73019cfdc617");
+globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.1-d9fd8ff7844f", "ade1aef406a6123d5c80b8b7327ccb3227acc73c21c9089b81fc94063d325816");
 (function (global) {
   'use strict';
   const copyPrompt = '我现在正在利用零碎时间抄写学习资料，遇到了一个不理解的地方。\n\n请只针对我当前提出的问题，按照最简单、直观、口语化的方式进行解释，讲清楚为什么，以及这一步是如何得到的。\n\n如果需要补充基础知识，只补充解决当前疑问所必需的内容。\n\n不要深度拓展，不要延伸其他知识点，不要重新讲解整道题目或完整知识体系。\n\n以让我快速理解当前疑问、能够继续抄写为目标。\n\n如果信息不足，请直接指出需要我补充什么，不要猜测或编造。';
   const mapPrompt = '这是我的解题体系导图，以及我独立默写时反复遗漏或默写失败的地方。\n\n请结合导图结构和我的实际默写情况，帮我分析：\n\n1. 为什么我总是默写不出来或遗漏这个地方？\n2. 问题可能出在我的知识理解、记忆方式，还是导图的组织结构及逻辑联系上？\n3. 应该如何优化这个地方，使导图更符合人的自然理解、联想及回忆顺序，让我能够更加轻松地独立默写出来？\n\n请优先保留原有知识内容及整体骨架，针对存在问题的地方进行最小调整，不要无必要地重新构建整份导图。\n\n如果仅凭现有信息无法确定原因，请说明需要我补充什么，不要随意推断。\n\n最终给出具体的优化方案及修改后的局部导图结构。\n\n以真正理解知识、独立回忆、灵活调用知识及提升陌生题解题能力为目标，而不是单纯追求机械记忆。';
   const entries = new WeakMap(), parents = new WeakMap(), templates = new WeakMap(), inlineOwners = new WeakMap(), inlineRoots = new WeakMap();
   let stack = [], source = [], sourceScroll = 0, sourceFocus = null, sourceBackDisabled = null;
+  let reviewVideo = null;
+  const reviewPages=new WeakSet(),reviewControls=new WeakSet(),reviewBusiness=new WeakSet();
+  function reviewContext(){
+    if(reviewVideo && !reviewVideo.valid()){close();throw Error('视频辅助来源已失效，请从当前复习任务重新进入。');}
+    return reviewVideo;
+  }
+  function reviewAction(node,action,business=false){
+    const context=reviewContext();if(!context)return action;
+    (business?reviewBusiness:reviewControls).add(node);
+    return (...args)=>{if(reviewVideo!==context || !context.valid()){if(reviewVideo===context)close();return false;}return action(...args);};
+  }
+  function refreshReviewPage(node){
+    const context=reviewContext();if(!context || !reviewPages.has(node))return;
+    registerTree(node);
+    for(const control of node.querySelectorAll('button,summary'))if(reviewControls.has(control) && !reviewBusiness.has(control))
+      registerEntry(control,control.parentElement,()=>reviewVideo===context && context.valid() && stack.at(-1)?.node===node && node.contains(control) && control.getClientRects().length>0);
+  }
+  function presentReviewPage(node,resume){
+    const context=reviewContext();if(!context)return false;
+    reviewPages.add(node);
+    for(const control of node.querySelectorAll('button,summary'))if(!reviewBusiness.has(control) && !control.closest('.question-essay-template'))reviewControls.add(control);
+    present(node);stack.at(-1).resume=resume;refreshReviewPage(node);return true;
+  }
+  function openReviewVideo(task,isCurrent){
+    close();
+    const state=JSON.stringify(global.PocketStorage.loadState()),route=JSON.stringify(global.PocketNavigation.current());
+    const lineage=[];for(let node=task;node && node!==document.body;node=node.parentElement)lineage.push([node,node.parentElement]);
+    reviewVideo={state:{},valid:()=>task.isConnected && isCurrent() && lineage.every(([node,parent])=>node.parentElement===parent) && JSON.stringify(global.PocketStorage.loadState())===state && JSON.stringify(global.PocketNavigation.current())===route};
+    global.PocketVideoLearning.saveProgress(reviewVideo.state,'intro','step',0);
+    return openVideo(true);
+  }
   const element = (tag,text='',className='') => {const node=document.createElement(tag);node.textContent=text;node.className=className;return node;};
   const paths = {
     calendar:'M3 5h18v16H3ZM7 2v6M17 2v6M3 10h18M7 14h3m4 0h3m-10 4h3',
@@ -81,8 +112,9 @@ globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.
     if(!stack.length)return false;
     if(control===document.getElementById('pocket-back-button'))return true;
     const root=stack[stack.length-1].node;
+    if(reviewVideo && !reviewVideo.valid())return false;
     if(!target?.isConnected || root.hidden || !root.contains(target) || !validTree(target,root))return false;
-    if(control)return (control.tagName==='SUMMARY' || (control.tagName==='BUTTON' && !control.closest('.question-essay-template'))) && validTree(control,root) && parents.has(control);
+    if(control)return (!reviewPages.has(root) || reviewControls.has(control) && !reviewBusiness.has(control)) && (control.tagName==='SUMMARY' || (control.tagName==='BUTTON' && !control.closest('.question-essay-template'))) && validTree(control,root) && parents.has(control);
     return true;
   }
   function ownsTemplate(node,host) {
@@ -97,16 +129,20 @@ globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.
   }
   function resetTemplates(root) {root.querySelectorAll('.question-essay-template').forEach(node=>templates.get(node)?.reset());}
   function close() {
+    const endingReview=reviewVideo;
+    reviewVideo=null;
     if(!stack.length)return false;
     stack.forEach(({node})=>{resetTemplates(node);restoreLight(node);node.hidden=true;node.remove();});stack=[];
+    endingReview?.displaced?.forEach(([node,id])=>{if(node.isConnected)node.id=id;});
     source.forEach(([node,hidden])=>{if(node.isConnected)node.hidden=hidden;});source=[];
     const navigationBack=document.getElementById('pocket-back-button');if(navigationBack && sourceBackDisabled!==null)navigationBack.disabled=sourceBackDisabled;sourceBackDisabled=null;
     global.scrollTo?.(0,sourceScroll);if(sourceFocus?.isConnected)sourceFocus.focus({preventScroll:true});sourceFocus=null;return true;
   }
   function back() {
     if(!stack.length)return false;
+    if(reviewVideo && !reviewVideo.valid()){close();return true;}
     if(stack.length===1)return close();
-    const current=stack.pop();resetTemplates(current.node);restoreLight(current.node);current.node.remove();const previous=stack.at(-1);previous.node.hidden=false;global.scrollTo?.(0,previous.scroll);return true;
+    const current=stack.pop();resetTemplates(current.node);restoreLight(current.node);current.node.remove();const previous=stack.at(-1);if(previous.id)previous.node.id=previous.id;previous.node.hidden=false;previous.resume?.();refreshReviewPage(previous.node);global.scrollTo?.(0,previous.scroll);return true;
   }
   function begin() {
     sourceScroll=global.scrollY;sourceFocus=document.activeElement;
@@ -116,6 +152,8 @@ globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.
   }
   function present(node) {
     if(!stack.length)begin();else{stack.at(-1).scroll=global.scrollY;stack.at(-1).node.hidden=true;}
+    if(reviewVideo && node.id)for(const item of stack)if(item.node.id===node.id){item.id=item.node.id;item.node.removeAttribute('id');}
+    if(reviewVideo && node.id)for(const other of document.querySelectorAll('[id]'))if(other!==node && other.id===node.id){(reviewVideo.displaced ||= []).push([other,other.id]);other.removeAttribute('id');}
     document.body.append(node);node.hidden=false;stack.push({node,scroll:0});registerTree(node);const navigationBack=document.getElementById('pocket-back-button');if(navigationBack)navigationBack.disabled=false;global.scrollTo?.(0,0);node.querySelector('h1')?.focus({preventScroll:true});
   }
   function page(title,subtitle='',id='') {const node=element('main','','practice-tool study-guide-page');node.id=id || 'study-guide-'+(title==='抄写学习'?'copy':title==='构建解题体系'?'system':'map');const backButton=element('button','← 返回','practice-back');backButton.type='button';backButton.addEventListener('click',back);const name=element('h1',title);name.tabIndex=-1;node.append(backButton,name);if(subtitle)node.append(element('p',subtitle,'study-subtitle'));return node;}
@@ -144,7 +182,7 @@ globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.
   const lightSources = new WeakMap();
   function restoreLight(node) {
     const record=lightSources.get(node);if(!record)return;
-    lightSources.delete(node);record.button.removeEventListener('click',record.onBack,true);record.section.hidden=true;
+    lightSources.delete(node);record.button?.removeEventListener('click',record.onBack,true);record.section.hidden=true;
     if(record.parent.isConnected)record.parent.insertBefore(record.section,record.next?.parentNode===record.parent?record.next:null);
   }
   function openLight() {
@@ -157,9 +195,15 @@ globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.
     lightSources.set(node,{section,parent:section.parentElement,next:section.nextSibling,button,onBack});
     button.addEventListener('click',onBack,true);node.append(section);section.hidden=false;present(node);return true;
   }
-  function openVideo() {
+  function openReviewTemplate(){
+    if(!reviewContext())return false;
+    const section=document.getElementById('training-recall-template');if(!section?.isConnected || !section.hidden)return false;
+    const node=page('AI 提问模板','','study-review-recall-template');
+    lightSources.set(node,{section,parent:section.parentElement,next:section.nextSibling});node.append(section);section.hidden=false;present(node);return true;
+  }
+  function openVideo(fromReview=false) {
     if(stack.at(-1)?.node.id==='knowledge-video-hub')return true;
-    close();const node=page('视频学习','','knowledge-video-hub'),actions=element('div','','study-entries');
+    if(!fromReview)close();const node=page('视频学习','','knowledge-video-hub'),actions=element('div','','study-entries');
     const guidance=card('陌生领域 · 前置学习','对于暂时没有备考感觉的学科，先通过视频轻学习，了解这个学科学什么、怎么学，逐渐建立学科感觉后，再进入正式学习。','gold','compass');
     guidance.classList.add('study-prelearning');const light=element('button','前往视频轻学习','study-light-button');light.type='button';light.append(icon('right'));light.addEventListener('click',openLight);guidance.append(light);
     node.append(guidance,element('div','正式学习','study-formal-divider'));
@@ -202,7 +246,7 @@ globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.
     const result=global.PocketVideoLearningUI.createGuideTemplate(node,goal==='独立完成整道题'?aiQuestionPrompt:aiKnowledgePrompt,'',true);
     result.template.classList.add('ai-step-copy');templates.set(result.template,{host:node,reset:result.reset,current});node.append(result.template);return node;
   }
-  global.PocketStudyGuides=Object.freeze({openCopy,openSystem,openVideo,back,close,active:()=>stack.length>0,registerEntry,bindInline,releaseInline,isReadOnlyInteraction,isReadOnlyToggle,ownsTemplate,ui:Object.freeze({aiStepCard,element,heading,card,fold,arrow,flow,graphic,svgNode,line,icon,template,entry,page})});
+  global.PocketStudyGuides=Object.freeze({openCopy,openSystem,openVideo,openReviewVideo,openReviewTemplate,reviewContext,reviewAction,presentReviewPage,refreshReviewPage,back,close,active:()=>stack.length>0,registerEntry,bindInline,releaseInline,isReadOnlyInteraction,isReadOnlyToggle,ownsTemplate,ui:Object.freeze({aiStepCard,element,heading,card,fold,arrow,flow,graphic,svgNode,line,icon,template,entry,page})});
   const group=document.querySelector('#home-fragment-group .home-system-grid');
   const planningAnchor=document.getElementById('home-system-group');
   if(planningAnchor){const planning=entry('规划','每日执行 · 阶段安排','blue','calendar',openPlanning);planning.id='home-planning-entry';planningAnchor.after(planning);registerEntry(planning,planning.parentElement);}
