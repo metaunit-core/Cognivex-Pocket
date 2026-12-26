@@ -125,11 +125,11 @@ async function run(){
   await page.evaluate(async()=>{await PocketNavigation.updateScene();PocketEnvironment.setMode('cloud-sync');});
   const snapshot=()=>page.evaluate(()=>({core:localStorage.getItem('cognivex-pocket-state'),pending:localStorage.getItem(PocketLearningContinuation.KEY),control:localStorage.getItem(PocketLearningContinuation.CONTROL),scene:localStorage.getItem('pocket-local-scene-v1'),stats:{...__essayStats}}));
   const before=await snapshot(),requests=templates.metrics().requests;
-  const cards=view.locator('[data-essay-part="imitation"] .question-essay-template');assert.equal(await cards.count(),2);
+  const cards=view.locator('[data-essay-part="imitation"] :not(.guide-writing-version *).question-essay-template');assert.equal(await cards.count(),2);
   for(let index=0;index<2;index++){
    const card=cards.nth(index),text=await card.locator('pre').textContent();
    if(index===0)assert.equal(digest(text),promptSha);else assert.equal(text,await page.evaluate(()=>PocketVideoLearningUI.localSentencePrompt));
-   await card.locator('.question-essay-copy').click();await page.waitForFunction(index=>document.querySelectorAll('[data-essay-part="imitation"] .question-essay-copy')[index].textContent==='已复制',index);
+   await card.locator('.question-essay-copy').click();await page.waitForFunction(index=>document.querySelectorAll('[data-essay-part="imitation"] :not(.guide-writing-version *).question-essay-copy')[index].textContent==='已复制',index);
    assert.equal((await page.evaluate(()=>navigator.clipboard.readText())).replace(/\r\n/g,'\n'),text);
   }
   assert.deepEqual(await snapshot(),before);assert.equal(templates.metrics().requests,requests);assert.deepEqual(templates.metrics().errors,[]);console.log('PASS four-phase teaching: two original templates, clipboard and zero extra readonly writes/requests/captures');

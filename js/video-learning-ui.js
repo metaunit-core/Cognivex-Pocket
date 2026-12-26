@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-diag.1-d9fd8ff7844f", "1bc099a5a89282af4f5f8c59fa3465aa512e1e0402589f0a925de6f2789dae23");
+globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-diag.1-38f9ef164d28", "587fd038814421c829fd5accd407d2c94d8244b6759d987fab59e2030fd380de");
 (function (global) {
   'use strict';
   const model=global.PocketVideoLearning;
@@ -103,7 +103,7 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
     const panels=[],controls=[];
     stages.forEach((stage,index)=>{
       const panel=element('section','','video-note-test-panel');panel.hidden=index!==0;panel.append(element('h4',stage.title),element('p',stage.subtitle,'video-note-test-muted'));
-      const steps=element('ol');stage.steps.forEach(([title,...paragraphs])=>{const item=element('li');item.append(element('strong',title));paragraphs.forEach(text=>item.append(element('p',text)));if(index===1&&title==='重新出题')item.append(recallTemplateEntry());steps.append(item);});panel.append(steps);
+      const steps=element('ol');stage.steps.forEach(([title,...paragraphs])=>{const item=element('li');item.append(element('strong',title));paragraphs.forEach(text=>item.append(element('p',text)));if(index===1&&title==='重新出题')item.append(recallTemplateEntry());steps.append(item);});panel.append(steps);if(index>0)panel.append(global.PocketStudyGuides.ui.preciseFollowUp());
       const tip=element('div','','video-note-test-tip');tip.append(element('strong','重点提示：'),element('p',stage.tip));panel.append(tip);
       if(index===1){
         const preview=element('div','','video-note-test-preview');preview.append(element('h4','笔记保存格式预览'),element('strong','题目区'));
@@ -254,7 +254,10 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
     function loopNote(title,text) {
       const item=element('aside','','question-final-loop');item.append(line(title,'refresh','h4'),element('p',text));return item;
     }
-    const order=element('div','','question-order-hint');order.append(element('strong','先能独立讲解，再独立做题'));teaching.append(order);
+    const order=element('div','','question-order-hint');order.append(element('strong','先能独立讲解，再独立做题'));const retelling=global.PocketStudyGuides.ui.retelling(teaching);
+    retelling.classList.add('study-guide-page','guide-retelling');
+    teaching.append(order,retelling);
+    global.PocketStudyGuides.bindInline(retelling,()=>retelling.parentElement===teaching && teaching.closest('#video-learning-system')===activePage);
     const reflection=element('details','','question-operation question-card question-reflection-card'),reflectionSummary=element('summary','','question-reflection-toggle'),reflectionTitle=element('h3');
     reflectionTitle.append(element('span','02','question-number'),document.createTextNode('复盘笔记'));reflectionSummary.append(reflectionTitle);reflection.append(reflectionSummary);
     function innerFold(title,icon,className,subtitle='') {
@@ -275,14 +278,16 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
     thinking.append(element('h4','手写方式选择','essay-choice-heading'));
     const imitation=reflectionPart('A　模仿式手写','imitation',true);
     imitation.parentElement.classList.add('question-imitation');
+    global.PocketStudyGuides.ui.handwriting(imitation,host=>host.parentElement===imitation && imitation.parentElement.open && reflection.closest('#video-learning-system')===activePage);
     imitation.append(element('h4','① AI 生成小论文'),element('p','能够独立重做后，按照提问模板，让 AI 根据真实交流记录生成解题思考过程小论文。'));
     const prompt=essayTemplate(imitation.parentElement,imitation,reflection);imitation.append(prompt.template,element('hr'),element('h4','② 模仿手写 · 自主修改'),element('p','边抄写 · 边理解 · 边提问 · 边修改','essay-keypoint'),element('p','按照 AI 生成的小论文原文，一边抄写，一边理解。'));
     const unclear=element('aside','','question-sentence-unclear');unclear.append(element('h4','遇到某一句不理解'),element('p','针对这一句向 AI 提问，让 AI 更加口语化地解释，或者拓展多几句话详细解释。'));
-    const sentencePrompt=essayTemplate(imitation.parentElement,imitation,reflection,localSentencePrompt,'局部理解与原句替换',unclear);sentencePrompt.template.classList.add('question-sentence-template');unclear.append(sentencePrompt.template);
+    const sentencePrompt=essayTemplate(imitation.parentElement,imitation,reflection,localSentencePrompt,'局部理解与原句替换',unclear);sentencePrompt.template.classList.add('question-sentence-template');unclear.append(sentencePrompt.template,global.PocketStudyGuides.ui.preciseFollowUp());
     const replacement=element('aside','','question-sentence-replacement');replacement.append(element('h4','理解后，自主替换原句'),element('p','用自己真正理解的表达替换原来不懂的一句，然后按照原文继续往下抄写。'));
     imitation.append(unclear,arrow(),replacement,arrow(),loopNote('循环补强与手写','直到真正理解自己写下的全部内容。'));
     const independent=reflectionPart('B　独立手写','independent');
     independent.append(element('h4','① 独立手写小论文'),element('p','能够独立重做后，按照小论文结构，自主手写完整的解题思考过程。'),element('hr'),element('h4','② 定位卡点 · 持续补强'),element('p','写不下去时，将已写的思考过程发截图给 AI，按模板针对卡点提问，理解后自己继续写。'),loopNote('循环补强与手写','直到能够独立、完整地写出自己的思考过程。'));
+    independent.append(global.PocketStudyGuides.ui.preciseFollowUp());
     const namespace='http://www.w3.org/2000/svg';
     function diagramNode(diagram,tag,attributes,text) {const node=document.createElementNS(namespace,tag);Object.entries(attributes).forEach(([key,value])=>node.setAttribute(key,value));if(text)node.textContent=text;diagram.append(node);return node;}
     const goal=reflectionNote('最终目标','');goal.classList.add('essay-final-goal');
@@ -731,6 +736,7 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
           control.setAttribute('aria-pressed',String(index===selectedSegment()));return control;
         });
         panels[1].append(recallTemplateEntry());
+        panels[2].append(global.PocketStudyGuides.ui.preciseFollowUp());
         tabs.append(...controls);content.replaceChildren(tabs,...panels,...cards);description.replaceChildren(content);
       }
       if(mode==='continuous' && index===2)description.append(masteryCard());

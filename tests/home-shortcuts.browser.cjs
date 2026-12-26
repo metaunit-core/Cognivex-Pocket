@@ -30,8 +30,8 @@ const server=http.createServer((request,response)=>{
       const read=()=>page.evaluate(key=>localStorage.getItem(key),key),before=await read();
       assert.equal(await page.locator('#home-panel-area').isVisible(),false);
       assert.equal(await page.locator('#home-shortcuts + #home-panel-area + .learning-card').count(),1);
-      assert.deepEqual(await page.locator('#home-shortcuts button').evaluateAll(nodes=>nodes.map(node=>node.dataset.homePanel)),['video','learned','review','grouping']);
-      assert.deepEqual(await page.locator('.home-section-heading').allTextContents(),['学习运行体系','日常学习操作']);
+      assert.deepEqual(await page.locator('#home-shortcuts > button').evaluateAll(nodes=>nodes.map(node=>node.dataset.homePanel)),['review','video','grouping','learned']);
+      assert.deepEqual(await page.locator('.home-section-heading').allTextContents(),['学习运行体系','陌生领域 · 前置学习','启动层','正式学习新内容']);
       assert.equal(await page.locator('#home-video-shortcut small').textContent(),'三阶段学习 · 笔记理解 · 逐题突破');
       const tips=page.locator('#learning-tips');assert.equal(await tips.evaluate(node=>node.tagName),'BUTTON');
       assert.equal(await tips.textContent(),'学习方式与习惯');assert.equal(await page.locator('.learning-tips-content').count(),0);
@@ -86,11 +86,9 @@ const server=http.createServer((request,response)=>{
       assert.equal(systemCards.length,4);
       if(width>=900){assert.equal(systemCards[0].y,systemCards[1].y);assert.equal(systemCards[2].y,systemCards[3].y);assert.ok(systemCards[2].y>systemCards[0].y);assert.equal(systemCards[0].height,systemCards[1].height);assert.equal(systemCards[2].height,systemCards[3].height);}
       else assert.ok(systemCards[1].y>=systemCards[0].y+systemCards[0].height&&systemCards[2].y>=systemCards[1].y+systemCards[1].height);
-      const boxes=await page.locator('#home-shortcuts button').evaluateAll(nodes=>nodes.map(node=>({x:node.offsetLeft,y:node.offsetTop,width:node.offsetWidth,height:node.offsetHeight})));
-      assert.ok(boxes[1].y>boxes[0].y);assert.equal(boxes[1].y,boxes[2].y);
-      assert.ok(Math.abs(boxes[1].width-boxes[2].width)<1);assert.equal(boxes[1].height,boxes[2].height);
-      if(width>=900){assert.equal(boxes[2].y,boxes[3].y);assert.ok(Math.abs(boxes[3].width-boxes[1].width)<1);}
-      else {assert.ok(boxes[3].y>boxes[2].y);assert.equal(boxes[0].width,boxes[3].width);}
+      const boxes=await page.locator('#home-shortcuts > button').evaluateAll(nodes=>nodes.map(node=>({x:node.offsetLeft,y:node.offsetTop,width:node.offsetWidth,height:node.offsetHeight})));
+      for(let i=1;i<boxes.length;i++)assert.ok(boxes[i].y>=boxes[i-1].y+boxes[i-1].height);
+      assert.ok(boxes.every(box=>Math.abs(box.width-boxes[0].width)<1));
       const topAttention=()=>page.locator('#home-review-shortcut').evaluate(node=>node.className.includes('daily-review-attention'));
       const checkBorders=()=>page.locator('#home-review-shortcut,#selected-review-entry,#daily-reverse-review-entry,#focus-review-home-button').evaluateAll(nodes=>nodes.every(node=>(getComputedStyle(node).borderTopColor===(node.id==='home-review-shortcut'?'rgb(245, 197, 66)':'rgb(232, 191, 98)'))===(node.className.includes('daily-review-attention')&&!node.disabled)));
       assert.equal(await topAttention(),scenario==='active');

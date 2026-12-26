@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/app.js", "2026.12.06-archive-diag.1-d9fd8ff7844f", "964c578f96a48daf2dfa1daf8d1b4426218489ad76698ebb2b1cde0ad1b862b3");
+globalThis.PocketBuild?.register("js/app.js", "2026.12.06-archive-diag.1-38f9ef164d28", "fddfcf0022398332e1b34e9b39b1c9b08f2e15c4024800a0321452275d686388");
 (function () {
   'use strict';
   const storage = window.PocketStorage;
@@ -1306,6 +1306,9 @@ globalThis.PocketBuild?.register("js/app.js", "2026.12.06-archive-diag.1-d9fd8ff
     if(panel==='grouping' && !homeGroupingReady)renderHomeGrouping();
     refreshHomeShortcuts();
   }
+  const reviewShortcut=document.getElementById('home-review-shortcut');
+  const reviewPanel=document.getElementById('home-review-panel');
+  if(reviewShortcut&&reviewPanel)reviewShortcut.after(reviewPanel);
   for(const panel of ['learned','review','video','grouping']){
     document.getElementById('home-'+panel+'-shortcut')?.addEventListener('click',()=>{
       if(panel==='video')openVideoPanel();

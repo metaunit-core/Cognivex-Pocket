@@ -22,7 +22,7 @@ const server=http.createServer((request,response)=>{
       const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
       await page.goto(origin,{waitUntil:'networkidle'});
       assert.equal(await page.locator('#environment-banner').textContent(),'测试环境｜不会连接 Firebase');
-      assert.deepEqual(await page.locator('#home-shortcuts button span').allTextContents(),['已学内容','今日复习','视频学习','新增资料分组']);
+      assert.deepEqual(await page.locator('#home-shortcuts > button > span:not(:has(small)),#home-video-shortcut > span > span').allTextContents(),['02 今日复习','视频学习','新增资料分组','已学内容']);
       const tips=page.locator('#pocket-main > #learning-tips'),tipsSummary=tips.locator(':scope > summary');
       assert.equal(await page.locator('#learning-tips').count(),1);
       assert.equal(await page.locator('.learning-card #learning-tips').count(),0);

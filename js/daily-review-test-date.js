@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/daily-review-test-date.js", "2026.12.06-archive-diag.1-d9fd8ff7844f", "513f2d990054f922dd964e808764a99f1de8bc60baf862463ec8b3558609ce4a");
+globalThis.PocketBuild?.register("js/daily-review-test-date.js", "2026.12.06-archive-diag.1-38f9ef164d28", "513f2d990054f922dd964e808764a99f1de8bc60baf862463ec8b3558609ce4a");
 (function (global) {
   'use strict';
   const KEY = 'pocket-daily-review-test-date-v1';

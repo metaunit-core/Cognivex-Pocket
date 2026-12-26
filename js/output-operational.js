@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/output-operational.js", "2026.12.06-archive-diag.1-d9fd8ff7844f", "074ef66c48f210269b2fdb9f0e20b5007408607f512a6dbd8b75c377ced5ce4b");
+globalThis.PocketBuild?.register("js/output-operational.js", "2026.12.06-archive-diag.1-38f9ef164d28", "41bdb697cd18afcca50eca1bc5211ea1f7fb0389dc773ec4fdf6bf42d4f21491");
 (function () {
   'use strict';
   const data = window.PocketOutputOperationalData;
@@ -181,6 +181,7 @@ globalThis.PocketBuild?.register("js/output-operational.js", "2026.12.06-archive
             });
             body.append(reveal, check);
           } else guidance(mode === 'brief' ? brief : full);
+          if (['problems-3-6','knowledge-2-b-5'].includes(step.id) && /AI/.test(step.action)) body.append(globalThis.PocketStudyGuides.ui.preciseFollowUp());
           if (item.state === 'stuck') {
             const help = el('aside', '', 'operational-stuck-help');
             help.append(el('p', '先明确卡在哪一步，再按本环节指导定点补强；必要时返回学路或知识点训练。'));

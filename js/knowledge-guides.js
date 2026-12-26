@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/knowledge-guides.js", "2026.12.06-archive-diag.1-d9fd8ff7844f", "2c28d871dc8f8248d88476981fb1939f28e9839e7905cccd43a73d9a8c67351e");
+globalThis.PocketBuild?.register("js/knowledge-guides.js", "2026.12.06-archive-diag.1-38f9ef164d28", "578aed0414e51395f136c534eed5326387cd3eb2a92ad2818a4b6aeffed3d27a");
 (function(global){
   'use strict';
   const guides=global.PocketStudyGuides,ui=guides.ui,text=global.PocketKnowledgeGuideText;
@@ -35,11 +35,12 @@ globalThis.PocketBuild?.register("js/knowledge-guides.js", "2026.12.06-archive-d
     const writing=fold('writing','B 理解有难度 · 手写思考过程','gold','file','模仿学习 · 自主修改 · 独立输出');writing.body.append(element('p','经过与 AI 多次沟通、补充基础知识及反复理解，才真正掌握的知识点。'),heading('h3','手写方式选择'));
     const imitation=fold('imitation','A 模仿式手写','gold','pen','AI 示范 · 理解抄写 · 自主修改');imitation.body.append(heading('h3','① AI 生成知识点思考过程小论文'),element('p','根据与 AI 的真实聊天记录，按照提问模板，让 AI 模仿自己的思考方式，以第一人称生成完整的知识点思考过程小论文。'));prompt(imitation.body,'essay','知识点手写思考过程小论文');
     imitation.body.append(element('hr'),heading('h3','② 模仿手写 · 自主修改'),card('边抄写 · 边理解 · 边提问 · 边修改','','gold'),element('p','按照 AI 生成的小论文原文，一边抄写，一边理解。'));
-    const sentence=card('遇到某一句不理解','针对这一句向 AI 提问，让 AI 更加口语化地解释，或者拓展多几句话详细解释。','red');prompt(sentence,'sentence','局部理解与原句替换');imitation.body.append(sentence,arrow(),card('理解后，自主替换原句','用自己真正理解的表达替换原来不懂的一句，按需加入自己的理解，然后回到原文继续往下抄写。'),arrow(),card('循环补强与手写','直到完全理解 AI 生成的小论文，并在原有版本上加入自己的理解及修改，形成真正属于自己的思考过程。','gold','refresh'));
-    const independent=fold('independent','B 独立手写','blue','brain','脱离 AI · 自主组织思考过程');independent.body.append(heading('h3','① 独立手写思考过程小论文'),element('p','掌握知识点后，不依赖 AI 生成小论文，按照知识点手写思考过程格式，自主组织并完整写出自己的理解。'),element('hr'),heading('h3','② 定位卡点 · 持续补强'),element('p','写不下去时，将已经手写的思考过程及卡点发给 AI，针对当前疑问提问，理解后自己继续写。'));prompt(independent.body,'independent','独立手写 · 卡点补强');independent.body.append(card('循环补强与手写','直到能够独立、完整地写出自己的知识点思考过程。','gold','refresh'));
+    const sentence=card('遇到某一句不理解','针对这一句向 AI 提问，让 AI 更加口语化地解释，或者拓展多几句话详细解释。','red');prompt(sentence,'sentence','局部理解与原句替换');sentence.append(ui.preciseFollowUp());imitation.body.append(sentence,arrow(),card('理解后，自主替换原句','用自己真正理解的表达替换原来不懂的一句，按需加入自己的理解，然后回到原文继续往下抄写。'),arrow(),card('循环补强与手写','直到完全理解 AI 生成的小论文，并在原有版本上加入自己的理解及修改，形成真正属于自己的思考过程。','gold','refresh'));
+    const independent=fold('independent','B 独立手写','blue','brain','脱离 AI · 自主组织思考过程');independent.body.append(heading('h3','① 独立手写思考过程小论文'),element('p','掌握知识点后，不依赖 AI 生成小论文，按照知识点手写思考过程格式，自主组织并完整写出自己的理解。'),element('hr'),heading('h3','② 定位卡点 · 持续补强'),element('p','写不下去时，将已经手写的思考过程及卡点发给 AI，针对当前疑问提问，理解后自己继续写。'));prompt(independent.body,'independent','独立手写 · 卡点补强');independent.body.append(ui.preciseFollowUp());independent.body.append(card('循环补强与手写','直到能够独立、完整地写出自己的知识点思考过程。','gold','refresh'));
     const goal=card('最终目标','','dark'),diagram=graphic(300,56,'模仿式手写 → 独立手写');goal.classList.add('knowledge-writing-goal');svgNode(diagram,'模仿式手写',0,6,120,'gold');svgNode(diagram,'独立手写',180,6,120,'green');line(diagram,'M125 24h50m-6-5 6 5-6 5','gold');goal.append(diagram,element('p','逐渐脱离 AI，学完一个知识点后，第一次就能够独立写出高质量的知识点思考过程小论文。'),element('p','这是长期能力培养目标，不要求每次学习同一个知识点都完整手写两遍小论文。','study-secondary'));
     const format=fold('format','知识点手写思考过程格式','blue','file','六项内容 · 统一手写结构');
     [['01 知识点是什么？','用自己的话解释知识点，再写出准确的定义、公式及成立条件。'],['02 为什么会提出这个知识点？','为了解决什么问题？这个知识点是如何产生或推导出来的？'],['03 这个知识点有什么用？','能够解决什么问题？什么时候应该想到使用它？'],['04 如何理解性记忆？','如何通过理解、推导及知识联系独立回忆？'],['05 我的认知漏洞及突破过程','原来哪里不懂？为什么不懂？通过与 AI 的沟通，我是如何逐渐弄懂的？'],['06 一句话心得','用简单、口语化的话总结最有价值的学习收获。']].forEach(([title,body],index)=>{if(index)format.body.append(element('hr'));const headingNode=heading('h3',title);if(index===4)headingNode.classList.add('study-red-text');if(index===5)headingNode.classList.add('study-gold-text');format.body.append(headingNode,element('p',body));});format.body.append(card('手写重点','以第一人称还原自己真正学会这个知识点的过程，而不是单纯抄写 AI 的知识讲解。','gold'));
+    ui.handwriting(imitation.body);
     writing.body.append(imitation.node,independent.node,goal,format.node);return writing.node;
   }
   function minimum(part,number,requirement){
@@ -67,7 +68,7 @@ globalThis.PocketBuild?.register("js/knowledge-guides.js", "2026.12.06-archive-d
     explain.body.append(...[...copying.children].slice(1));
     const strengthen=card('未达标 · 按需补强','任意一个标准未达到，就针对问题选择以下补强操作。','dark','refresh');strengthen.classList.add('knowledge-strengthen');
     const cycle=element('div','','knowledge-centered knowledge-strengthen-cycle');cycle.append(icon('refresh'),element('strong','重新讲解或独立做题'),element('p','循环补强，直到两个标准均已达到'));
-    strengthen.append(ask.node,dialogue.node,element('hr'),cycle);
+    strengthen.append(ask.node,dialogue.node,ui.retelling(),element('hr'),cycle);
     const first=element('section','','study-card study-green knowledge-first knowledge-centered');first.append(icon('check'),element('strong','两个标准均已达到'),element('strong','知识点最低达标'),element('p','进入学习心得总结'));
     after.body.append(minimum(explain,'01','能够独立边讲边写，完整复现老师的知识内容及讲解思路，无实质性错误及遗漏。'),arrow(),minimum(test,'02','能够独立正确完成 AI 针对该知识点出的全部检测题目。'),arrow(),strengthen,arrow(),first);
     const reflection=fold('reflection','04 学习心得总结','gray','pen','根据理解难度 · 自主选择');reflection.node.classList.add('knowledge-gold-heading');reflection.body.append(element('p','根据实际理解过程，自主选择总结方式。'));
@@ -77,7 +78,7 @@ globalThis.PocketBuild?.register("js/knowledge-guides.js", "2026.12.06-archive-d
   function reviewFailure() {
     const failure=fold('failure','默写失败','red','refresh','分析原因 · 局部补强');
     const locate=fold('locate','① 定位默写失败的地方','red','target');locate.body.append(element('p','核对原有知识点内容，找出自己默写失败、遗漏或写错的地方。'));
-    const analyze=fold('analyze','② 提问 AI · 分析失败原因','blue','message');analyze.body.append(element('p','将默写情况及原有知识点发给 AI，弄清楚为什么会在这个地方默写失败。'));prompt(analyze.body,'dictation','知识点默写失败 · 断点分析');
+    const analyze=fold('analyze','② 提问 AI · 分析失败原因','blue','message');analyze.body.append(element('p','将默写情况及原有知识点发给 AI，弄清楚为什么会在这个地方默写失败。'));prompt(analyze.body,'dictation','知识点默写失败 · 断点分析');analyze.body.append(ui.preciseFollowUp());
     const copy=fold('copy','③ 理解后 · 针对性抄写','blue','pen');copy.body.append(element('p','弄清楚失败原因后，针对默写失败及遗漏的地方进行理解性抄写。'));
     const retry=fold('retry','④ 再次独立默写','gold','pen');retry.body.append(element('p','遮住资料，重新独立默写知识点，验证补强效果。'));
     const loop=loopDiagram([['默写失败','red'],['提问 AI · 理解失败原因','blue'],['针对性理解抄写','blue'],['再次独立默写','gold']],'循环补强，直到默写成功');loop.classList.add('knowledge-dictation-loop');failure.body.append(locate.node,arrow(),analyze.node,arrow(),copy.node,arrow(),retry.node,loop,success('独立默写成功','结束本轮默写补强'));return failure.node;
@@ -101,7 +102,7 @@ globalThis.PocketBuild?.register("js/knowledge-guides.js", "2026.12.06-archive-d
     const strengthen=card('未达标 · 按需补强','哪里不会就补哪里，不需要重复已经掌握的内容。','dark','refresh');strengthen.classList.add('knowledge-strengthen');
     const recite=fold('recite','AI 精准补强','blue','messages','定位断点 · 持续沟通');recite.body.append(element('p','针对讲解、默写或做题过程中出现的问题，使用原有提问模板，与 AI 持续沟通，直到真正理解。'),element('p','不看知识点内容，直接将自己能够回忆起来的知识点复述给 AI 听。'),listCard('让 AI 核验自己的复述',['哪些地方复述正确？','哪些知识内容被遗漏了？','哪些地方存在理解错误？','自己的知识漏洞在哪里？']));prompt(recite.body,'recite','知识点复述 · 漏洞核验');
     recite.body.append(element('hr'),heading('h3','持续与 AI 沟通'),element('p','针对复述过程中出现的遗漏、错误及理解障碍，持续向 AI 提问。'),element('p','发现复述漏洞 → 持续向 AI 精准提问 → 理解并补强知识漏洞 → 再次独立复述知识点。'),element('hr'),heading('h3','定位默写失败的地方'),element('p','核对原有知识点内容，找出自己默写失败、遗漏或写错的地方。'),element('p','将默写情况及原有知识点发给 AI，弄清楚为什么会在这个地方默写失败。'));prompt(recite.body,'dictation','知识点默写失败 · 断点分析');
-    recite.body.append(element('p','存在错题时，继续提问，补强理解漏洞，重新检测。'));
+    recite.body.append(ui.preciseFollowUp(),element('p','存在错题时，继续提问，补强理解漏洞，重新检测。'));
     const copy=fold('copy','理解性抄写（按需）','blue','pen','模仿熟悉 · 恢复记忆');copy.body.append(element('p','已经理解，但无法独立复现时，对照原有笔记，边理解边抄写不熟练的部分。局部不会就补局部。'),element('p','弄清楚失败原因后，针对默写失败及遗漏的地方进行理解性抄写。'),element('hr'),element('p','遮住资料，重新独立默写知识点，验证补强效果。'));
     const cycle=element('div','','knowledge-centered knowledge-strengthen-cycle');cycle.append(icon('refresh'),element('strong','重新讲解、默写或独立做题'),element('p','循环补强，直到两个标准均已达到'));strengthen.append(recite.node,copy.node,element('hr'),cycle);
     const passed=element('section','','study-card study-green knowledge-first knowledge-centered');passed.append(icon('check'),element('strong','两个标准均已达到'),element('strong','本次知识点复习达标'));

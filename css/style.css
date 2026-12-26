@@ -2508,5 +2508,57 @@ button.video-path-card { cursor:pointer; }
 .knowledge-review-issues { align-items:stretch; grid-auto-rows:1fr; }
 .knowledge-review-page .knowledge-strengthen-cycle { color:#9DBBE8; }
 
+.guide-instructions { list-style:decimal-leading-zero; padding-left:2em; line-height:1.8; }
+.guide-instructions li { margin-block:10px; overflow-wrap:anywhere; }
+.guide-instructions li::marker { color:currentColor; font-weight:700; }
+.guide-retelling.study-guide-page { padding:12px; margin:14px 0 0; width:100%; box-sizing:border-box; }
+.guide-writing-version, .precise-follow-up { margin-block:12px; line-height:1.75; overflow-wrap:anywhere; }
+.precise-follow-up > :is(strong,small), .guide-writing-version > strong { display:block; margin-top:8px; }
+.precise-follow-up small { font-size:12px; color:#A5AFBE; }
+.precise-follow-up h3 { color:#9DBBE8; }
+
+#home-shortcuts > :is(.home-section-heading,.study-guide-page,.home-launch-arrow,.home-review-principle,#home-review-shortcut,#home-review-panel,#home-learned-shortcut,#home-grouping-shortcut) { grid-column:1/-1; }
+#home-shortcuts > .study-guide-page { margin:0; padding:0; width:100%; max-width:none; min-width:0; }
+#home-shortcuts .study-fold { margin:0; }
+#home-shortcuts .home-section-heading { margin:10px 0 0; }
+.home-launch-arrow { color:#8793A5; text-align:center; line-height:1; }
+.home-review-principle p { margin:2px 0; font-size:14px; line-height:1.7; color:#C4CEDD; }
+.home-flow-link { display:flex; gap:10px; align-items:center; padding:12px; border-radius:10px; background:#493B24; color:#E8BF62; border:1px solid #B89448; text-decoration:none; }
+.home-flow-link strong { flex:1; }
+.home-flow-link svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.7; flex:none; }
+#home-strategy .study-card > strong, #home-shortcuts .study-gold-text { display:block; margin-top:10px; }
+#home-shortcuts .study-fold-body > .study-fold { margin-top:10px; }
+
+#pocket-main #home-shortcuts { margin-top:16px; }
+#pocket-main #home-shortcuts > #home-review-panel { display:block; min-width:0; padding:18px; margin:0; border:1px solid #343A44; border-radius:16px; background:#171B22; }
+#pocket-main #home-shortcuts > #home-review-panel[hidden] { display:none; }
+#pocket-main .home-section-fold { width:100%; box-sizing:border-box; margin:0 0 14px; padding:12px; border:1px solid #526F93; border-radius:12px; background:#192536; color:#9DBBE8; }
+#pocket-main .home-section-fold > summary { display:flex; align-items:center; gap:10px; min-height:48px; cursor:pointer; list-style:none; }
+#pocket-main .home-section-fold > summary::-webkit-details-marker { display:none; }
+#pocket-main .home-section-fold > summary > svg { width:22px; height:22px; flex:0 0 22px; fill:none; stroke:currentColor; stroke-width:1.7; }
+#pocket-main .home-section-fold .study-fold-label { flex:1; min-width:0; }
+#pocket-main .home-section-fold .study-fold-label small { color:#A5AFBE; white-space:normal; overflow-wrap:anywhere; }
+#pocket-main .home-section-fold .home-system-grid { margin-top:12px; }
+#pocket-main #home-shortcuts > #home-grouping-shortcut { grid-column:1/-1; }
+#home-shortcuts .home-review-principle p { color:#E8BF62; }
+#pocket-main #home-shortcuts { width:100%; max-width:none; box-sizing:border-box; grid-template-columns:repeat(3,minmax(0,1fr)); justify-content:stretch; }
+#pocket-main #home-shortcuts > :is(#home-video-shortcut,#home-grouping-shortcut,#home-learned-shortcut) { grid-column:auto; aspect-ratio:auto; width:100%; height:104px; min-width:0; min-height:0; box-sizing:border-box; padding:8px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; text-align:center; }
+#pocket-main #home-shortcuts > #home-video-shortcut { background:linear-gradient(115deg,#1D3D60,#14263C); }
+#pocket-main #home-shortcuts > :is(#home-video-shortcut,#home-grouping-shortcut,#home-learned-shortcut) > svg { width:28px; height:28px; flex:0 0 28px; }
+#pocket-main #home-shortcuts > :is(#home-video-shortcut,#home-grouping-shortcut,#home-learned-shortcut)::after { display:none; }
+#pocket-main #home-shortcuts > #home-video-shortcut .home-video-copy { display:block; min-width:0; max-width:100%; font-size:15px; line-height:1.35; text-align:center; overflow-wrap:anywhere; }
+#pocket-main #home-shortcuts > #home-video-shortcut .home-video-copy small { display:block; margin-top:4px; font-size:10px; line-height:1.35; white-space:normal; overflow-wrap:anywhere; }
+#pocket-main #home-shortcuts > :is(#home-grouping-shortcut,#home-learned-shortcut) > span { min-width:0; overflow-wrap:anywhere; }
+#home-shortcuts .study-fold-body > p { margin:8px 0; }
+.follow-up-steps { display:grid; justify-items:center; text-align:center; color:#9DBBE8; margin:8px 0; }
+.follow-up-steps .study-arrow { margin:2px 0; color:#8793A5; }
+.precise-follow-up h3 { display:flex; align-items:center; gap:8px; }
+.precise-follow-up h3 svg { flex:none; width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:1.7; }
+
+.guide-writing-version .study-card { margin-top:10px; }
+[data-guide-prompt] { margin-block:12px; }
+.guide-writing-version :is(h3,strong), .guide-retelling .study-fold-label small { overflow-wrap:anywhere; }
+.guide-writing-version > h3 svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.7; }
+
 /* pocket-build-css */
-:root { --pocket-running-build: "2026.12.06-archive-diag.1-d9fd8ff7844f"; }
+:root { --pocket-running-build: "2026.12.06-archive-diag.1-38f9ef164d28"; }

@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/output-sop.js", "2026.12.06-archive-diag.1-d9fd8ff7844f", "9e03cb6c6326bc20091d75cbc27384508cf834c4489c1621af470a72f5c06f75");
+globalThis.PocketBuild?.register("js/output-sop.js", "2026.12.06-archive-diag.1-38f9ef164d28", "b17cf324c6fd77ebbb9292e229d0d5d988adfac1b4777c4f9374f4078842fa2e");
 (function () {
   'use strict';
   // View-only navigation: no learning storage, executor or scheduler calls.
@@ -93,6 +93,7 @@ globalThis.PocketBuild?.register("js/output-sop.js", "2026.12.06-archive-diag.1-
       [['最简操作',node.operation],['最核心提问',node.question]].forEach(([label,text]) => {
         const p = el('p'); p.append(el('strong', label + '：'), document.createTextNode(text)); section.append(p);
       });
+      if(node.name==='补洞' && /AI/.test(node.operation))section.append(globalThis.PocketStudyGuides.ui.preciseFollowUp());
       detail.append(section);
     });
     notes(detail, stage.notes);

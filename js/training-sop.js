@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/training-sop.js", "2026.12.06-archive-diag.1-d9fd8ff7844f", "9f281b2cb75a5a65e2d085acf19eb2cb35dd348db495b57739d9c32e89a00742");
+globalThis.PocketBuild?.register("js/training-sop.js", "2026.12.06-archive-diag.1-38f9ef164d28", "c77613b761e97913dc61087347d4289e113052588bfec2a7370747a0bcd0041d");
 (function () {
   'use strict';
   const pocketLocalStore = globalThis.PocketEnvironment.requireStorage();
@@ -401,6 +401,10 @@ globalThis.PocketBuild?.register("js/training-sop.js", "2026.12.06-archive-diag.
   });
   function show(name) {
     if (!['overview','model','prompt','detection','output-guide','external-information','active-recall','recall-template','learning-habits'].includes(name)) return false;
+    if(name==='external-information'){
+      const entry=get('training-external-information').querySelector('.external-information-stop');
+      if(entry && !entry.previousElementSibling?.classList.contains('precise-follow-up'))entry.before(window.PocketStudyGuides.ui.preciseFollowUp());
+    }
     if(name==='learning-habits')habits.querySelectorAll('.habits-fold-toggle').forEach(button=>{button.setAttribute('aria-expanded','false');get(button.getAttribute('aria-controls')).hidden=true;});
     if (name === 'prompt') {
       const draft = values();

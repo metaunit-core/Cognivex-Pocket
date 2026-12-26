@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/independent-practice.js", "2026.12.06-archive-diag.1-d9fd8ff7844f", "9b3f13930f61f13a1b2fbf3afc5e36fe2a32ddc54be7258982413cffaaa6d0ea");
+globalThis.PocketBuild?.register("js/independent-practice.js", "2026.12.06-archive-diag.1-38f9ef164d28", "868b816f0bb64878e8373aba95c687b81701274843efc44a16dcaf03740dda5d");
 (function (global) {
   'use strict';
   let page;
@@ -46,6 +46,7 @@ globalThis.PocketBuild?.register("js/independent-practice.js", "2026.12.06-archi
       labelled('逐步过渡：','根据实际表现，逐渐提高脱离做网课题，听视频对标复盘，自己可以不听，独立刷题的比例。'));
     ['能独立判断哪些题练速度、哪些题深做、哪些题暂时跳过。','能主要依靠答案解析和自主提问，学会大部分值得投入的边界题。','能独立重做并迁移方法到同模型新题。','能合理分配时间，避免长期卡在收益过低的难题上。'].forEach(text=>standards.append(element('li',text)));
     practice.append(element('h2','目标：'),element('p','从依赖网课讲义和老师示范，逐渐过渡到能够自己筛题、看答案、自主学习和大量刷题。'),element('h2','操作：'),actions,element('h2','达标标准：'),standards);
+    practice.append(globalThis.PocketStudyGuides.ui.preciseFollowUp());
     const exam=card('B｜全真模考：检验考场能力','independent-practice-b'),questions=element('ul');
     ['当时怎么想？','哪里卡住？','为什么换路？','为什么没有换路？'].forEach(text=>questions.append(element('li',text)));
     exam.append(element('h2','01｜全真限时模拟'),element('p','按高考规定时间和真实答题环境，独立完成第一次见到的试卷。'),

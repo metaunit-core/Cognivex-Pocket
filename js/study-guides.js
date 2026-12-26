@@ -1,5 +1,5 @@
 /* pocket-build */
-globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.1-d9fd8ff7844f", "ade1aef406a6123d5c80b8b7327ccb3227acc73c21c9089b81fc94063d325816");
+globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.1-38f9ef164d28", "a4653a15d5fe855c216cee1f80de6ee0b246c0a8f50687807a4b3de233f49d2d");
 (function (global) {
   'use strict';
   const copyPrompt = '我现在正在利用零碎时间抄写学习资料，遇到了一个不理解的地方。\n\n请只针对我当前提出的问题，按照最简单、直观、口语化的方式进行解释，讲清楚为什么，以及这一步是如何得到的。\n\n如果需要补充基础知识，只补充解决当前疑问所必需的内容。\n\n不要深度拓展，不要延伸其他知识点，不要重新讲解整道题目或完整知识体系。\n\n以让我快速理解当前疑问、能够继续抄写为目标。\n\n如果信息不足，请直接指出需要我补充什么，不要猜测或编造。';
@@ -39,6 +39,8 @@ globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.
   }
   const element = (tag,text='',className='') => {const node=document.createElement(tag);node.textContent=text;node.className=className;return node;};
   const paths = {
+    sunrise:'M2 18h20M4 21h16M6 15a6 6 0 1 1 12 0M12 2v3M3 6l2 2M21 6l-2 2M1 13h2m18 0h2',
+    external:'M14 3h7v7M21 3 10 14M10 5H4v15h15v-6',
     calendar:'M3 5h18v16H3ZM7 2v6M17 2v6M3 10h18M7 14h3m4 0h3m-10 4h3',
     compass:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM16 8l-3 5-5 3 3-5Z',
     pen:'m16 3 5 5-12 12-6 1 1-6ZM13 6l5 5M4 21h16',
@@ -213,7 +215,7 @@ globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.
     if(stack.at(-1)?.node.id==='study-guide-copy')return true;
     close();const node=page('抄写学习','利用零碎时间 · 低负担学习 · 持续积累'),content=fold('抄写内容','blue','pen','知识点 · 公式 · 答案 · 导图');
     [['01 抄写知识点','抄写资源库及教材中的知识点，熟悉知识内容及表达。','book'],['02 抄写公式推导','按照完整的推导过程进行抄写，熟悉公式产生的思考逻辑。','sigma'],['03 抄写讲义答案','抄写讲义中的标准答案，模仿解题思路、方法及规范表达。','file'],['04 抄写积累解题体系导图','将知识点、公式推导及有价值的做题心得，持续抄写补充到对应的导图位置。','network']].forEach(([title,text,graphic],index)=>content.body.append(card(title,text,index===3?'gold':'blue',graphic)));
-    const question=fold('抄写中遇到不懂的地方','blue','question','精准提问 · 局部疑问速解');question.body.append(element('p','截图，按照专属提问模板向 AI 提问，理解当前疑问后继续抄写。'),flow([['抄写中遇到疑问','red'],['向 AI 精准提问','blue'],['理解当前疑问','green'],['继续抄写','gold']]),card('只解决当前疑问，不进行深度拓展。','','gold'));template(question.body,copyPrompt,'抄写学习 · 局部疑问速解');
+    const question=fold('抄写中遇到不懂的地方','blue','question','精准提问 · 局部疑问速解');question.body.append(element('p','截图，按照专属提问模板向 AI 提问，理解当前疑问后继续抄写。'),flow([['抄写中遇到疑问','red'],['向 AI 精准提问','blue'],['理解当前疑问','green'],['继续抄写','gold']]),card('只解决当前疑问，不进行深度拓展。','','gold'));template(question.body,copyPrompt,'抄写学习 · 局部疑问速解');question.body.append(preciseFollowUp());
     const principles=fold('抄写原则','gray','book','边抄写 · 边理解 · 边熟悉'),diagram=graphic(360,58,'边抄写 → 边理解 → 边熟悉');['边抄写','边理解','边熟悉'].forEach((text,index)=>{svgNode(diagram,text,index*125,8,100);if(index<2)line(diagram,`M${index*125+104} 26h16m-5-4 5 4-5 4`,'gray');});principles.body.append(diagram,element('p','不强制完成固定数量，随时开始，随时结束。后续通过独立回忆及重做验证学习效果。'));
     const requirements=card('抄写要求','','gray','target');requirements.classList.add('study-requirements');const low=card('最低要求','','blue','check'),high=card('最高要求','','gold','trophy');low.append(element('p','解决了问题，有收获就行。','study-bold'));high.append(element('p','能独立默写所抄写的内容。','study-bold'));requirements.append(low,arrow('逐渐内化'),high,element('p','不强制每次达到最高要求，根据实际时间及学习情况自主决定。','study-secondary'));node.append(content.node,question.node,principles.node,requirements);present(node);return true;
   }
@@ -229,11 +231,71 @@ globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.
     const whole=fold('B 体系回忆 · 完整默写','gold','network');whole.body.append(element('p','不借助任何提示，从头到尾独立默写整份导图。'),card('独立默写完整导图'),arrow());const failure=card('① 默写失败 · 定位断点','','red');['自己能够默写到哪里？','哪些地方默写不出来？','哪些地方被遗漏了？'].forEach(text=>failure.append(element('p',text)));const analyze=card('② 提问 AI · 分析原因','将导图及默写失败、遗漏的地方发给 AI，按照提问模板进行分析。');analyze.append(element('hr'));['为什么这个地方默写不出来？','为什么会遗漏这个地方？','应该如何优化导图，使其更符合人的自然理解及回忆逻辑？'].forEach(text=>analyze.append(element('p',text)));
     const practice=card('③ 局部补强 · 独立默写','理解默写失败的原因，按需优化导图，再针对默写失败及遗漏的地方进行抄写与独立默写。'),loop=graphic(340,100,'局部抄写 → 局部独立默写；默写失败返回局部补强');svgNode(loop,'局部抄写',0,4,130);svgNode(loop,'局部独立默写',200,4,140,'gold');line(loop,'M136 22h56m-6-5 6 5-6 5','gold');line(loop,'M270 44v32H65V44m-5 6 5-6 5 6','red');practice.append(loop,element('p','默写失败则返回局部补强。','study-red-text'),element('p','必要时继续向 AI 提问。'),card('局部独立默写成功','','green','check'));
     const retry=card('④ 再次完整默写','局部默写成功后，再从头到尾无提示地独立默写整份导图。','gold'),branch=graphic(340,40,'完整默写结果分支');line(branch,'M170 0v15H80v20m90-20h90v20','gray');const branches=element('div','','study-columns');branches.append(card('仍有遗漏','循环第①—④步','red','refresh'),card('完整默写成功','结束本轮补强','green','check'));retry.append(branch,branches);whole.body.append(failure,arrow(),analyze,arrow(),practice,arrow('',true),retry,element('hr'),card('最终达标标准','定期回忆时，无任何提示，第一次就能够独立、完整、正确地默写整份导图。','green','target'));recall.body.append(local.node,whole.node);
-    const ai=fold('03 AI 辅助 · 导图结构优化','blue','sparkles');ai.body.append(card('默写失败或遗漏','','red'),arrow(),card('将导图及实际默写情况交给 AI','分析为什么在这个位置出现问题。'),arrow());const causes=element('div','','study-columns');[['自身能力问题',['理解不足','记忆不熟','知识联系不清晰'],'针对性补强','blue'],['导图结构问题',['分类不合理','逻辑断裂','回忆线索不足'],'优化导图结构','gold']].forEach(([title,lines,result,tone])=>{const item=card(title,'','dark');lines.forEach(text=>item.append(element('p',text)));item.append(element('hr'),element('strong',result,'study-'+tone+'-text'));causes.append(item);});ai.body.append(causes,element('p','以上为可能原因，不表示两类原因互斥，也不自动判断实际原因。','study-secondary'),arrow(),card('局部独立默写','验证补强及优化效果','gold'),arrow('',true),card('局部默写成功后','再次完整默写导图','green'),element('hr'));template(ai.body,mapPrompt,'导图默写断点分析与结构优化');
+    const ai=fold('03 AI 辅助 · 导图结构优化','blue','sparkles');ai.body.append(card('默写失败或遗漏','','red'),arrow(),card('将导图及实际默写情况交给 AI','分析为什么在这个位置出现问题。'),arrow());const causes=element('div','','study-columns');[['自身能力问题',['理解不足','记忆不熟','知识联系不清晰'],'针对性补强','blue'],['导图结构问题',['分类不合理','逻辑断裂','回忆线索不足'],'优化导图结构','gold']].forEach(([title,lines,result,tone])=>{const item=card(title,'','dark');lines.forEach(text=>item.append(element('p',text)));item.append(element('hr'),element('strong',result,'study-'+tone+'-text'));causes.append(item);});ai.body.append(causes,element('p','以上为可能原因，不表示两类原因互斥，也不自动判断实际原因。','study-secondary'),arrow(),card('局部独立默写','验证补强及优化效果','gold'),arrow('',true),card('局部默写成功后','再次完整默写导图','green'),element('hr'));template(ai.body,mapPrompt,'导图默写断点分析与结构优化');ai.body.append(preciseFollowUp());
     const lifelong=card('长期循环内化','','gray');lifelong.firstElementChild.classList.add('study-gold-text');const lifelongDiagram=graphic(300,270,'持续积累导图 → 定期独立回忆 → 定位断点 · 补强与优化 → 独立回忆验证 → 返回持续积累导图');[['持续积累导图','blue'],['定期独立回忆','blue'],['定位断点 · 补强与优化','red'],['独立回忆验证','gold']].forEach(([text,tone],index)=>{svgNode(lifelongDiagram,text,30,index*58,250,tone);if(index<3)line(lifelongDiagram,`M155 ${index*58+39}v15m-4-5 4 5 4-5`,'gray');});line(lifelongDiagram,'M155 214v20H8V18h18m-5-4 5 4-5 4','gold');const loopLabel=document.createElementNS(lifelongDiagram.namespaceURI,'text');loopLabel.setAttribute('x','50');loopLabel.setAttribute('y','258');loopLabel.textContent='返回持续积累导图';lifelongDiagram.append(loopLabel);lifelong.append(lifelongDiagram,element('p','伴随日常学习持续积累、回忆、补强及优化，将纸面上的解题体系逐渐内化到脑海中。'));node.append(format.node,recall.node,ai.node,lifelong);present(node);return true;
   }
   const aiQuestionPrompt='请沿着我目前的思路，引导我独立完成这道题。\n\n每次只解决我当前卡住的一步，讲清楚为什么这样做、怎么想到的，然后停下来，让我自己动手继续做，等待我反馈后再继续。\n\n如果我再次卡住，就继续解决下一处卡点。\n\n如果我的思路能够推进，优先保留我的思路；如果存在错误，就进行最小程度的修正。\n\n不要提前展示后续步骤或完整答案，也不要替我完成本来能够独立完成的思考。\n\n每次讲解前先自行核验，确保准确、简单、易懂。';
   const aiKnowledgePrompt='请从我目前的理解出发，引导我独立完成当前知识点的理解或公式推导。\n\n每次只解决我当前卡住的一步，讲清楚为什么这样做、怎么想到的，然后停下来，让我自己继续理解、思考或推导，等待我反馈后再继续。\n\n如果我再次卡住，就继续解决下一处卡点。\n\n如果我的思路能够推进，优先保留我的思路；如果存在错误，就进行最小程度的修正。\n\n不要提前展示后续步骤或完整推导，也不要替我完成本来能够独立完成的思考。\n\n每次讲解前先自行核验，确保准确、简单、易懂。';
+  const learningPrompts = {
+    "a": "参考我发给你的知识点或题目。\n\n为了达到顶尖高手应该有的能力，假设我目前是小白，模仿我采用费曼教学法，去内化这个内容。\n\n如果最终我是内化成功的，我应该输出的一段费曼台词是什么？\n\n最终用一句话口语化总结理解。",
+    "b": "请以原有的费曼教学段落为基础，结合我新提出的问题、解决问题的过程以及我的理解心得，将这些内容自然融入原来的费曼教学段落。\n\n保留此前已经理解的有效内容，不遗漏之前解决的问题，返回完整版本，供我再次进行空白复述教学。\n\n最终用一句话口语化总结理解。",
+    "c": "请将我的 B 版理解压缩成几句话或一小段适合手写的思考过程。\n\n保留关键的理解逻辑、思考过程、突破口以及我自己的理解心得，不要因为压缩文字而省略关键的思维步骤。\n\n如果我在手写过程中提出新的问题，请结合新问题、解决过程及我的理解心得，在 B 版理解的基础上进一步补强，再重新压缩，返回完整的 C 版手写思考过程。\n\n最终用一句话口语化总结理解。",
+    "stage": "参考我的学习目标、当前基础、现有资料及整体备考时间段，从达到满分所需的能力反推不同学习阶段。\n\n请根据达到满分的过程所需能力，将整个时间段划分为不同的阶段。\n\n每个阶段的能力标准必须具体、口语化、可检验，不要抽象。\n\n明确到这个阶段结束时，我面对知识点、常见题、陌生题或考试应该能做到什么。\n\n不要制定每日强制任务，只提供阶段性的能力参考标准，让我对自己的学习方向和阶段水平心里有数。"
+};
+  function preciseFollowUp(){
+    const tip=card('AI 精准追问','AI 回答的哪一步不懂，可以直接选中对应原文，然后点击「询问 ChatGPT」，继续针对性提问，直到真正理解。','blue','messages');
+    tip.classList.add('precise-follow-up');
+    const steps=element('div','','follow-up-steps');
+    steps.append(element('span','选中不懂的原文'),arrow(),element('strong','询问 ChatGPT'),arrow(),element('strong','循环提问，直到真正理解','study-gold-text'));
+    tip.append(steps,
+      element('small','具体操作菜单以 ChatGPT 客户端实际支持的功能为准。如果没有「询问 ChatGPT」菜单，可以复制对应原文后继续提问。','study-secondary'));
+    return tip;
+  }
+  function guideCopy(host,key,label,current){
+    const result=template(host,learningPrompts[key],'',label);
+    result.template.classList.add('ai-step-copy');
+    result.template.dataset.guidePrompt=key;
+    if(current)templates.get(result.template).current=current;
+  }
+  function instructions(host,steps,position){
+    const list=element('ol','','guide-instructions');
+    steps.forEach((step,index)=>{
+      const row=element('li',step);
+      if(index===position)row.append(preciseFollowUp());
+      list.append(row);
+    });
+    host.append(list);
+  }
+  function retelling(question=false){
+    const part=fold('复述理解（按需）','blue','messages','A：初版 → B：我第一次成功复述的理解');
+    const body=part.body;
+    const current=question?host=>part.node.parentElement===question && host===body && body.parentElement===part.node &&
+      part.node.closest('#video-learning-system')===document.getElementById('video-learning-system') && part.node.open:undefined;
+    body.append(element('p',question?'难以独立讲解或重做时按需使用。能完整复述 B 版后，仍需独立重做。':'已经能独立讲解并正确完成检测题时，可跳过此项。','study-secondary'),
+      heading('h3','A：初版'),element('p','将知识点或题目及答案发给 AI，获取初版费曼教学段落，并将一句话口语化总结作为 A 版标题。'));
+    guideCopy(body,'a','复制提问模板',current);
+    body.append(element('hr'),heading('h3','B：我第一次成功复述的理解'));
+    instructions(body,["多遍朗读 A 版费曼教学段落，模仿 AI 的理解方式与教学过程。","回到空白处，假设自己是老师，独立复述教学，同时录音。","遇到卡住的地方立即停止，不强行继续。","回放录音，对比 AI 的费曼教学段落，找出自己复述与原段落之间的差异。","针对遗漏、卡顿或不理解的地方向 AI 提问。如果 AI 的回答仍然不懂，选中对应原文，继续针对性提问，循环直至理解。","在原有费曼教学段落的基础上，融入自己新提出的问题、解决问题的过程及理解心得。","重新回到空白处进行独立复述教学，循环上述过程，直到能够完整独立讲解。","将第一次成功复述时对应的完整费曼教学段落确定为 B 版，并将一句话口语化总结作为 B 版标题。"],4);
+    body.append(element('strong','不看原文，能够用自己的话完整讲清楚理解逻辑，而不是单纯背诵 AI 的文字。','study-gold-text'));
+    guideCopy(body,'b','复制理解补强模板',current);
+    const archive=card('OneNote 存档',question?'x资料x题口头复述学会过程':'以资料及知识点名称命名口头复述学会过程。','dark');
+    const versions=["【A 版的一句话口语化总结】","A：初版","AI 第一次生成的完整费曼教学段落。","【B 版的一句话口语化总结】","B：我第一次成功复述的理解","经过口述、录音对比、提问、理解补强后，第一次能够完整独立复述的费曼教学段落。"];
+    for(const index of [0,3])archive.append(element('hr'),element('strong',versions[index]),element('p',versions[index+1]),element('p',versions[index+2]));
+    body.append(element('hr'),archive,element('p','以上内容全部直接从 AI 复制粘贴到 OneNote 存档，不需要手写，不需要保存每一次中间修改的版本。'),element('p','这里主要记录通过教学把自己教会的过程。'),element('strong','保留原始 A 版与第一次成功复述的 B 版，不覆盖原始存档。','study-gold-text'),element('p','A 版与 B 版分别拥有自己的一句话口语化总结标题，不要求两个标题相同。','study-secondary'));
+    return part.node;
+  }
+  function handwriting(host,current){
+    const body=card('C：手写思考过程','以 B 版理解为基础，进一步深化与压缩。','gold','pen');
+    body.classList.add('guide-writing-version');
+    body.append(element('p','按需使用。没有使用 A、B 版时，可直接沿用原有模仿式手写方法。'));
+    instructions(body,["将 B 版理解发给 AI，压缩成几句话或一小段适合手写的思考过程。","自己动手抄写压缩后的思考过程。","手写过程中遇到不理解的地方立即停止，向 AI 提问。","如果 AI 的回答仍然不懂，继续针对具体内容循环追问，直到真正理解。","将新提出的问题、解决问题的过程及理解心得补充到 B 版的理解基础中。","将补强后的理解重新压缩，形成更新后的手写思考过程。","继续手写与提问，循环直至真正理解。","将最终版本确定为 C 版，并将一句话口语化总结作为 C 版标题。"],3);
+    body.append(element('strong','手写不是机械抄写，而是在手写过程中继续发现理解漏洞，并逐步深化自己的思考过程。','study-gold-text'),element('p','如果已经能够独立写出高质量的思考过程，可以直接使用原有 B 独立手写方式。'));
+    guideCopy(body,'c','复制手写思考过程模板',current?node=>node===body && body.parentElement===host && current(node):undefined);
+    const archive=card('【C 版的一句话口语化总结】','C：手写思考过程','dark');
+    archive.append(element('p','以 B 版为基础，经过进一步提问、理解补强及压缩后形成的几句话或一小段思考过程。'));
+    body.append(archive,element('p','原始 B 版存档保留不变，后续新增的理解融入 C 版的形成过程。'),element('strong','C 版需要实际动手手写，不是重复抄写完整的 B 版费曼段落。','study-gold-text'));
+    host.prepend(body);
+  }
   function aiStepCard(goal='独立完成整道题',current=null) {
     const node=element('aside','','ai-step-card'),title=element('h4','AI 逐步引导 · 单步突破');
     title.prepend(icon('messages'));
@@ -242,14 +304,51 @@ globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.
     ['AI 讲解当前一步','自己独立推进','遇到卡点继续提问',goal].forEach((text,index)=>{
       if(index)flow.append(element('span','↓','ai-step-arrow'));
       flow.append(element('p',text,index===3?'ai-step-goal':''));
-    });node.append(flow,element('hr'));
+    });node.append(flow,element('hr'),preciseFollowUp());
     const result=global.PocketVideoLearningUI.createGuideTemplate(node,goal==='独立完成整道题'?aiQuestionPrompt:aiKnowledgePrompt,'',true);
     result.template.classList.add('ai-step-copy');templates.set(result.template,{host:node,reset:result.reset,current});node.append(result.template);return node;
   }
-  global.PocketStudyGuides=Object.freeze({openCopy,openSystem,openVideo,openReviewVideo,openReviewTemplate,reviewContext,reviewAction,presentReviewPage,refreshReviewPage,back,close,active:()=>stack.length>0,registerEntry,bindInline,releaseInline,isReadOnlyInteraction,isReadOnlyToggle,ownsTemplate,ui:Object.freeze({aiStepCard,element,heading,card,fold,arrow,flow,graphic,svgNode,line,icon,template,entry,page})});
+  global.PocketStudyGuides=Object.freeze({openCopy,openSystem,openVideo,openReviewVideo,openReviewTemplate,reviewContext,reviewAction,presentReviewPage,refreshReviewPage,back,close,active:()=>stack.length>0,registerEntry,bindInline,releaseInline,isReadOnlyInteraction,isReadOnlyToggle,ownsTemplate,ui:Object.freeze({retelling,handwriting,preciseFollowUp,aiStepCard,element,heading,card,fold,arrow,flow,graphic,svgNode,line,icon,template,entry,page})});
+  function homeGuides(){
+    const strategy=document.getElementById('home-strategy'),launch=document.getElementById('home-flow');
+    if(!strategy || !launch)return;
+    const main=fold('策略层','blue','compass','资料整理 · 阶段标准 · 执行准备');
+    const materials=fold('01 资料层','blue','layers','学科视频总库 · Pocket 视频库');
+    materials.body.append(element('p','先整理手上所有的资料。'),element('p','明确手上有哪些资料，以及预计使用这些资料的整体时间区间。'),element('hr'),heading('h3','B 站视频'),
+      element('strong','学科视频总库'),element('p','平时收集的视频，或者看一遍觉得还行的视频，收藏备用，不用反复看，不要求正式学习。'),element('hr'),element('strong','Pocket 视频库'),element('p','进入正式学习，需要反复学习、理解与内化的视频。'));
+    const stage=fold('02 阶段层','blue','calendar','时间区间 · 能力标准');
+    stage.body.append(element('p','明确规划的用时时间段，然后根据达到满分的过程所需能力，将时间段划分为不同的阶段。'),element('p','各阶段能力标准必须具体、口语化、可检验，不要抽象。'),element('p','这个只是给自己心里有数的标准，不是每日强制任务。'));
+    const examples=card('阶段标准示例','','dark');
+    const examplesByAbility=[
+      ["知识点能力","掌握基础知识。","不看教材，能自己讲清楚定义、公式以及什么时候可以用。"],
+      ["常见题能力","掌握常见题型。","看到学过的题，不看答案就知道从哪里开始，并且能够独立做对。"],
+      ["陌生题能力","提升综合能力。","面对没有见过的题，能够根据条件尝试寻找切入点，而不是脑子一片空白。"]
+    ];
+    for(const [name,abstract,concrete] of examplesByAbility)examples.append(element('hr'),element('strong',name),element('p','不要只写：'+abstract,'study-secondary'),element('p','而应该写：'+concrete));
+    stage.body.append(examples,element('small','以上仅为能力标准的表达示例，不代表系统自动为用户制定的实际阶段计划。','study-secondary'));
+    guideCopy(stage.body,'stage','复制阶段规划提问模板');
+    stage.body.append(element('strong','阶段标准只是给自己心里有数的能力参考，不是每天必须完成的任务。','study-gold-text'));
+    const prep=fold('03 执行前置层','blue','target','一位老师 · 一套资料');
+    prep.body.append(element('p','只挑一个老师的系统网课和配套讲义，用 Pocket 开始学习，先吃透一套资料。'),element('strong','先吃透一套，再考虑其他资料。','study-gold-text'));
+    main.body.append(materials.node,stage.node,prep.node);
+    const flowEntry=fold('01 进入心流','gold','sunrise','选做 · 进入学习状态');
+    const link=element('a','','home-flow-link');
+    link.href='https://www.bilibili.com/video/BV1xB4y1P7QJ/';link.target='_blank';link.rel='noopener noreferrer';
+    link.append(icon('play'),element('strong','观看核聚老师的视频'),icon('external'));
+    flowEntry.body.append(link,element('p','阅读公众号。'),element('p','观看抖音励志视频。'),element('hr'),element('p','根据自己当前的状态，选择合适的方式帮助自己进入学习状态。'),element('strong','如果已经进入学习状态，可以直接跳过。','study-gold-text'));
+    strategy.append(main.node);launch.append(flowEntry.node);
+    const home=document.getElementById('home-shortcuts');
+    for(const root of [strategy,launch])bindInline(root,()=>root.parentElement===home && !home.closest('[hidden]'));
+    registerEntry(link,flowEntry.body,()=>link.closest('#home-flow')===launch && launch.parentElement===home && flowEntry.node.open && link.href==='https://www.bilibili.com/video/BV1xB4y1P7QJ/' && link.target==='_blank' && link.rel==='noopener noreferrer');
+  }
+  homeGuides();
+  for(const [id,title,subtitle,glyph] of [['home-system-group','学习运行体系','Cognivex 核心运行机制 · 外部信息补强机制 · 学习方式与习惯 · 规划','layers'],['home-fragment-group','陌生领域 · 前置学习','零碎时间 · 视频轻学习 · 抄写学习','compass']]){
+    const section=document.getElementById(id),grid=section?.querySelector(':scope > .home-system-grid');
+    if(section&&grid){const panel=fold(title,'blue',glyph,subtitle);panel.node.classList.add('home-section-fold');panel.body.append(grid);section.replaceChildren(panel.node);}
+  }
   const group=document.querySelector('#home-fragment-group .home-system-grid');
-  const planningAnchor=document.getElementById('home-system-group');
-  if(planningAnchor){const planning=entry('规划','每日执行 · 阶段安排','blue','calendar',openPlanning);planning.id='home-planning-entry';planningAnchor.after(planning);registerEntry(planning,planning.parentElement);}
+  const planningAnchor=document.querySelector('#home-system-group .home-system-grid');
+  if(planningAnchor){const planning=entry('规划','每日执行 · 阶段安排','blue','calendar',openPlanning);planning.id='home-planning-entry';planningAnchor.append(planning);registerEntry(planning,planning.parentElement);}
   if(group){const button=entry('抄写学习','知识点 · 公式推导 · 讲义答案','blue','pen',openCopy);button.id='copy-learning-entry';group.append(button);registerEntry(button,group);}
   const videoEntry=document.getElementById('home-video-shortcut');if(videoEntry)registerEntry(videoEntry);
 })(globalThis);
