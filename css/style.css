@@ -2454,6 +2454,53 @@ button.video-path-card { cursor:pointer; }
 #video-learning-system :is(.question-segment-division,.question-cumulative-body) .video-learning-muted { color:#8793A5; font-size:12px; }
 #video-learning-system .question-segment-range { border-left:2px solid #B89448; padding-left:12px; margin:14px 0; }
 #video-learning-system .question-segment-center { text-align:center; }
+#video-learning-system.video-question-four .question-segment-intro { color:#A5AFBE; font-size:12px; margin:0 0 12px; }
+#video-learning-system.video-question-four .question-segment-examples { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; gap:12px; }
+#video-learning-system.video-question-four .question-segment-example { display:flex; flex-direction:column; min-width:0; height:100%; box-sizing:border-box; padding:14px; border:1px solid; border-radius:12px; overflow-wrap:anywhere; }
+#video-learning-system.video-question-four .question-segment-example-gold { background:#302719; border-color:#B89448; }
+#video-learning-system.video-question-four .question-segment-example-blue { background:#192536; border-color:#405673; }
+#video-learning-system.video-question-four .question-segment-example h4 { margin:0 0 8px; color:#E8BF62; }
+#video-learning-system.video-question-four .question-segment-example-blue h4 { color:#9DBBE8; }
+#video-learning-system.video-question-four .question-segment-example > p { margin:8px 0; }
+#video-learning-system.video-question-four .question-segment-example-subtitle { min-height:3em; color:#A5AFBE; font-size:12px; }
+#video-learning-system.video-question-four .question-segment-example hr { width:100%; border:0; border-top:1px solid #665538; margin:10px 0; }
+#video-learning-system.video-question-four .question-segment-example-blue hr { border-color:#405673; }
+#video-learning-system.video-question-four .question-segment-example > small { display:block; color:#8793A5; font-size:12px; }
+#video-learning-system.video-question-four .question-segment-example-scope { display:block; min-height:3em; margin-top:6px; color:#F4F6FA; }
+#video-learning-system.video-question-four .question-segment-example-bar { margin:10px 0 4px; }
+#video-learning-system.video-question-four .question-segment-example-bar .question-segment { background:#48505D; }
+#video-learning-system.video-question-four .question-segment-example-gold .question-segment:first-child { background:#E8BF62; }
+#video-learning-system.video-question-four .question-segment-example-blue .question-segment:nth-child(-n+3) { background:#6F9FD6; }
+#video-learning-system.video-question-four .question-segment-example-caption { text-align:center; color:#A5AFBE; font-size:12px; }
+#video-learning-system.video-question-four .question-segment-example-watch { display:block; margin-top:6px; color:#E8BF62; }
+#video-learning-system.video-question-four .question-segment-example-blue .question-segment-example-watch { color:#9DBBE8; }
+#video-learning-system.video-question-four .question-segment-example-detail { color:#A5AFBE; font-size:12px; }
+#video-learning-system.video-question-four .question-segment-principle { margin-top:12px; padding:14px; border-radius:12px; background:#21252F; color:#A5AFBE; }
+#video-learning-system.video-question-four .question-segment-principle p { margin:0; }
+#video-learning-system.video-question-four .question-segment-principle hr { border:0; border-top:1px solid #48505D; margin:12px 0; }
+#video-learning-system.video-question-four .question-segment-principle .question-segment-center { color:#E8BF62; font-weight:700; }
+#video-learning-system.video-question-four .question-exploration-folds { display:grid; gap:10px; }
+#video-learning-system.video-question-four .question-exploration-fold { padding:10px 12px; }
+#video-learning-system.video-question-four .question-exploration-toggle { flex-wrap:wrap; justify-content:flex-start; }
+#video-learning-system.video-question-four .question-exploration-toggle h3 { flex:1 1 140px; }
+#video-learning-system.video-question-four .question-exploration-toggle small { flex:1 1 180px; color:#9DBBE8; font-size:12px; overflow-wrap:anywhere; }
+#video-learning-system.video-question-four .question-exploration-toggle::after { margin-left:auto; }
+#video-learning-system.video-question-four .question-exploration-fold-content { padding-top:8px; color:#D4DCE7; }
+#video-learning-system.video-question-four .question-exploration-fold-content p { margin:8px 0; overflow-wrap:anywhere; }
+#video-learning-system.video-question-four .question-exploration-core { display:flex; flex-direction:column; align-items:center; gap:8px; margin-top:18px; text-align:center; }
+#video-learning-system.video-question-four .question-exploration-core > strong:first-child { color:#9DBBE8; }
+#video-learning-system.video-question-four .question-exploration-core > svg { width:20px; height:20px; color:#8793A5; }
+#video-learning-system.video-question-four .question-exploration-core .question-exploration-boundary { color:#E8BF62; }
+#video-learning-system.video-question-four .question-exploration-core small { color:#A5AFBE; }
+#video-learning-system.video-question-four .question-video-fusion > .question-card { margin:0; }
+#video-learning-system.video-question-four .question-video-fusion > .question-card + .question-card,
+#video-learning-system.video-question-four .question-video-fusion > .question-card + .question-arrow,
+#video-learning-system.video-question-four .question-video-fusion > .question-arrow + .question-fusion-next { margin-top:12px; }
+@media (max-width:560px) {
+  #video-learning-system.video-question-four .question-segment-examples { grid-template-columns:minmax(0,1fr); }
+  #video-learning-system.video-question-four .question-segment-example-subtitle,
+  #video-learning-system.video-question-four .question-segment-example-scope { min-height:0; }
+}
 #video-learning-system .video-learning-step-actions.question-segment-navigation { display:grid; grid-template-columns:minmax(0,1fr); }
 #video-learning-system .question-segment-navigation > button { width:100%; white-space:normal; }
 #video-learning-system .question-current-mastered { background:#E8BF62; color:#201A10; border:1px solid #B89448; }

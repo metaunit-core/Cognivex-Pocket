@@ -338,7 +338,7 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
   }
   function questionVideoBody(go,fourPhase=false) {
     const body=element('div','','video-question-body question-video-fusion');
-    const subtitle=element('p','自主探索 · 模仿对标 · 独立内化','question-fusion-subtitle');body.append(subtitle);
+    const subtitle=element('p',fourPhase?'自主探索 · 标注问题':'自主探索 · 模仿对标 · 独立内化','question-fusion-subtitle');body.append(subtitle);
     function card(number,title) {
       const collapsible=number!=='04',section=element(collapsible?'details':'section','','question-card question-blue question-fusion-card'),heading=element('h3');
       heading.append(element('span',number,'question-number'),document.createTextNode(title));
@@ -365,15 +365,31 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
         node('rect',{x:52,y:111,width:256,height:40,rx:8,fill:'#21252F',stroke:'#48556A'});node('text',{x:180,y:137,'text-anchor':'middle',fill:'#A5AFBE','font-size':15},'两种思路有什么区别？');
       }return svg;
     }
-    const divide=card('01','划分学习内容');
+    const divide=card(fourPhase?'02':'01',fourPhase?'划分学习范围 · 确定看课方式':'划分学习内容');
     if(fourPhase){
-      divide.classList.replace('question-blue','question-gold');divide.classList.add('question-segment-division');divide.querySelector('h3').prepend(questionIcon('scissors'));
-      divide.append(element('p','本轮学习范围','video-learning-muted'),element('p','当前划定的部分','question-segment-scope'),element('p','视频进度条','study-gold-text'),questionSegments(),element('p','根据知识点与题目的关联程度及自身能力，确定本次视频进度条的学习范围。'),element('hr'),element('p','一个知识点 ＋ 一道题','question-segment-center study-gold-text'),arrow(),element('p','随着能力提高，逐渐扩大范围','question-segment-center'),element('hr'),element('p','不固定时长及题量，以能够充分消化为原则。','study-gold-text'));
+      divide.classList.add('question-segment-division');divide.querySelector('h3').prepend(questionIcon('scissors'));
+      divide.append(element('p','根据自主探索的结果，决定本次学习范围及视频观看方式。','question-segment-intro'));
+      const choices=element('div','','question-segment-examples');
+      function example(title,subtitle,scope,active,color,watch,detail){
+        const item=element('section','','question-segment-example '+color),heading=element('h4',title),bar=questionSegments(active,true);bar.classList.add('question-segment-example-bar');bar.setAttribute('aria-label',title+'学习范围示意，不代表实际学习进度');
+        item.append(heading,element('p',subtitle,'question-segment-example-subtitle'),element('hr'),element('small','学习范围','video-learning-muted'),element('strong',scope,'question-segment-example-scope'),bar,element('p','视频进度条','question-segment-example-caption'),element('hr'),element('small','视频观看方式','video-learning-muted'),element('strong',watch,'question-segment-example-watch'),element('p',detail,'question-segment-example-detail'));
+        choices.append(item);
+      }
+      example('零基础','知识点陌生，尝试后仍然不会做题','一个知识点 ＋ 对应题目',0,'question-segment-example-gold','从头听课，不拉进度条。','完整跟随老师的讲解思路。');
+      example('已有基础','能够独立做对，或看懂讲义答案后能够独立重做。','从开头到卡住的题目',2,'question-segment-example-blue','从头看课，可以倍速或拉进度条。','重点听不懂的部分。');
+      divide.append(choices);
+      const principle=element('section','','question-segment-principle');principle.append(element('p','根据知识点与题目的关联程度及自身能力，确定本次视频进度条的学习范围。'),element('hr'),element('p','随着能力提高，逐渐扩大范围','question-segment-center study-gold-text'),element('p','不固定时长及题量，以能够充分消化为原则。','video-learning-muted'));divide.append(principle);
     }else divide.append(element('p','浏览讲义，根据讲义内容划分视频进度条。'),graphic('parts'),element('p','每次集中学习一个部分','question-fusion-caption'));
-    const explore=card('02','自主探索 · 标注问题');explore.firstElementChild.id='question-exploration';
+    const explore=card(fourPhase?'01':'02',fourPhase?'自主探索 · 标注问题':'自主探索 · 标注问题');explore.firstElementChild.id='question-exploration';
     function explorationHint(text,red=false){const hint=element('aside','',red?'question-exploration-hint question-exploration-risk':'question-exploration-hint');hint.append(questionIcon('right'),element('span',text));[hint,...hint.querySelectorAll('*')].forEach(node=>explorationReadOnly.set(node,{hint,explore,body}));return hint;}
-    explore.append(element('h4','知识点'),element('p','自主理解并复述。'),explorationHint('将不懂的地方记录在讲义上。'),element('hr'),element('h4','批量做题'),element('p','尝试独立做这一部分视频进度条的所有题目。'),explorationHint('卡住的地方，在题目旁边记录精准提问。',true));
-    const watch=card('03','带着问题看视频 · 对标老师');watch.append(element('p','观看当前部分对应的视频。'));
+    if(fourPhase){
+      function explorationFold(title,subtitle,content){const fold=element('details','','question-card question-blue question-exploration-fold'),summary=element('summary','','question-video-toggle question-exploration-toggle'),heading=element('h3',title);summary.append(heading,element('small',subtitle));fold.append(summary,content);return fold;}
+      const knowledge=element('div','','question-exploration-fold-content');knowledge.append(element('p','自主阅读讲义，尝试理解并复述。'),element('p','将不懂的地方记录在讲义上。'));
+      const problems=element('div','','question-exploration-fold-content');problems.append(element('p','按顺序独立做题，不提前观看视频。'),element('p','卡住时，查看讲义答案，尝试自主理解并独立重做。'),element('p','能独立重做就继续往下做，仍然不会则记录精准提问。'));
+      const folds=element('div','','question-exploration-folds');folds.append(explorationFold('知识点','自主理解 · 独立复述 · 标注问题',knowledge),explorationFold('独立做题','自主做题 · 答案辅助 · 精准提问',problems));
+      const hint=element('aside','','question-exploration-core');hint.append(element('strong','能自主解决就继续往下做'),questionIcon('down'),element('strong','直到遇到无法自主解决的题目','question-exploration-boundary'),element('small','再划分学习范围及确定视频观看方式。'));explore.append(folds,hint);
+    }else explore.append(element('h4','知识点'),element('p','自主理解并复述。'),explorationHint('将不懂的地方记录在讲义上。'),element('hr'),element('h4','批量做题'),element('p','尝试独立做这一部分视频进度条的所有题目。'),explorationHint('卡住的地方，在题目旁边记录精准提问。',true));
+    const watch=card(fourPhase?'03':'03','带着问题看视频 · 对标老师');watch.append(element('p','观看当前部分对应的视频。'));
     const emphasis=element('aside','','question-final-loop');emphasis.append(element('strong','看视频时，只重点关注自己记录的问题及解题思路。'));watch.append(emphasis);
     watch.append(element('h4','① 解决问题'),element('p','关注老师如何解决自己的疑问及卡点。'),element('hr'),element('h4','② 对比思路'),graphic('compare'),element('hr'),element('h4','③ 只做关键标记，不做笔记','question-video-key-mark'),element('p','重点笔记后面会手写思考过程。'));
     function selectionFold(title,icon,className,tag='h4'){const item=element('details','',className),summary=element('summary','','question-inner-toggle question-selection-toggle'),heading=element(tag,title);summary.append(questionIcon(icon),heading);item.append(summary);return item;}
@@ -402,7 +418,7 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
       deep.querySelector('h4').textContent='单题深度突破';label.querySelector('strong').textContent='下一步 · 当前部分进度条逐题重做';
       redo.append(element('p','独立重做 · 自主判断 · 按需补强','question-fusion-subtitle'),preparation,skip,light,deep);
       deep.append(button('进入教学法＋复盘 →',()=>go(2),'question-fusion-next'));
-      body.append(divide,arrow(),explore,arrow(),watch,arrow(),copying,arrow(),next);
+      body.append(explore,divide,watch,copying,arrow(),next);
     }else body.append(divide,arrow(),explore,arrow(),watch,arrow(),copying,arrow(),selection,arrow(true),imitate);
     const folds=[divide,explore,watch,selection,skip,light,deep];
     let initialized=false;
@@ -580,7 +596,7 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
       controls.append(label,question,actions);card.append(controls);questionControls=controls;
     }
     const details=element('details');details.id='video-learning-route';details.append(element('summary','查看完整操作路线'));
-    const route=element('ol'),questionRoute=fourPhase?steps.map(step=>step.title):['01 视频学习','02 教学法＋复盘','03 逐道题目都能独立重做'];steps.forEach((step,index)=>route.append(element('li',originalSteps?questionRoute[index]:step.text)));details.append(route);
+    const route=element('ol'),questionRoute=fourPhase?['01 自主探索 · 标注问题','02 划分学习范围 · 确定看课方式','03 带着问题看视频 · 对标老师',...steps.slice(1).map(step=>step.title)]:['01 视频学习','02 教学法＋复盘','03 逐道题目都能独立重做'];steps.forEach((step,index)=>route.append(element('li',originalSteps?questionRoute[index]:step.text)));details.append(route);
     const actions=element('div','','video-learning-actions video-learning-step-actions');
     const stepIndex=()=>{const value=progress()[mode];return mode==='question'?(fourPhase?(value<3?(redoStage?1:0):value===3?2:cumulativeStage?3:4):value<3?0:value-2):value;};
     const previous=button('上一步',()=>save('step',stepIndex()-1));
