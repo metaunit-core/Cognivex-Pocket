@@ -56,6 +56,25 @@ globalThis.PocketBuild?.register("js/video-learning-modes.js", "2026.12.06-archi
     }
     item.append(heading,node('p','连续看课时，我能不能跟上老师的思路，并且记住前面讲过的内容？','video-mode-question'),node('hr'),choices);return item;
   }
+  function learningChain(question=false) {
+    const card=node('section','','learning-chain');
+    const steps=question?['自主探索','对标老师','独立重做','讲懂做对','总结心得','累积复习','从头到尾独立重做']
+      :['自主复述','对标老师','独立讲解','做题检测','总结心得','反复内化'];
+    const grid=node('div','','chain-grid');
+    card.append(node('strong','学习操作链','chain-title'),grid);
+    steps.forEach((label,index)=>{
+      if(index===3)grid.append(node('small','卡住 → AI 补强 → 重新输出','chain-help'));
+      const tone=index===4?'insight':index===3 || index===6 || index===5 && !question?'goal':'';
+      const item=node('span',label,'chain-node '+tone);
+      item.style.gridArea=['1/1','1/3','1/5','3/5','3/3','3/1','5/1/6/6'][index];
+      grid.append(item);
+      if(index===steps.length-1)return;
+      const arrow=node('span',['→','→','↓','←','←','↓'][index],'chain-arrow');
+      arrow.style.gridArea=['1/2','1/4','2/5','3/4','3/2','4/1'][index];
+      arrow.setAttribute('aria-hidden','true');grid.append(arrow);
+    });
+    return card;
+  }
   function materialGuide(bodyId='video-boundary-guide-body'){
     const item=node('section','','video-path-card video-path-gold video-boundary-guide');
     const toggle=node('button','','video-boundary-toggle'),heading=node('span','','video-path-heading');
@@ -114,6 +133,6 @@ globalThis.PocketBuild?.register("js/video-learning-modes.js", "2026.12.06-archi
   function openFromHub(){if(!review())selectionFromHub=true;return open({view:'selection'});}
   function backToHub(){const page=document.getElementById('video-learning-modes'),view=global.PocketNavigation.current();if(!selectionFromHub || page?.hidden!==false || view.page!=='video-learning-modes' || view.view!=='selection')return false;selectionFromHub=false;global.PocketNavigation.back();global.PocketStudyGuides.openVideo();return true;}
   document.getElementById('pocket-home-button')?.addEventListener('click',()=>{selectionFromHub=false;});
-  global.PocketVideoModes=Object.freeze({attach:bridge=>{api=bridge;},open,openFromHub,backToHub,enter,optional,completion,card,node,grouping,materialGuide,questionButton});
+  global.PocketVideoModes=Object.freeze({attach:bridge=>{api=bridge;},open,openFromHub,backToHub,enter,optional,completion,card,node,grouping,learningChain,materialGuide,questionButton});
   global.PocketNavigation.register('video-learning-modes',open);
 })(globalThis);
