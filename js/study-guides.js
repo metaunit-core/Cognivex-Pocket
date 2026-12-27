@@ -76,6 +76,22 @@ globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.
     label.append(element('strong',title));if(subtitle)label.append(element('small',subtitle));summary.append(icon(graphic),label);
     const body=element('div','','study-fold-body');node.append(summary,body);return {node,body};
   }
+  function versionGuide(){
+    const guide=fold('ABCD 版 · 学习分工','dark','layers','模仿 · 讲懂 · 内化 · 存档');
+    guide.node.classList.add('version-guide');
+    for(const [letter,title,description] of [
+      ['A','模仿','AI 生成，模仿理解。'],
+      ['B','讲懂','独立复述，循环沟通，AI 整理。'],
+      ['C','内化','压缩理解，动手复盘，融入自主思考。'],
+      ['D','存档','AI 整理完整理解，按需存入 OneNote。']
+    ]){
+      const row=element('div','','version-row'),label=element('div');
+      label.append(element('strong',title),element('small',description));
+      row.append(element('span',letter),label);guide.body.append(row);
+    }
+    guide.body.append(element('hr'),element('strong','A、B 专注理解，C 动手复盘，D 按需存档。','version-note'),element('small','不重复整理中间版本。'));
+    return guide.node;
+  }
   function arrow(text='',gold=false) {const node=element('p','↓'+(text?' '+text:''),'study-arrow'+(gold?' study-gold-text':''));node.setAttribute('aria-hidden',text?'false':'true');return node;}
   function flow(items) {const node=element('div','','study-flow');items.forEach(([text,tone],index)=>{if(index)node.append(arrow());node.append(card(text,'',tone));});return node;}
   function svgNode(svg,text,positionX,positionY,width,tone='blue') {
@@ -268,31 +284,45 @@ globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.
     });
     host.append(list);
   }
-  const questionArchivePrompt=`这道题经过我与你的多次沟通、独立复述、独立重做及循环理解补强，我现在已经能够完整独立复述解题思路，并独立正确地重做整道题目。
+  const generateBPrompt=`我现在已经能够不看原文，完整、流畅地独立复述这个内容，且经过你的核验，理解正确。
 
-请根据我们本次完整的沟通记录，按照以下格式整理我的 B 版理解存档，使我可以直接将完整内容复制到 OneNote。
+请根据我们此前完整的聊天记录，以我第一次成功独立复述的内容为基础，整合已经解决的问题、解决过程、关键思考逻辑、理解突破口及我的理解心得，整理成完整的 B 版费曼教学段落。
+
+保留此前已经理解的有效内容，不遗漏关键思考步骤，不擅自加入我尚未掌握的内容。
+
+最终用一句话口语化总结理解。`;
+  const compressBPrompt=`请以我的 B 版理解为基础，结合此后聊天中已经解决的新问题、解决过程及理解心得，将完整理解压缩成几句话或一小段适合手写的思考过程。
+
+保留关键理解逻辑、思考过程、突破口及我自己的理解心得，不要因为压缩文字而省略关键思维步骤。
+
+如果我在手写过程中提出新的问题，请结合最新聊天记录及互动过程，融入新增理解，重新压缩并返回完整的手写思考过程。
+
+最终用一句话口语化总结理解。`;
+  const questionArchivePrompt=`我已经完成了 C 版融合式手写思考过程，但其中部分重要原理及理解细节难以通过简短的手写笔记完整记录。
+
+请根据截至目前的全部聊天记录、独立复述、独立重做及手写过程中的互动，整理完整的 D 版理解存档，使我可以直接复制到 OneNote。
 
 ---
 
-**【B 版的一句话口语化总结】**
+**【D 版的一句话口语化总结】**
 
 用一句简单、口语化的话总结我真正理解的核心内容，作为标题。
 
-**B：我第一次成功复述并独立做对的理解**
+**D：我完整学会的过程**
 
-以我第一次能够完整独立复述的费曼教学段落为基础，整合独立复述及独立重做过程中产生的所有已经解决的问题、关键思考过程、理解突破口及理解心得，形成最终 B 版。
+整合从最初的疑问到 C 版完成为止的所有有效理解、已经解决的问题、关键思考过程、理解突破口及我的理解心得。
 
-保留此前已经确认理解的有效内容，不遗漏独立重做过程中补强的理解，不擅自加入尚未掌握的内容。
+重点保留手写笔记无法完整承载的重要原理、推导过程及理解细节，同时保留此前已经理解的有效内容，不遗漏后续补强的理解，不擅自加入尚未掌握的内容。
 
 ---
 
 **理解复现提示词**
 
-根据我们的沟通过程，生成一个可以直接复制到新聊天窗口使用的完整提示词。
+根据我们的完整沟通过程，生成一个可以直接复制到新聊天窗口使用的完整提示词。
 
 包含必要的题目或知识背景、最初的疑问、关键理解突破口、思考过程、理解心得，以及真正帮助我理解的例子、类比、图示、动态进度条和交互演示（如有）。
 
-同时保留独立重做过程中暴露的问题及解决过程。
+同时保留独立重做及手写过程中暴露的问题、解决过程和新增理解。
 
 明确描述图示的内容、变化过程及呈现方式，让新的 AI 尽可能复现我当初学会的过程，不依赖原聊天记录。
 
@@ -300,7 +330,26 @@ globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.
 
 整体排版清晰、美观、直观，合理使用标题、重点加粗、分隔线、箭头流程及必要的图示。不要为了美观增加无关内容。
 
-只返回完整的 B 版存档内容，方便我一次性复制到 OneNote。`;
+只返回完整的 D 版存档内容，方便我一次性复制到 OneNote。`;
+  const knowledgeArchivePrompt=questionArchivePrompt.replaceAll('独立重做','独立讲解及做题检测');
+  function archiveDecision(){
+    const svg=graphic(248,178,'C 版是否有较多难以完整记录的重要理解细节？否 → 仅保留 C 版；是 → 生成 D 版');
+    svg.classList.add('sr-archive-decision');
+    function label(x,y,value){
+      const node=document.createElementNS(svg.namespaceURI,'text');
+      node.setAttribute('x',x);node.setAttribute('y',y);node.setAttribute('text-anchor','middle');
+      node.textContent=value;svg.append(node);
+    }
+    line(svg,'M124 2 246 56 124 110 2 56Z','gold');
+    label(124,42,'C 版是否有较多');
+    label(124,61,'难以完整记录的');
+    label(124,80,'重要理解细节？');
+    line(svg,'M124 110v9H60v17m-5-5 5 5 5-5M124 119h64v17m-5-5 5 5 5-5','gray');
+    label(42,135,'否');label(206,135,'是');
+    svgNode(svg,'仅保留 C 版',3,140,114,'green');
+    svgNode(svg,'生成 D 版',131,140,114,'gold');
+    return svg;
+  }
   function redoDiagram(){
     const svg=graphic(320,326,'独立重做，能做对则达标，不能则继续提问，理解后返回独立重做');
     svg.classList.add('sr-redo');
@@ -355,30 +404,29 @@ globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.
     build.append(p('录音回放及对比 A 版段落（选做）。'));
     copy(box(build,'',h('AI 辅助 · 理解补强'),p('将新问题、解决过程及理解心得融入原有费曼教学段落。')),learningPrompts.b,'复制理解补强模板');
     build.append(e('div','回到空白处，重新独立教学','center'),e('div','循环上述过程','center'),down());
-    if(knowledge){
-      build.append(p('不看原文，用自己的话完整讲清楚，而不是背诵 AI 的文字。'),p('用一句话口语化总结作为标题。'));
-      part.append(down());
-      box(part,'gold',h('B 版确定'),p('第一次能够完整独立复述的费曼教学段落，确定为 B 版。'));
-    }
-    else {
-      box(build,'pass',h('第一次成功完整独立复述'),p('不看原文，用自己的话完整讲清楚，而不是背诵 AI 的文字。'),h('暂不确定及存档 B 版，继续独立重做。','key'));
+    if(knowledge)build.append(p('不看原文，用自己的话完整讲清楚，而不是背诵 AI 的文字。'),p('用一句话口语化总结作为标题。'));
+    const firstSuccess=box(build,'pass',h('第一次成功独立复述'),p('1、不看原文，完整、流畅地独立复述。'),p('2、复述过程中没有理解性卡顿。'),p('3、经过 AI 核验，理解正确，无实质性错误及遗漏。'));
+    firstSuccess.append(e('small','将自己的复述内容发给 AI 进行核验。'));
+    build.append(down());
+    const confirmed=box(build,'gold',h('B 版确定'),p('根据此前完整的聊天记录及第一次成功独立复述的内容，让 AI 整理出完整 B 版。'));
+    copy(confirmed,generateBPrompt,'复制 B 版生成模板');
+    confirmed.append(e('small','B 版用于后续压缩与手写，无需存档。','sr-version-note'));
+    if(!knowledge){
       teaching.append(down());
       const redo=panel(teaching,'二、能独立重做','独立重做 · 定位卡点 · 循环补强','blue');
       redo.append(h('我的操作'),redoDiagram(),h('循环上述过程，直到能够完整独立做对。','center'),
         p('重做过程中仍然存在问题，就继续与 ChatGPT 循环沟通，直到自己能够独立重做出来。'),
-        h('将新发现的理解漏洞及解决过程纳入最终 B 版。','key'));
+        h('重做过程中产生的新理解，在后续压缩手写时一并融入。','key'));
       standard(teaching,'达标标准',['能独立讲清楚解题思路','能独立完成解题过程']);
-      teaching.append(down());
     }
-    if(!knowledge)box(teaching,'gold',h('B 版确定'),p('整合独立复述及独立重做过程中产生的所有新问题、解决过程及理解心得，确定最终 B 版。'));
     function writingPanel(parent,key,title,tone,...children){
       const section=panel(parent,title,'',tone,key);
       section.append(...children);
       return section;
     }
     const imitate=panel(reflection,'模仿式手写','AI 辅助 · 理解深化 · 自主修改','gold','imitation');
-    const ai=writingPanel(imitate,'generate','01 AI 生成手写内容','',p('根据实际情况选择一个模板'),h('已有 B 版理解'));
-    const compress=host=>copy(host,learningPrompts.c,'复制手写思考过程模板');
+    const ai=writingPanel(imitate,'generate','01 AI 生成手写内容','',p('根据实际情况选择一个模板'),h('已有 B 版理解'),p('压缩 B 版，并融入此后产生的新理解。'));
+    const compress=host=>copy(host,compressBPrompt,'复制 B 版压缩模板');
     compress(ai);ai.append(hr(),h('没有 B 版理解'));copy(ai,essay,knowledge?'复制知识点思考过程模板':'复制解题思考过程模板');
     const write=writingPanel(imitate,'imitate-actions','02 我的操作','blue',h('边手写 · 边理解 · 边修改 · 边融入','center key'),h('① 思考式手写，拒绝机械抄写'));
     const thinking=box(write,'gold sr-thinking',h('每手写一句，主动思考'));
@@ -402,27 +450,30 @@ globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.
     ask(write);write.append(down(),h('③ 用自己理解后的解释替换原句，融入自己的思考与心得，继续手写'));
     const help=panel(imitate,'AI 辅助（按需）','局部理解 · 原句替换 · 重新压缩','','help');
     help.append(h('局部理解与原句替换'),p('针对手写过程中不理解的内容。'));copy(help,localPrompt);
-    help.append(hr(),h('理解补强与重新压缩'),p('已有 B 版时，将新增理解融入原有思考过程，重新压缩后继续手写。'));compress(help);
+    help.append(hr(),h('理解补强与重新压缩'),p('融入新增理解，重新压缩后继续手写。'));compress(help);
     loop(write,'循环理解与手写');
-    box(imitate,'pass',h('03 最终达标'),p('在 AI 压缩后的 B 版理解基础上，边理解、边手写、边融入自己的思考与心得，最终形成每一句话都能真正理解的 C 版（融合式手写思考过程）。'));
+    box(imitate,'pass',h('03 最终达标 · C 版形成'),p('在 AI 压缩后的 B 版理解基础上，边理解、边手写、边融入自己的思考与心得，最终形成每一句话都能真正理解的 C 版（融合式手写思考过程）。'));
     imitate.append(down());
-    const storage=panel(imitate,'B 版 · OneNote 存档（按需）','保留手写笔记无法完整承载的理解细节','gold','storage');
-    box(storage,'gold',h('存档原则'),p('手写无法完整记录的重要原理及理解细节较多时，才存档 B 版至 OneNote。'));
-    const archive=box(storage,'',p(knowledge?'x资料x知识点口头复述学会过程':'x资料x题口头复述学会过程'),hr(),h('【B 版的一句话口语化总结】'),h(knowledge?'B：我第一次成功复述的理解':'B：我第一次成功复述并独立做对的理解'),p(knowledge?'第一次能够完整独立复述的费曼教学段落。':'完整的费曼教学段落及实际重做过程中补强的理解。'),hr(),h('理解复现提示词'),p('关键理解 · 思考过程 · 可视化图示'),p('保存帮助自己真正理解的关键内容、图示及动态演示的复现方式。'),h('下次复习时，重新唤起当初的理解过程。','key'),hr());
-    copy(archive,knowledge?bArchivePrompt:questionArchivePrompt,'复制 B 版完整存档模板');
-    if(knowledge)archive.append(e('div','发送给 AI，整理完整 B 版内容','center'),down(),h('直接复制至 OneNote','center key'),p('仅保留第一次成功复述的 B 版，不保存中间版本，不覆盖原始存档。'));
-    else {
-      archive.append(down(),e('div','发送给 AI，整理完整 B 版内容','center'),down(),h('直接复制至 OneNote','center key'),hr(),p('同时存档题目截图，并在答案讲义上标注：'),p('「学会的过程已存档于 OneNote，复习时可查看。」'),p('仅保留最终确定的 B 版，不保存中间版本，不覆盖原始存档。'));
-
-    }
-
+    const storage=panel(imitate,'D 版 · OneNote 存档（按需）','保留 C 版无法完整承载的重要理解细节','gold','storage');
+    box(storage,'gold',h('存档原则'),p('C 版无法完整承载的重要原理及理解细节较多时，才生成 D 版并存档至 OneNote。'),archiveDecision());
+    const archive=box(storage,'',p(knowledge?'x资料x知识点口头复述学会过程':'x资料x题口头复述学会过程'),hr(),h('【D 版的一句话口语化总结】','key'),h('D：我完整学会的过程','blue-text'),p('整合从最初理解到 C 版完成为止的全部有效理解、思考过程及心得。'),hr(),h('理解复现提示词'),p('关键理解 · 思考过程 · 可视化图示'),p('保存帮助自己真正理解的关键内容、图示及动态演示的复现方式。'),h('下次复习时，重新唤起当初的理解过程。','key'),hr());
+    copy(archive,knowledge?knowledgeArchivePrompt:questionArchivePrompt,'复制 D 版完整存档模板');
+    archive.append(e('div','发送给 AI，整理完整 D 版内容','center'),down(),h('直接复制至 OneNote','center key'));
+    if(!knowledge)archive.append(hr(),p('同时存档题目截图，并在答案讲义上标注：'),p('「学会的过程已存档于 OneNote，复习时可查看。」'));
+    archive.append(e('p','仅按需存档 D 版，不保存中间版本，不覆盖原始存档。','sr-version-note'));
     const independent=panel(reflection,'独立手写','自主思考 · 独立输出','blue','independent');
-    const self=writingPanel(independent,'independent-actions','我的操作','blue',h('① 独立手写思考过程'),p(knowledge?'掌握知识点后，自主手写有价值的理解过程及学习心得。':'能够独立重做后，自主手写有价值的解题思考过程及理解心得。'),down(),h('② 卡住即提问','risk'),p(knowledge?'将已经手写的思考过程及卡点发给 AI，针对当前疑问提问。':'将已写的思考过程截图发给 AI，针对卡点提问。'));
-    if(knowledge)copy(box(self,"",h("独立手写 · 卡点补强")),knowledge.independent);
-    ask(self);self.append(down(),h('③ 理解后，自己继续写'));
-    loop(self,'循环补强与手写');
+    const self=panel(independent,'我的操作','','blue','independent-actions');
+    self.classList.add('sr-independent-actions');
+    writingPanel(self,'write-start','① 独立手写思考过程','blue',p(knowledge?'掌握知识点后，自主手写有价值的理解过程及学习心得。':'能够独立重做后，自主手写有价值的解题思考过程及理解心得。'));
+    self.append(down());
+    const stuck=writingPanel(self,'write-stuck','② 卡住即提问','risk',p(knowledge?'将已经手写的思考过程及卡点发给 AI，针对当前疑问提问。':'将已写的思考过程截图发给 AI，针对卡点提问。'));
+    if(knowledge)copy(box(stuck,'',h('独立手写 · 卡点补强')),knowledge.independent);
+    ask(stuck);
+    self.append(down());
+    const feedback=writingPanel(self,'write-feedback','③ 反馈给 AI 优化','sr-feedback',p('理解后，自己继续写。'));
+    loop(feedback,'循环补强与手写');
+    feedback.append(down(),p('将手写思考过程交给 AI 核验与优化。'),e('p','理解后，用红笔补充心得、修正错误。','risk'));
     box(independent,'pass',h('最终达标'),p(knowledge?'能够独立、清楚地写出有价值的知识点思考过程。':'能够独立、清楚地写出有价值的思考过程。'));
-    writingPanel(independent,'verification','AI 核验 · 红笔修正（按需）','risk',p('将手写思考过程交给 AI 核验与优化。'),e('p','理解后，用红笔补充心得、修正错误。','risk'));
     const stages=['模仿式手写','融合自主思考','完全独立手写'];
     const progression=graphic(300,40,stages.join(' → '));
     progression.classList.add('sr-progression');
@@ -434,21 +485,21 @@ globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.
     const aim=h('能力进阶目标');aim.prepend(knowledge?icon('target'):icon('trend'));
     box(reflection,'gold sr-aim',aim,progression,e('p','通过反复模仿与练习，逐渐脱离 AI，最终能够从零开始，独立写出高质量的'+(knowledge?'知识点':'解题')+'思考过程。','key'));
     if(knowledge){
-      const focus=panel(reflection,'知识理解深化（按需）','知识本质 · 产生原因 · 理解突破 · 知识联系 · 记忆与运用','deep','deep');
-      focus.append(p('根据实际收获选择思考方向，无需逐项回答，不限制篇幅及格式。'));
+      const focus=panel(reflection,'拓展区（按需）','知识理解深化 · 长期迭代','knowledge-extension','deep');
+      focus.append(h('知识理解深化','key'),p('按需思考，无需逐项回答，不限格式及篇幅。'));
       const directions=[
-        ['01 知识本质','这个知识点到底在讲什么？用自己的话应该怎么解释？'],
-        ['02 产生原因','为什么需要这个知识点？它是为了解决什么问题而产生的？'],
-        ['03 理解障碍与突破','我原来哪里不懂？为什么不懂？我是怎么真正弄懂的？','risk'],
-        ['04 知识联系','这个知识点与以前学过的哪些知识有关？能不能用已有知识推导或解释它？'],
-        ['05 记忆与运用','怎样才能不靠死记硬背记住它？遇到什么问题时，我应该想到使用它？'],
-        ['06 一句话心得','用一句口语化的话，留下最值得记住的理解和收获。','key']
+        ['01 知识本质','它是什么？怎么用自己的话解释？'],
+        ['02 产生原因','为什么需要它？为了解决什么问题？'],
+        ['03 理解突破','哪里不懂？为什么？怎么弄懂的？','risk'],
+        ['04 知识联系','与哪些旧知识有关？能否用旧知识解释或推导？'],
+        ['05 记忆与运用','怎么理解性记忆？什么时候想到用它？'],
+        ['06 一句话心得','用一句话留下最有价值的收获。','key']
       ];
       for(const [title,body,tone='blue-text'] of directions){
-        focus.append(hr(),h(title,tone),e('p',body,tone==='key'?'key':''));
-        if(tone==='risk')box(focus,'sr-flow',p('我原来的理解'),down(),h('定位并补足理解漏洞','risk'),down(),h('真正理解知识的突破口','key'));
+        focus.append(hr(),h(title,tone),p(body));
+        if(tone==='risk')box(focus,'sr-flow',p('原有理解'),down(),h('定位并补足理解漏洞','risk'),down(),h('理解突破口','key'));
       }
-      box(reflection,'',h('长期迭代','blue-text'),p('后续复习时，在原有手写思考过程上持续修改、补充及优化。'),h('按需更新，非必要不完整重写。','key'));
+      focus.append(hr(),h('长期迭代','blue-text'),p('复习时持续修改、补充及优化原有手写笔记。'),h('按需更新，非必要不完整重写。','key'));
       return;
     }
     box(assessment,'pass',h('达标标准'),p('1、能独立讲解题目重难点'),p('2、能熟练重做题目'),p('3、能独自写出高质量的解题思考过程'));
@@ -508,7 +559,7 @@ globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.
     const result=global.PocketVideoLearningUI.createGuideTemplate(node,goal==='独立完成整道题'?aiQuestionPrompt:aiKnowledgePrompt,'',true);
     result.template.classList.add('ai-step-copy');templates.set(result.template,{host:node,reset:result.reset,current});node.append(result.template);return node;
   }
-  global.PocketStudyGuides=Object.freeze({openCopy,openSystem,openVideo,openReviewVideo,openReviewTemplate,reviewContext,reviewAction,presentReviewPage,refreshReviewPage,back,close,active:()=>stack.length>0,registerEntry,bindInline,releaseInline,isReadOnlyInteraction,isReadOnlyToggle,ownsTemplate,ui:Object.freeze({segmentReview,retelling,handwriting,preciseFollowUp,aiStepCard,element,heading,card,fold,arrow,flow,graphic,svgNode,line,icon,template,entry,page})});
+  global.PocketStudyGuides=Object.freeze({openCopy,openSystem,openVideo,openReviewVideo,openReviewTemplate,reviewContext,reviewAction,presentReviewPage,refreshReviewPage,back,close,active:()=>stack.length>0,registerEntry,bindInline,releaseInline,isReadOnlyInteraction,isReadOnlyToggle,ownsTemplate,ui:Object.freeze({versionGuide,segmentReview,retelling,handwriting,preciseFollowUp,aiStepCard,element,heading,card,fold,arrow,flow,graphic,svgNode,line,icon,template,entry,page})});
   function homeGuides(){
     const strategy=document.getElementById('home-strategy'),launch=document.getElementById('home-flow');
     if(!strategy || !launch)return;
