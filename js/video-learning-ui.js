@@ -265,7 +265,9 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
       for(const root of [explainFold,notes,extra])global.PocketStudyGuides.bindInline(root,()=>review.closest('#video-learning-system')===activePage);
       const panels=Array.from(review.querySelectorAll('details'));
       // Keep the existing fold indices stable for the learning operations.
-      review.prepend(global.PocketStudyGuides.ui.versionGuide());
+      const guide=global.PocketStudyGuides.ui.versionGuide();
+      review.prepend(guide);
+      global.PocketStudyGuides.bindInline(guide,()=>review.closest('#video-learning-system')===activePage);
       function readFolds(){panels.forEach((panel,i)=>{folds['segmentReview'+i]=panel.open;});}
       for(const panel of panels)panel.addEventListener('toggle',()=>{if(questionFoldReader===readFolds)readFolds();});
       return {first,watching,review,readFolds,syncFolds(next){

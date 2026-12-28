@@ -2793,7 +2793,9 @@ button.video-path-card { cursor:pointer; }
 :is(#video-learning-system,#knowledge-video-page) .version-guide.study-fold strong { color:inherit; margin:0; font-size:15px; }
 :is(#video-learning-system,#knowledge-video-page) .version-guide.study-fold small { display:block; margin:0; font-size:13px; color:#A5AFBE; line-height:1.6; }
 :is(#video-learning-system,#knowledge-video-page) .version-guide .version-row { display:grid; grid-template-columns:32px minmax(0,1fr); align-items:center; gap:10px; margin:0 0 8px; color:#A5AFBE; }
-.version-guide .version-row > span { display:grid; place-items:center; height:32px; border-radius:8px; background:#292F39; font-weight:700; }
+.version-guide .version-row + .version-row { border-top:1px solid #ffffff12; padding-top:8px; }
+:is(#video-learning-system,#knowledge-video-page) .version-row .question-essay-template { margin:6px 0 0; min-width:0; }
+.version-guide .version-row > span { align-self:start; display:grid; place-items:center; height:32px; border-radius:8px; background:#292F39; font-weight:700; }
 .version-guide .version-row:nth-child(2) { color:#9DBBE8; }
 .version-guide .version-row:nth-child(2) > span { background:#192536; }
 .version-guide .version-row:nth-child(3) { color:#88CCAD; }

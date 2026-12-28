@@ -76,17 +76,18 @@ globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.
     label.append(element('strong',title));if(subtitle)label.append(element('small',subtitle));summary.append(icon(graphic),label);
     const body=element('div','','study-fold-body');node.append(summary,body);return {node,body};
   }
-  function versionGuide(){
-    const guide=fold('ABCD 版 · 学习分工','dark','layers','模仿 · 讲懂 · 内化 · 存档');
+  function versionGuide(knowledge=false){
+    const guide=fold('ABCD 学习分工（快捷口）','dark','layers','模仿 · 讲懂 · 内化 · 存档');
     guide.node.classList.add('version-guide');
-    for(const [letter,title,description] of [
-      ['A','模仿','AI 生成，模仿理解。'],
-      ['B','讲懂','独立复述，循环沟通，AI 整理。'],
-      ['C','内化','压缩理解，动手复盘，融入自主思考。'],
-      ['D','存档','AI 整理完整理解，按需存入 OneNote。']
+    for(const [letter,title,description,actions] of [
+      ['A','模仿','AI 生成，模仿理解。',[[learningPrompts.a,'复制 A 版生成模板']]],
+      ['B','讲懂','独立复述，循环沟通，AI 整理。',[[learningPrompts.b,'复制理解补强模板'],[generateBPrompt,'复制 B 版生成模板']]],
+      ['C','内化','压缩理解，动手复盘，融入自主思考。',[[compressBPrompt,'复制 B 版压缩模板']]],
+      ['D','存档','AI 整理完整理解，按需存入 OneNote。',[[knowledge?knowledgeArchivePrompt:questionArchivePrompt,'复制 D 版完整存档模板']]]
     ]){
       const row=element('div','','version-row'),label=element('div');
       label.append(element('strong',title),element('small',description));
+      for(const [prompt,caption] of actions)template(label,prompt,'',caption);
       row.append(element('span',letter),label);guide.body.append(row);
     }
     guide.body.append(element('hr'),element('strong','A、B 专注理解，C 动手复盘，D 按需存档。','version-note'),element('small','不重复整理中间版本。'));

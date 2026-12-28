@@ -77,7 +77,7 @@ globalThis.PocketBuild?.register("js/knowledge-guides.js", "2026.12.06-archive-d
     const cycle=element('div','','knowledge-centered knowledge-strengthen-cycle');cycle.append(icon('refresh'),element('strong','重新讲解或独立做题'),element('p','循环补强，直到两个标准均已达到'));
     strengthen.body.append(ask.node,dialogue.node);
     const first=element('section','','study-card study-green knowledge-first knowledge-centered');first.append(icon('check'),element('strong','两个标准均已达到'),element('strong','知识点最低达标'));
-    after.body.append(minimum(explain,'01','能够独立边讲边写，完整复现老师的知识内容及讲解思路，无实质性错误及遗漏。'),arrow(),minimum(test,'02','能够独立正确完成 AI 针对该知识点出的全部检测题目。'),arrow(),ui.versionGuide(),strengthen.node,cycle,arrow(),first,arrow(),element('strong','进入学习心得总结','study-gold-text knowledge-centered'));
+    after.body.append(minimum(explain,'01','能够独立边讲边写，完整复现老师的知识内容及讲解思路，无实质性错误及遗漏。'),arrow(),minimum(test,'02','能够独立正确完成 AI 针对该知识点出的全部检测题目。'),arrow(),strengthen.node,cycle,arrow(),first,arrow(),element('strong','进入学习心得总结','study-gold-text knowledge-centered'));
     const reflection=fold('reflection','04 学习心得总结','gray','pen','根据理解难度 · 自主选择');reflection.body.classList.add('segment-review','knowledge-methods');
     const quick=fold('quick','理解较快 · 一句话心得','blue','message','轻量总结 · 提炼核心收获');quick.body.append(element('p','与 AI 沟通后，能够较快理解知识点，并独立做对检测题目。'),card('用一句口语化的话总结','这个知识点的本质是什么？有什么值得记住的收获？','gold'),element('p','无需完整手写思考过程。','study-secondary'));const writing=fold('writing','理解有难度 · 手写思考过程','gold','pen','深度总结 · 内化思考过程');
     reflection.body.append(quick.node,writing.node);
@@ -86,7 +86,7 @@ globalThis.PocketBuild?.register("js/knowledge-guides.js", "2026.12.06-archive-d
     ui.segmentReview(strengthen.body,writing.body,text.sentence,name=>name==='down'?ui.arrow():icon(name==='tick'?'check':name),{
       essay:knowledgeEssay,independent:text.independent
     });
-    node.append(global.PocketVideoModes.learningChain(),global.PocketVideoModes.materialGuide('knowledge-video-boundary-guide-body'),before.node,arrow(),during.node,arrow(),after.node,arrow(),reflection.node,arrow('',true),finalStandard());return node;
+    node.append(global.PocketVideoModes.learningChain(),global.PocketVideoModes.materialGuide('knowledge-video-boundary-guide-body'),ui.versionGuide(true),before.node,arrow(),during.node,arrow(),after.node,arrow(),reflection.node,arrow('',true),finalStandard());return node;
   }
   function reviewFailure() {
     const failure=fold('failure','默写失败','red','refresh','分析原因 · 局部补强');
