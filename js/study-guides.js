@@ -108,7 +108,7 @@ globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.
     const stem=16+branch.length*14,start=positionY-14;
     leaves.forEach((text,index)=>{line(svg,`M${stem} ${start}V${positionY+18}h16`);svgNode(svg,text,32+branch.length*14,positionY,260-branch.length*14,index===leaves.length-1?'gold':'blue');positionY+=50;});return svg;
   }
-  function template(host,text,title,compact=false) {const result=global.PocketVideoLearningUI.createGuideTemplate(host,text,title,compact);templates.set(result.template,{host,reset:result.reset});host.append(result.template);return result;}
+  function template(host,text,title,compact=false,copyLabel) {const result=global.PocketVideoLearningUI.createGuideTemplate(host,text,title,compact,copyLabel);templates.set(result.template,{host,reset:result.reset});host.append(result.template);return result;}
   function registerTree(root) {for(const node of [root,...root.querySelectorAll('*')])parents.set(node,node.parentElement);}
   function registerEntry(node,parent=node.parentElement,isCurrent=()=>true) {registerTree(node);entries.set(node,{parent,isCurrent});}
   function bindInline(root,isCurrent) {
@@ -193,6 +193,106 @@ globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.
     const english=fold('04 雅思备考时间安排','blue','calendar'),timeline=element('ol','','planning-timeline');[['2026.12—2027.05','英语能力积累、雅思基础训练'],['2027.06','雅思模考、定位薄弱项'],['2027.07','雅思专项强化、报名考试'],['2027.08.01—08.20','雅思真题、全真模拟、精准补漏'],['2027.08.21','雅思正式考试（暂定）'],['2027.09—10','切换高考英语，必要时补考雅思'],['2027.11—2028.06','全面高考化']].forEach(([date,text])=>{const item=element('li');item.append(element('strong',date,date==='2027.08.21'?'study-gold-text':''),element('p',text));timeline.append(item);});english.body.append(timeline,element('p','雅思备考融入英语副线，不改变理科学习主线及 Pocket 复习优先机制。雅思考前可灵活使用晚间弹性学习时间进行专项强化。'));
     const core=fold('05 核心学习原则','gold','target');core.body.append(element('p','先复习，再学新；固定学习时间，不固定新课数量。','study-gold-text'),element('hr'),element('p','不为了赶新课进度而敷衍复习，不为了完成学习数量而降低掌握程度。'),element('p','通过持续复习，让已学知识与解题能力越来越熟练，逐渐降低复习成本，提高新内容的学习效率，形成长期正向循环。'),element('hr'),element('p','以实际能力达标为目标，而不是以完成学习数量为目标。','study-gold-text'));
     node.append(daily.node,first.node,second.node,english.node,core.node);present(node);return true;
+  }
+  const protocol=`AI 学习交流通用协议
+
+本窗口用于我的日常学习交流。
+
+在学习过程中，我会不断向你提出疑问、表达自己的想法、输出自己对知识和题目的理解，并通过与你反复交流，不断验证、纠正、优化自己的理解，最终真正消化正确的知识和思维方式。
+
+我可能因为知识水平和表达能力有限，无法精准描述自己的疑问，但我希望能够自然地与你交流，不需要每次都优化提问词。
+
+请在整个交流过程中，始终遵守以下要求。
+
+01｜精准理解我的意图
+
+结合上下文、我的疑问和思考过程，主动理解我真正想表达什么、想解决什么问题。
+
+如果能够准确判断我的意图，就直接回答；如果无法确定，再向我确认。
+
+02｜帮助我精准定位问题
+
+当我的疑问比较模糊，或者我自己都不知道哪里没有理解时，请帮助我定位真正的认知卡点，并用简单、精准的语言表达出我的问题，让我清楚地认识到自己究竟哪里没懂。
+
+03｜先核验，再回答
+
+回答前，请先自行梳理和核验相关知识、逻辑、推导及结论。
+
+如果存在不确定的地方，请主动检索可靠的专业资料，参考权威教材、官方文档及学术资料，核验后再回答。
+
+如果仍然无法确定，请如实说明，不要编造、猜测或强行回答。
+
+04｜客观验证我的理解
+
+当我输出自己的理解、想法或解题思路时，请判断：
+
+- 哪些地方理解正确？
+- 哪些地方理解错误？
+- 哪些地方理解得不够准确或完整？
+
+正确的地方直接肯定，错误的地方精准纠正，不完整的地方进行必要补充。
+
+不要盲目附和我，也不要为了找问题而找问题。
+
+05｜在我的原有理解上进行优化
+
+尽可能保留我已经正确理解的内容、合理的思考方式和语言表达习惯。
+
+如果我的理解存在问题，优先通过最小、最简单的调整帮助我纠正，而不是推翻我的全部思路，重新灌输一套复杂的解释。
+
+06｜采用最简单有效的解释方式
+
+从我当前的认知水平出发，按照人的自然理解和思考顺序进行解释。
+
+回答精准、准确、客观、简洁、直观、口语化、易懂。
+
+不要跳过关键逻辑，不要过度延伸，不要越回答越复杂。
+
+07｜尊重我的学习节奏和当前要求
+
+每次只针对我当前提出的问题和要求进行回答。
+
+如果我正在逐步探索一道题，请不要擅自讲完整道题；如果我正在验证某个理解，请优先验证当前理解。
+
+不需要每次都使用固定的回答格式，也不需要反复优化我的提问词。
+
+08｜帮助我逐渐形成独立思考能力
+
+在必要时，引导我理解怎么想到、为什么这样想、为什么可以这样做，以及以后遇到类似问题应该如何独立思考。
+
+通过不断交流，让我逐渐内化正确的知识、解题思想和思维方式。
+
+最终目标
+
+通过自然、持续、反复的学习交流，让我不断输出理解、验证理解、纠正理解、优化理解，最终真正消化正确的理解，并将其转化为能够独立回忆、灵活调用和迁移运用的能力。
+
+始终以降低我的学习负担、提高学习效率、强化独立思考能力和考试得分能力为目标。`;
+
+  function openPrompts(){
+    const node=page('提问模板','自然交流 · 专题学习 · 独立思考','study-prompts');
+    function section(tone,glyph,title,subtitle,description){
+      const panel=element('section','','study-card study-'+tone);
+      const heading=element('h2');
+      heading.append(icon(glyph),element('span',title));
+      panel.append(heading,element('small',subtitle),element('p',description),element('hr'));
+      node.append(panel);
+      return panel;
+    }
+    const general=section('gold','message','通用提问词','自然交流 · 理解迭代 · 独立思考','开启新的 AI 学习窗口时使用，之后按照自己的思考方式自然交流。');
+    const title=protocol.split('\n')[0];
+    const result=template(general,protocol,title,false,'复制通用提问词');
+    result.fold.querySelector('summary').replaceChildren(icon('file'),element('span',title));
+    const topics=section('blue','book','专题提问词','专项学习 · 深度理解 · 体系构建','根据实际学习需求，选择对应的专题提问模板。');
+    const link=element('a');
+    link.href='https://app.notion.com/p/432e7fc1a2c780d18309cec4f2454df7?source=copy_link';
+    link.target='_blank';
+    link.rel='noopener noreferrer';
+    link.append(icon('external'),element('span','打开专题提问词库'));
+    topics.append(link);
+    node.append(element('strong','日常自然提问，专题按需调用。'),element('small','不让提问成为额外的学习负担。'));
+    const originalURL=link.href;
+    present(node);
+    registerEntry(link,topics,()=>stack.at(-1)?.node===node && !node.hidden && link.href===originalURL && link.target==='_blank' && link.rel==='noopener noreferrer');
   }
   function openSystem() {
     if(stack.at(-1)?.node.id==='study-guide-system')return true;
@@ -560,7 +660,7 @@ globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.
     const result=global.PocketVideoLearningUI.createGuideTemplate(node,goal==='独立完成整道题'?aiQuestionPrompt:aiKnowledgePrompt,'',true);
     result.template.classList.add('ai-step-copy');templates.set(result.template,{host:node,reset:result.reset,current});node.append(result.template);return node;
   }
-  global.PocketStudyGuides=Object.freeze({openCopy,openSystem,openVideo,openReviewVideo,openReviewTemplate,reviewContext,reviewAction,presentReviewPage,refreshReviewPage,back,close,active:()=>stack.length>0,registerEntry,bindInline,releaseInline,isReadOnlyInteraction,isReadOnlyToggle,ownsTemplate,ui:Object.freeze({versionGuide,segmentReview,retelling,handwriting,preciseFollowUp,aiStepCard,element,heading,card,fold,arrow,flow,graphic,svgNode,line,icon,template,entry,page})});
+  global.PocketStudyGuides=Object.freeze({openPrompts,openCopy,openSystem,openVideo,openReviewVideo,openReviewTemplate,reviewContext,reviewAction,presentReviewPage,refreshReviewPage,back,close,active:()=>stack.length>0,registerEntry,bindInline,releaseInline,isReadOnlyInteraction,isReadOnlyToggle,ownsTemplate,ui:Object.freeze({versionGuide,segmentReview,retelling,handwriting,preciseFollowUp,aiStepCard,element,heading,card,fold,arrow,flow,graphic,svgNode,line,icon,template,entry,page})});
   function homeGuides(){
     const strategy=document.getElementById('home-strategy'),launch=document.getElementById('home-flow');
     if(!strategy || !launch)return;
@@ -601,6 +701,12 @@ globalThis.PocketBuild?.register("js/study-guides.js", "2026.12.06-archive-diag.
   const group=document.querySelector('#home-fragment-group .home-system-grid');
   const planningAnchor=document.querySelector('#home-system-group .home-system-grid');
   if(planningAnchor){const planning=entry('规划','每日执行 · 阶段安排','blue','calendar',openPlanning);planning.id='home-planning-entry';planningAnchor.append(planning);registerEntry(planning,planning.parentElement);}
+  if(planningAnchor){
+    const prompts=entry('提问模板','通用提问 · 专题提问','blue','message',openPrompts);
+    prompts.id='home-prompts-entry';
+    planningAnchor.append(prompts);
+    registerEntry(prompts,planningAnchor);
+  }
   if(group){const button=entry('抄写学习','知识点 · 公式推导 · 讲义答案','blue','pen',openCopy);button.id='copy-learning-entry';group.append(button);registerEntry(button,group);}
   const videoEntry=document.getElementById('home-video-shortcut');if(videoEntry)registerEntry(videoEntry);
 })(globalThis);

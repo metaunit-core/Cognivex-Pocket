@@ -2080,6 +2080,27 @@ button.video-path-card { cursor:pointer; }
 .archive-diagnostics pre { white-space: pre-wrap; overflow-wrap: anywhere; color: #c6ced8; font-size: 11px; }
 
 .review-question-template { display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; box-sizing: border-box; margin: 12px 0; padding: 14px; border: 1px solid #665538; border-radius: 12px; background: #27231B; text-decoration: none; }
+button.review-question-template { text-align:left; font:inherit; cursor:pointer; }
+#home-prompts-entry { grid-column:1/-1; width:100%; box-sizing:border-box; margin:0 0 16px; }
+#study-prompts { --accent:#E8BF62; --edge:#665538; --surface:#27231B; }
+#study-prompts .study-blue { --accent:#9DBBE8; --edge:#3E587B; --surface:#192536; }
+#study-prompts .study-card { display:block; width:100%; box-sizing:border-box; padding:16px; margin:16px 0; background:var(--surface); border:1px solid var(--edge); border-radius:14px; color:var(--accent); text-align:left; }
+#study-prompts :is(h2,summary,button.question-essay-copy,a) { display:flex; align-items:center; gap:9px; margin:0; color:inherit; font-size:17px; }
+#study-prompts svg { flex:none; width:21px; height:21px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+#study-prompts small { display:block; color:#A5AFBE; font-size:13px; margin:6px 0; }
+#study-prompts .study-card p { line-height:1.7; color:#D2D7DF; margin:12px 0; }
+#study-prompts hr { border:0; border-top:1px solid var(--edge); margin:14px 0; }
+#study-prompts summary { list-style:none; cursor:pointer; font-size:15px; font-weight:600; padding:4px 0; }
+#study-prompts summary::-webkit-details-marker { display:none; }
+#study-prompts summary::after { content:''; width:7px; height:7px; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg); margin-left:auto; flex:none; }
+#study-prompts details[open] summary::after { transform:rotate(225deg); }
+#study-prompts pre { padding:12px; border-radius:8px; background:#171B22; color:#DEE2EA; font-size:14px; font-family:inherit; line-height:1.8; user-select:text; }
+#study-prompts :is(button.question-essay-copy,a) { width:100%; box-sizing:border-box; padding:12px; border:1px solid var(--edge); border-radius:9px; background:#ffffff09; justify-content:center; font-size:15px; font-weight:600; text-decoration:none; cursor:pointer; }
+#study-prompts .question-essay-copy { margin-top:14px; }
+#study-prompts .question-essay-copy.is-copied { color:#88CCAD; }
+#study-prompts .question-essay-copy-status { color:#E2A0A7; }
+#study-prompts > strong, #study-prompts > small { display:block; text-align:center; }
+#study-prompts > strong { color:#E8BF62; }
 .review-question-template[hidden] { display: none; }
 .review-question-template > svg { width: 23px; height: 23px; flex: 0 0 23px; fill: none; stroke: #EDC36C; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .review-question-template-label { display: flex; flex: 1; flex-direction: column; gap: 4px; min-width: 0; overflow-wrap: anywhere; }

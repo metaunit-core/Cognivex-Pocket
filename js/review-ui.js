@@ -419,9 +419,9 @@ step('4、边看边速记（一个字：快！）', [['优先检查课前问题�
       const next=element('p','马上进入下一题。','basic-review-next');next.append(element('span',' →'));
       basicReview.append(element('h4','基础复习'),element('h5','01 独立重做'),element('strong','直接独立重做','basic-review-primary'),
         success,retry.wrapper,element('div','↓','basic-review-between'),help.wrapper,element('hr'),insight.wrapper,next);
-      questionTemplate = element('a','','review-question-template');
-      questionTemplate.href = 'https://app.notion.com/p/432e7fc1a2c780d18309cec4f2454df7?source=copy_link';
-      questionTemplate.target = '_blank'; questionTemplate.rel = 'noopener noreferrer';
+      questionTemplate = element('button','','review-question-template');
+      questionTemplate.type = 'button';
+      questionTemplate.addEventListener('click',()=>global.PocketStudyGuides.openPrompts());
       const templateLabel = element('span','','review-question-template-label');
       templateLabel.append(element('strong','提问模板积累'),element('span','积累各学科可重复使用的通用提问'));
       const external = document.createElementNS('http://www.w3.org/2000/svg','svg'), externalPath = document.createElementNS('http://www.w3.org/2000/svg','path');

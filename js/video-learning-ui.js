@@ -196,7 +196,7 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
     if(target===record.reading)return target.parentElement===record.fold && record.fold.parentElement===record.template && record.fold.open && !control;
     return target===record.fallback && target.parentElement===document.body && target.readOnly && document.activeElement===target;
   }
-  function essayTemplate(imitation,content,reflection,text=reflectionEssayPrompt,name='手写解题思考过程小论文',container=content,guideHost=null,compact=false) {
+  function essayTemplate(imitation,content,reflection,text=reflectionEssayPrompt,name='手写解题思考过程小论文',container=content,guideHost=null,compact=false,copyLabel='复制提问模板') {
     const template=element('section','','question-essay-template'),fold=element('details','','question-essay-full'),summary=element('summary','','question-inner-toggle'),label=element('span','','reflection-fold-label');
     const title=element('h4');title.append(questionIcon('fileText'),document.createTextNode(name));const subtitle=element('small','提问模板 · 展开查看');label.append(title,subtitle);summary.append(label);
     const reading=element('pre',text,'question-essay-reading');reading.tabIndex=0;fold.append(summary,reading);
@@ -204,7 +204,7 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
     const copy=button('',copyPrompt,'question-essay-copy');template.append(...(compact?[copy,status]:[fold,copy,status]));
     const record={template,fold,copy,reading,imitation,content,container,reflection,guideHost};reflectionReadOnly.set(copy,record);reflectionReadOnly.set(reading,record);
     let timer=0,epoch=0,copying=false;
-    function paint(success=false){copy.classList.toggle('is-copied',success);copy.replaceChildren(questionIcon(success?'check':'copy'),document.createTextNode(success?'已复制':compact?(typeof compact==='string'?compact:'复制提问词'):'复制提问模板'));}
+    function paint(success=false){copy.classList.toggle('is-copied',success);copy.replaceChildren(questionIcon(success?'check':'copy'),document.createTextNode(success?'已复制':compact?(typeof compact==='string'?compact:'复制提问词'):copyLabel));}
     function reset(){epoch++;global.clearTimeout(timer);timer=0;copying=false;paint();status.textContent='';status.hidden=true;}
     function fallback() {
       const field=element('textarea');field.value=text;field.readOnly=true;field.tabIndex=-1;field.setAttribute('aria-label','临时复制提问模板');field.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;font-size:16px;';
@@ -828,6 +828,6 @@ globalThis.PocketBuild?.register("js/video-learning-ui.js", "2026.12.06-archive-
     if(fourPhase)page.append(global.PocketVideoModes.learningChain(true));
     page.append(card);activePage=page;if(context)global.PocketStudyGuides.presentReviewPage(page,()=>{activePage=page;questionFoldReader=bodies?.readFolds || null;videoFoldReader=fusion?.readFolds || null;refresh();});remember();global.scrollTo?.(0,0);title.focus({preventScroll:true});return true;
   }
-  global.PocketVideoLearningUI=Object.freeze({attach:bridge=>{api=bridge;global.PocketVideoModes?.attach(bridge);},home,open,isReflectionReadOnlyInteraction,isExplorationReadOnlyInteraction,localSentencePrompt,createGuideTemplate:(host,text,title,compact=false)=>essayTemplate(null,null,null,text,title,host,host,compact)});
+  global.PocketVideoLearningUI=Object.freeze({attach:bridge=>{api=bridge;global.PocketVideoModes?.attach(bridge);},home,open,isReflectionReadOnlyInteraction,isExplorationReadOnlyInteraction,localSentencePrompt,createGuideTemplate:(host,text,title,compact=false,copyLabel)=>essayTemplate(null,null,null,text,title,host,host,compact,copyLabel)});
   global.PocketNavigation.register('video-learning',open);
 })(globalThis);
